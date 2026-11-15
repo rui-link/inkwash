@@ -1,0 +1,172 @@
+package top.ruilink.inkwash.base.service.impl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Redis cache service serialization unit tests.
+ *
+ * @author Dyllon
+ * @since 0.5.1
+ */
+@ExtendWith(MockitoExtension.class)
+class RedisCacheServiceImplTest {
+
+    @Mock
+    private StringRedisTemplate redisTemplate;
+    @Mock
+    private JsonMapper objectMapper;
+    @Mock
+    private ValueOperations<String, String> ops;
+
+    private RedisCacheServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        service = new RedisCacheServiceImpl(redisTemplate, objectMapper);
+    }
+
+    private static JacksonException serializeFailure() {
+        return JacksonException.wrapWithPath(new IllegalStateException("boom"), "value", "value");
+    }
+
+    @Test
+    @DisplayName("序列化失败时 put 抛异常，不静默丢弃")
+    void put_serializationFailure_throws() {
+        when(objectMapper.writeValueAsString(any())).thenThrow(serializeFailure());
+
+        assertThrows(IllegalStateException.class, () -> service.put("k", "v", Duration.ofSeconds(10)));
+        verify(redisTemplate, never()).opsForValue();
+    }
+
+    @Test
+    @DisplayName("无 TTL 的 put 序列化失败同样抛异常")
+    void putNoTtl_serializationFailure_throws() {
+        when(objectMapper.writeValueAsString(any())).thenThrow(serializeFailure());
+
+        assertThrows(IllegalStateException.class, () -> service.put("k", "v"));
+    }
+
+    @Test
+    @DisplayName("put 成功写入 Redis")
+    void put_success_writesWithTtl() {
+        when(objectMapper.writeValueAsString("v")).thenReturn("\"v\"");
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+
+        service.put("k", "v", Duration.ofSeconds(10));
+
+        verify(ops).set("k", "\"v\"", Duration.ofSeconds(10));
+    }
+
+    @Test
+    @DisplayName("putIfAbsent 委托 SET NX EX，键空闲返回 true")
+    void putIfAbsent_whenAbsent_returnsTrue() {
+        when(objectMapper.writeValueAsString("v")).thenReturn("\"v\"");
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.setIfAbsent("k", "\"v\"", Duration.ofSeconds(10))).thenReturn(true);
+
+        assertTrue(service.putIfAbsent("k", "v", Duration.ofSeconds(10)));
+
+        verify(ops).setIfAbsent("k", "\"v\"", Duration.ofSeconds(10));
+    }
+
+    @Test
+    @DisplayName("putIfAbsent 键已存在返回 false 且不覆盖")
+    void putIfAbsent_whenPresent_returnsFalse() {
+        when(objectMapper.writeValueAsString("v")).thenReturn("\"v\"");
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.setIfAbsent("k", "\"v\"", Duration.ofSeconds(10))).thenReturn(false);
+
+        assertFalse(service.putIfAbsent("k", "v", Duration.ofSeconds(10)));
+
+        verify(ops, never()).set(anyString(), anyString(), any(Duration.class));
+    }
+
+    @Test
+    @DisplayName("putIfAbsent 序列化失败抛异常")
+    void putIfAbsent_serializationFailure_throws() {
+        when(objectMapper.writeValueAsString(any())).thenThrow(serializeFailure());
+
+        assertThrows(IllegalStateException.class, () -> service.putIfAbsent("k", "v", Duration.ofSeconds(10)));
+    }
+
+    @Test
+    @DisplayName("expire 委托 redisTemplate 设置 TTL")
+    void expire_whenKeyExpires_returnsTrue() {
+        when(redisTemplate.expire("k", Duration.ofSeconds(10))).thenReturn(true);
+
+        assertTrue(service.expire("k", Duration.ofSeconds(10)));
+
+        verify(redisTemplate).expire("k", Duration.ofSeconds(10));
+    }
+
+    @Test
+    @DisplayName("expire 键不存在返回 false")
+    void expire_whenKeyMissing_returnsFalse() {
+        when(redisTemplate.expire("k", Duration.ofSeconds(10))).thenReturn(false);
+
+        assertFalse(service.expire("k", Duration.ofSeconds(10)));
+    }
+
+    @Test
+    @DisplayName("无类型 get 与 Caffeine 实现同语义：返回反序列化后的对象而不是原始 JSON 串")
+    void get_untyped_returnsDeserializedObject() {
+        // 真实 JsonMapper，避免用 mock 断言 mock：这里验证的是「Redis 读取也交出对象」
+        StringRedisTemplate template = mock(StringRedisTemplate.class);
+        when(template.opsForValue()).thenReturn(ops);
+        when(ops.get("jwt:user-fams:1")).thenReturn("[\"fam-1\",\"fam-2\"]");
+
+        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("jwt:user-fams:1");
+
+        assertInstanceOf(List.class, value, "无类型 get 必须返回 List，否则 revokeAllForUser 读到空索引");
+        assertEquals(List.of("fam-1", "fam-2"), value);
+    }
+
+    @Test
+    @DisplayName("无类型 get 对缓存中的对象返回 Map，保持与 Caffeine 一致的对象语义")
+    void get_untyped_returnsMapForJsonObject() {
+        StringRedisTemplate template = mock(StringRedisTemplate.class);
+        when(template.opsForValue()).thenReturn(ops);
+        when(ops.get("k")).thenReturn("{\"a\":1}");
+
+        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("k");
+
+        assertInstanceOf(Map.class, value);
+    }
+
+    @Test
+    @DisplayName("反序列化失败时读取返回 null（读缺失只记录日志）")
+    void get_deserializationFailure_returnsNull() {
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.get("k")).thenReturn("{bad json");
+        when(objectMapper.readValue("{bad json", String.class)).thenThrow(serializeFailure());
+
+        assertNull(service.get("k", String.class));
+    }
+}

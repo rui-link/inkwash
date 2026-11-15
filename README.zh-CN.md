@@ -1,0 +1,232 @@
+<div align="center">
+
+# 水墨 · Inkwash
+
+**开箱即用的模块化单体 + 可插拔的CMS模块，内置完备的权限管理和离线授权机制**
+
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-informational?style=flat-square)](LICENSE)
+[![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)]()
+[![Java 25](https://img.shields.io/badge/Java-25-orange?style=flat-square&logo=openjdk&logoColor=white)]()
+[![Vue 3](https://img.shields.io/badge/Vue-3.x-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)]()
+[![pnpm 9](https://img.shields.io/badge/pnpm-9-F69220?style=flat-square&logo=pnpm&logoColor=white)]()
+[![Node ≥22.12](https://img.shields.io/badge/Node-%E2%89%A522.12-339933?style=flat-square&logo=nodedotjs&logoColor=white)]()
+[![Commercial support](https://img.shields.io/badge/commercial-support_available-dorange?style=flat-square)](COMMERCIAL-LICENSE.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.zh-CN.md)
+
+</div>
+
+中文 · [English](README.md)
+
+> **Inkwash** 是一套面向**本地部署到私有服务器**的开源内容管理系统：
+> 后端用 Spring Boot 4 单体多模块提供全部 REST API，前端是「用户端 + 管理端」两个 Vue 3 SPA，
+> 另附一个**离线商业授权 CLI** 完成软件交付闭环。
+>
+> - 🖋 想搭自己的博客 / 作品集 / 团队站点：打开前端就是内容门户，后台有内容审核与互动管理；
+> - 🏢 想做二次开发或商业交付：RBAC 权限精细到按钮，代码按业务域清晰分包（`base / security / system / monitor / cms`）；
+> - 💼 想给商业版本发授权：`inkwash-cmd` 离线生成 RSA 签名授权文件，绑定机器码与用户数，全程不依赖任何在线服务。
+
+## 它能做什么
+
+**内容与互动**
+
+- 🖋 Markdown 文章创作与编辑器预览、分类 / 标签体系、审核与发布流程；
+- 💬 楼层式评论（楼中楼）、点赞 / 收藏 / 分享互动、敏感词过滤；
+- 🌏 国际化支持：前端文案与后端错误提示共享一套 i18n 体系（zh-CN / en 可切换）。
+
+**权限与安全**
+
+- 🧭 精细权限模型：用户组（树形继承）/ 角色 / 权限 / 菜单，权限串 `module:resource:action` 同时驱动后端方法注解与前端按钮可见性；
+- 🔐 多种登录方式：密码 + 图形验证码 + 连续失败锁定、短信验证码、扫码登录、GitHub OAuth2（可选 profile，不配置不启用）；
+- 🛡 现代令牌体系：JWT 存于 HttpOnly Cookie，刷新令牌自动轮换并带重放检测，访问令牌可立即吊销；
+- 📊 审计开箱即用：登录流水、按模块 / URL / 耗时自动记录的操作日志、JVM 与系统指标、Actuator 健康检查。
+
+**交付与运维**
+
+- 💼 离线商业授权：RSA 签名的 `license.dat` 启动即校验签名、机器码绑定与用户数上限；
+- 🗄 双数据库一键切换：开发 / 测试用 H2 内存数据库零依赖，生产接 MySQL 8 或 PostgreSQL，两套 schema 由一致性测试守护；
+- 🧩 单体多模块架构：一条 JAR 命令起完整服务；`base / security / system / monitor / cms` 职责清晰，依赖方向由架构守卫测试锁定，既简单又能按域演进；
+- 🧪 工程化底座：900+ 后端测试、前后端单元测试、pnpm monorepo 共享包。
+
+## 架构总览
+
+![总体架构](reference/diagrams/architecture.png)
+
+## 三步跑起来
+
+**环境**：JDK 25、Node.js ≥ 22.12 + pnpm 9（`corepack enable` 即可启用）、无需 MySQL / Redis。
+
+```bash
+# 1. 拉取代码
+git clone https://github.com/rui-link/inkwash.git
+cd inkwash
+
+# 2. 启动后端（开发模式自动使用 H2 内存库 + Caffeine，零外部依赖）
+cd inkwash-api
+./mvnw spring-boot:run
+
+# 启动后：API 在 http://localhost:9080 · H2 控制台在 /h2-console · Actuator 健康检查在 /actuator/health
+
+# 3. 启动前端（自动把 /api、/uploads 代理到 9080 端口）
+cd ../inkwash-site
+pnpm install
+pnpm dev:web                    # 用户端 → http://localhost:9089
+# 另开一个终端
+pnpm dev:admin                  # 管理端 → http://localhost:9090
+```
+
+> **内置账号**：开发库自带 `system`、`admin` 两个用户（见 [`database/init-data.sql`](inkwash-api/database/init-data.sql)）。默认口令是为了快速开箱即用，正式启用前**务必再次确认已改密**。
+
+| 用户 | 密码 |
+|---|---|
+| `admin` | `Super99*` |
+| `system` | `Super99*` |
+
+生产部署（MySQL + Redis、环境变量、License 公钥注入等全量说明）见 [`inkwash-api`](inkwash-api/README.zh-CN.md#环境配置)。
+
+## 界面
+
+**管理端** —— 导航由服务端驱动。多标签页、`keep-alive`、两套可切换布局，五套主题
+（`ink-dark` 是真正的暗色模式，不是把亮色反相）。
+
+<img src="reference/images/inkwash-01.png" width="800" alt="管理端仪表盘">
+
+<div align="center">仪表盘 —— 首页按角色差异化：编辑看到待审核数，管理员看到用户总数</div>
+
+<img src="reference/images/inkwash-03.png" width="800" alt="审核工作流">
+
+<div align="center">审核 —— 通过 / 驳回并附审核意见</div>
+
+**用户端** —— 阅读无需登录，响应式兼容到 360px。
+
+<img src="reference/images/inkwash-05.png" width="800" alt="用户端桌面端">
+
+<div align="center">用户端 —— 登录后评论、点赞、收藏、分享</div>
+
+<img src="reference/images/inkwash-06.png" width="240" alt="用户端移动端">
+
+<div align="center">移动端 360px</div>
+
+> **短信是已接线的扩展点，不是可用通道。** `POST /api/auth/sms/code` 会校验验证码、生成 6 位码并存下来，
+> 但**没有接入任何短信服务商**，消息不会真实下发。登录页保留该页签但置灰标注「暂不可用」——
+> 让缺口可见，而不是静默失效。
+
+## 技术栈
+
+**后端** —— Java 25 · Spring Boot 4.1.2 · MyBatis 4.1.0 注解驱动 SQL · Jackson 3 ·
+jjwt 0.13.0（HS384）· H2（开发）/ MySQL（生产）· Caffeine（开发） / Redis （生产）· 
+hutool-captcha  · OWASP Java HTML Sanitizer · AspectJ · JUnit 5 + Mockito 
+
+**前端** —— Vue 3.5 · Vite 8 · Element Plus 2.14 · Tailwind CSS 4 · Pinia 4 · Vue Router 5 ·
+vue-i18n 11 · ECharts 6 · markdown-it 14 · md-editor-v3 6 · cropperjs · axios + axios-retry ·
+Vitest 4 · Playwright · oxlint + oxfmt
+
+**CLI** —— Java 25 · Picocli 4.7.7 · Jackson 3 · Jansi
+
+> 默认加载dev profile，**跑测试不需要 Docker**。
+
+## 配置
+
+| 变量 | 是否必需 | 用途 |
+|---|:---:|---|
+| `AUTH_JWT_SECRET` | **生产必填** | HS384 签名密钥。≥ 48 字节且不是占位值，否则启动失败 |
+| `MYSQL_PASSWORD` | **生产必填** | 生产数据源 |
+| `REDIS_PASSWORD` | **生产必填** | 生产缓存 |
+| `LICENSE_PUBLIC_KEY` | 可选 | 校验 `license.dat` 的 RSA 公钥 |
+| `OAUTH2_GITHUB_CLIENT_ID` / `_SECRET` | 可选 | 启用 GitHub 登录页签 |
+| `VITE_API_URL` | 可选 | 前端 API 基址 |
+
+> **切勿提交凭据。** 根目录 `.gitignore` 已全局排除 `*.pem`；`license.dat` 与私钥同样一律不入 git（随仓库内置的开发授权除外，见 [`inkwash-api`](inkwash-api/README.zh-CN.md#环境配置)）。
+
+需要更高用户数上限时，为你的主机申请授权：
+
+```bash
+cd inkwash-cmd && mvn clean package -DskipTests
+java -jar target/inkwash-cmd-0.5.1.jar machine-code    # 本机 32 位十六进制指纹
+```
+
+把该指纹发到 **dyllons@163.com**，你会收到一份签名后的 `license.dat`。
+把它放到 API 的外部配置路径下并重启即可运行。
+
+## 仓库结构
+
+```
+inkwash/
+├── inkwash-api/                Spring Boot 4 后端单体（全部 REST API）
+├── inkwash-cmd/              离线商业授权 CLI（签发 / 校验 / 机器码）
+├── inkwash-site/                Vue 3 前端 monorepo（admin + web + share）
+├── reference/
+│   ├── system-design.md           系统设计文档（规范性）
+│   ├── diagrams/                  设计图导出
+│   └── images/                    产品截图
+└── LICENSE                         GPL-3.0
+```
+
+各子项目 README：[inkwash-api](inkwash-api/README.zh-CN.md) ·
+[inkwash-cmd](inkwash-cmd/README.zh-CN.md) · [inkwash-site](inkwash-site/README.zh-CN.md)
+
+## 可插拔机制
+
+`cms`（文章、评论、分类、标签、互动、审核）与平台层（`base` / `security` / `system` / `monitor`）
+之间只有**单向依赖**。把整个 `cms` 目录删掉，剩下的四个包照样 `./mvnw clean package` 通过。
+
+| 你想要…… | 就用…… |
+|---|---|
+| **今天就上线**一个内容平台 | 整套直接跑 —— `cms` 已实现文章、工作流、评论和分类标签 |
+| 在**成熟底座**上做自己的产品 | 只留四个平台包。它们完全不知道文章为何物，模块你自己写 |
+
+`cms` 是一个**业务模块的参考实现**。读它、抄它、或者整个删掉都行。
+
+四个测试会在你越界时变红 —— [`BaseLayerBoundaryTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/domain/BaseLayerBoundaryTest.java)
+拦截 `base → security` 的 import，[`PackageLayoutTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/PackageLayoutTest.java)
+保持包职责分离，[`ComponentWiringTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/ComponentWiringTest.java)
+拦截「能编译、运行时炸」的包迁移，[`SchemaParityTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/SchemaParityTest.java)
+防止 H2 与 MySQL 的 schema 漂移。
+
+## 参与贡献
+
+有想法欢迎提交 issue 讨论——大的架构改动请先讨论再提交代码，动手之前请先读[贡献指南](CONTRIBUTING.zh-CN.md)。
+
+- 📖 [中文贡献指南](CONTRIBUTING.zh-CN.md) —— 协作流程、代码风格、架构约束、测试要求与 PR 检查清单；
+- 🐞 发现安全问题请**不要**公开发 issue：遵循贡献指南中「安全漏洞」一节的负责任披露约定。
+
+## 赞助项目
+
+Inkwash 是独立开发者利用业余时间持续维护的开源项目。如果您觉得这个项目对您有帮助，欢迎通过以下方式支持我。您的支持将帮助我投入更多时间进行维护和新功能开发。
+
+> **下方收款码仅用于接受捐赠。** 它**不是**购买授权、付费档或任何商业权益的途径。
+
+| 支付宝 | 微信 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/rui-link/inkwash/f372bec161acec56de5c8233c8f648fcf5152e8b/.github/sponsor/alipay.png" width="240" alt="支付宝收款码"> | <img src="https://raw.githubusercontent.com/rui-link/inkwash/f372bec161acec56de5c8233c8f648fcf5152e8b/.github/sponsor/wechat.png" width="240" alt="微信收款码"> |
+
+或者点个 ⭐️ Star 支持一下，您的每一个 Star 也是我持续更新的动力！🚀
+
+## 许可证
+
+Inkwash 采用 **GNU General Public License v3.0** 协议 —— 完整文本见 [`LICENSE`](LICENSE)。
+
+如果您希望免除 GPL-3.0 中的 copyleft 义务，Inkwash 则提供了
+[COMMERCIAL LICENSE](COMMERCIAL-LICENSE.md) 协议，授权事宜请联系 `dyllons@163.com`。
+
+直接以 GPL-3.0 使用 Inkwash —— **包括商业用途** —— 无需申请任何许可。
+
+| 你想要…… | 就用…… | 你需要承担的义务 |
+|---|---|---|
+| 使用、修改、部署 Inkwash，**包括商业用途** | **GPL-3.0** | 你自己的修改须按 GPL-3.0 发布。无用户数上限、无功能限制、无需申请许可 |
+| 免除「必须公开自己修改」的 copyleft 义务 | [商业授权](COMMERCIAL-LICENSE.md) | 无 copyleft 义务。授权范围以签署文件为准 |
+
+> **无担保。** 无论走哪条路径，**都不包含任何软件担保** —— GPL-3.0 第 15–16 条
+> （免责与责任限制）继续适用。商业授权同样不隐含担保，它是一份使用许可，
+> 不是可用性或适用性的承诺。详见 [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) 的免责声明。
+
+商业授权随附的 `license.dat` 是**一份权益记录，不是 DRM**。校验发生在你自己的进程里，
+用的是随源码分发的公钥。任何人都能读懂那段校验代码，我们不声称能防破解。
+
+## 致谢
+
+[Spring Boot](https://spring.io/projects/spring-boot) · [Spring Security](https://spring.io/projects/spring-security) ·
+[MyBatis](https://mybatis.org/mybatis-3/) · [Element Plus](https://element-plus.org/) ·
+[Tailwind CSS](https://tailwindcss.com/) · [Pinia](https://pinia.vuejs.org/) ·
+[Vue Router](https://router.vuejs.org/) · [ECharts](https://echarts.apache.org/) ·
+[md-editor-v3](https://github.com/VueDevTools/md-editor-v3) ·
+[Caffeine](https://github.com/ben-manes/caffeine) · [JUnit 5](https://junit.org/junit5/)
