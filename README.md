@@ -201,7 +201,7 @@ support me through the channels below. Your support lets me invest more time in 
 
 | Alipay | WeChat |
 |:---:|:---:|
-| <img src="https://raw.githubusercontent.com/rui-link/inkwash/f372bec161acec56de5c8233c8f648fcf5152e8b/.github/sponsor/alipay.png" width="240" alt="Alipay QR code"> | <img src="https://raw.githubusercontent.com/rui-link/inkwash/f372bec161acec56de5c8233c8f648fcf5152e8b/.github/sponsor/wechat.png" width="240" alt="WeChat QR code"> |
+| <img src="https://raw.githubusercontent.com/rui-link/inkwash/4c7c977b933f0020c6e7b6dfeea89e680b1bbe58/.github/sponsor/alipay.png" width="240" alt="Alipay QR code"> | <img src="https://raw.githubusercontent.com/rui-link/inkwash/4c7c977b933f0020c6e7b6dfeea89e680b1bbe58/.github/sponsor/wechat.png" width="240" alt="WeChat QR code"> |
 
 Or just leave a ⭐️ Star — every star keeps me updating! 🚀
 

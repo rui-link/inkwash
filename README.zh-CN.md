@@ -197,7 +197,7 @@ Inkwash 是独立开发者利用业余时间持续维护的开源项目。如果
 
 | 支付宝 | 微信 |
 |:---:|:---:|
-| <img src="https://raw.githubusercontent.com/rui-link/inkwash/f372bec161acec56de5c8233c8f648fcf5152e8b/.github/sponsor/alipay.png" width="240" alt="支付宝收款码"> | <img src="https://raw.githubusercontent.com/rui-link/inkwash/f372bec161acec56de5c8233c8f648fcf5152e8b/.github/sponsor/wechat.png" width="240" alt="微信收款码"> |
+| <img src="https://raw.githubusercontent.com/rui-link/inkwash/4c7c977b933f0020c6e7b6dfeea89e680b1bbe58/.github/sponsor/alipay.png" width="240" alt="支付宝收款码"> | <img src="https://raw.githubusercontent.com/rui-link/inkwash/4c7c977b933f0020c6e7b6dfeea89e680b1bbe58/.github/sponsor/wechat.png" width="240" alt="微信收款码"> |
 
 或者点个 ⭐️ Star 支持一下，您的每一个 Star 也是我持续更新的动力！🚀
 
