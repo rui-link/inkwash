@@ -100,6 +100,19 @@ class TokenServiceImplTest {
         }).when(cacheService).evict(anyString());
         lenient().when(cacheService.get(anyString()))
             .thenAnswer(inv -> cacheStore.get(inv.getArgument(0, String.class)));
+        lenient().doAnswer(inv -> {
+            String key = inv.getArgument(0, String.class);
+            @SuppressWarnings("unchecked")
+            java.util.Set<String> set = (java.util.Set<String>) cacheStore.computeIfAbsent(key,
+                k -> new java.util.LinkedHashSet<String>());
+            set.add(inv.getArgument(1, String.class));
+            return null;
+        }).when(cacheService).sAdd(anyString(), anyString(), any(Duration.class));
+        lenient().when(cacheService.sMembers(anyString())).thenAnswer(inv -> {
+            Object stored = cacheStore.get(inv.getArgument(0, String.class));
+            return stored instanceof java.util.Set<?> set ? new java.util.LinkedHashSet<Object>(set)
+                : new java.util.LinkedHashSet<String>();
+        });
         lenient().when(jwtConfig.getAccessExpireTime()).thenReturn(86400000L);
     }
 
@@ -162,11 +175,11 @@ class TokenServiceImplTest {
             verify(jwtTokenProvider).generateRefreshToken("1:testuser", jti, jti);
 
             @SuppressWarnings("unchecked")
-            List<String> fams = (List<String>) cacheStore.get("jwt:user-fams:1");
+            java.util.Set<String> fams = (java.util.Set<String>) cacheStore.get("jwt:user-fams:1");
             org.junit.jupiter.api.Assertions.assertTrue(fams != null && fams.contains(jti),
                 "family 索引 jwt:user-fams:{userId} 必须登记该用户的家族");
             @SuppressWarnings("unchecked")
-            List<String> jtis = (List<String>) cacheStore.get("jwt:active-jti:1");
+            java.util.Set<String> jtis = (java.util.Set<String>) cacheStore.get("jwt:active-jti:1");
             org.junit.jupiter.api.Assertions.assertTrue(jtis != null && jtis.contains(jti),
                 "active-jti 索引 jwt:active-jti:{userId} 必须登记 access jti");
 

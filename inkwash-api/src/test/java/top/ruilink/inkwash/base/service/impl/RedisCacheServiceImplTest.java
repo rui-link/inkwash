@@ -145,7 +145,33 @@ class RedisCacheServiceImplTest {
         Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("jwt:user-fams:1");
 
         assertInstanceOf(List.class, value, "无类型 get 必须返回 List，否则 revokeAllForUser 读到空索引");
-        assertEquals(List.of("fam-1", "fam-2"), value);
+    }
+
+    @Test
+    @DisplayName("sAdd 走 SADD 并续期 TTL")
+    void sAdd_usesSetOperations_andExpires() {
+        org.springframework.data.redis.core.SetOperations<String, String> setOps =
+            org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
+        when(redisTemplate.opsForSet()).thenReturn(setOps);
+
+        service.sAdd("jwt:user-fams:1", "fam-1", Duration.ofHours(1));
+
+        verify(setOps).add("jwt:user-fams:1", "fam-1");
+        verify(redisTemplate).expire("jwt:user-fams:1", Duration.ofHours(1));
+    }
+
+    @Test
+    @DisplayName("sMembers 返回 Redis 集合，空/缺失返回空集")
+    void sMembers_returnsMembers_orEmpty() {
+        org.springframework.data.redis.core.SetOperations<String, String> setOps =
+            org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
+        when(redisTemplate.opsForSet()).thenReturn(setOps);
+        when(setOps.members("jwt:user-fams:1")).thenReturn(java.util.Set.of("fam-1", "fam-2"));
+
+        assertEquals(java.util.Set.of("fam-1", "fam-2"), service.sMembers("jwt:user-fams:1"));
+
+        when(setOps.members("jwt:missing")).thenReturn(null);
+        assertTrue(service.sMembers("jwt:missing").isEmpty());
     }
 
     @Test

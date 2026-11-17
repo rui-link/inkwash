@@ -230,11 +230,11 @@ public class TokenServiceImpl implements TokenService {
             return;
         try {
             int revoked = 0;
-            for (String fam : readIndex("jwt:user-fams:" + userId)) {
+            for (String fam : cacheService.sMembers("jwt:user-fams:" + userId)) {
                 cacheService.put("jwt:revoked:" + fam, true, refreshTokenTtl());
                 revoked++;
             }
-            for (String jti : readIndex("jwt:active-jti:" + userId)) {
+            for (String jti : cacheService.sMembers("jwt:active-jti:" + userId)) {
                 cacheService.put("jwt:revoked-jti:" + jti, true, accessTokenTtl());
                 revoked++;
             }
@@ -258,25 +258,14 @@ public class TokenServiceImpl implements TokenService {
         return revoked;
     }
 
-    /** Reads a stored id-list index entry, tolerating absent or corrupt values. */
-    private List<String> readIndex(String key) {
-        Object stored = cacheService.get(key);
-        if (stored instanceof List<?> values) {
-            return values.stream().map(String::valueOf).toList();
-        }
-        return List.of();
-    }
-
     /**
      * Appends the given id to a per-user index key ({@code jwt:user-fams:{userId}}
-     * / {@code jwt:active-jti:{userId}}) so {@code revokeAllForUser} can walk it.
+     * / {@code jwt:active-jti:{userId}}) via atomic set semantics so concurrent
+     * logins cannot overwrite each other's entries, and {@code revokeAllForUser}
+     * can walk the full index.
      */
     private void registerIndex(String key, String id, Duration ttl) {
-        List<String> ids = new ArrayList<>(readIndex(key));
-        if (!ids.contains(id)) {
-            ids.add(id);
-            cacheService.put(key, ids, ttl);
-        }
+        cacheService.sAdd(key, id, ttl);
     }
 
     private void registerFamily(Long userId, String fam) {

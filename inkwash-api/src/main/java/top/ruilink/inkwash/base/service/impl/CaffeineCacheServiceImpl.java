@@ -19,6 +19,8 @@ package top.ruilink.inkwash.base.service.impl;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Executors;
@@ -275,6 +277,33 @@ public class CaffeineCacheServiceImpl implements CacheService {
     Instant deadlineOf(String key) {
         TtlEntry entry = ttlEntries.get(key);
         return entry == null ? null : entry.deadline();
+    }
+
+    @Override
+    public void sAdd(String key, String value, Duration ttl) {
+        // compute() gives a per-key atomic read-modify-write on the live map;
+        // the whole new set is published in one step so sMembers can never
+        // observe a mid-mutation structure.
+        nativeConcurrentMap(getTtlCache()).compute(key, (_, existing) -> {
+            Set<String> set = new LinkedHashSet<>();
+            if (existing instanceof Set<?> current) {
+                current.forEach(member -> set.add(String.valueOf(member)));
+            }
+            set.add(value);
+            return set;
+        });
+        scheduleEviction(key, normalizeTtl(ttl));
+    }
+
+    @Override
+    public java.util.Set<String> sMembers(String key) {
+        Object stored = nativeConcurrentMap(getTtlCache()).get(key);
+        if (!(stored instanceof Set<?> set)) {
+            return java.util.Set.of();
+        }
+        Set<String> snapshot = new LinkedHashSet<>();
+        set.forEach(member -> snapshot.add(String.valueOf(member)));
+        return snapshot;
     }
 
     @PreDestroy

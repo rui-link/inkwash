@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 
@@ -198,6 +199,51 @@ class CaffeineCacheServiceImplTest {
         service.increment("counter", 4L);
 
         assertEquals(4L, service.getIncrement("counter"));
+    }
+
+    @Test
+    @DisplayName("50 线程并发 sAdd 同一 key：sMembers 不丢任何成员")
+    void sAdd_concurrentWrites_allMembersSurvive() throws Exception {
+        String key = "jwt:user-fams:42";
+        int threads = 50;
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        var latch = new java.util.concurrent.CountDownLatch(1);
+        var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+
+        for (int i = 0; i < threads; i++) {
+            final String member = "fam-" + i;
+            futures.add(pool.submit(() -> {
+                try {
+                    latch.await();
+                    service.sAdd(key, member, Duration.ofMinutes(10));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+        }
+        latch.countDown();
+        for (var future : futures) {
+            future.get();
+        }
+        pool.shutdownNow();
+
+        var members = service.sMembers(key);
+        assertEquals(threads, members.size(), () -> "并发 sAdd 不应丢成员，实际: " + members);
+        for (int i = 0; i < threads; i++) {
+            assertTrue(members.contains("fam-" + i));
+        }
+    }
+
+    @Test
+    @DisplayName("sMembers 返回快照，修改返回值不影响缓存")
+    void sMembers_returnsDetachedSnapshot() {
+        String key = "jwt:active-jti:7";
+        service.sAdd(key, "jti-1", Duration.ofMinutes(5));
+
+        var members = service.sMembers(key);
+        members.add("pollution");
+
+        assertFalse(service.sMembers(key).contains("pollution"));
     }
 
     private void awaitSize(String cacheName, long expected, long timeoutMillis) throws InterruptedException {

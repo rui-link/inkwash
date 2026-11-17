@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -163,6 +164,23 @@ class LoginAttemptServiceImplTest {
         public void evict(String key) {
             store.remove(key);
             counters.remove(key);
+        }
+
+        @Override
+        public void sAdd(String key, String value, Duration ttl) {
+            @SuppressWarnings("unchecked")
+            Set<String> set = (Set<String>) store.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet());
+            set.add(value);
+        }
+
+        @Override
+        public Set<String> sMembers(String key) {
+            Object stored = store.get(key);
+            Set<String> snapshot = new java.util.LinkedHashSet<>();
+            if (stored instanceof Set<?> set) {
+                set.forEach(member -> snapshot.add(String.valueOf(member)));
+            }
+            return snapshot;
         }
 
         @Override

@@ -18,6 +18,7 @@
 package top.ruilink.inkwash.base.service.impl;
 
 import java.time.Duration;
+import java.util.Set;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -140,5 +141,19 @@ public class RedisCacheServiceImpl implements CacheService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    @Override
+    public void sAdd(String key, String value, Duration ttl) {
+        redisTemplate.opsForSet().add(key, value);
+        // re-arm on every add: the family stays alive for refreshTtl since the
+        // latest login, mirroring the Caffeine back-end's eviction reschedule.
+        redisTemplate.expire(key, ttl);
+    }
+
+    @Override
+    public java.util.Set<String> sMembers(String key) {
+        Set<String> members = redisTemplate.opsForSet().members(key);
+        return members == null ? java.util.Set.of() : members;
     }
 }

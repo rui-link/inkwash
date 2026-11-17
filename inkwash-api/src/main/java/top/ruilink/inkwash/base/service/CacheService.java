@@ -61,4 +61,17 @@ public interface CacheService {
     boolean expire(String key, Duration ttl);
 
     Long getIncrement(String key);
+
+    /**
+     * Atomically adds a member to the set stored under {@code key} and (re)arms
+     * its TTL. Set semantics avoid the lost-update races of read-modify-write
+     * list indexes: two concurrent writers both survive.
+     */
+    void sAdd(String key, String value, Duration ttl);
+
+    /**
+     * Returns a detached snapshot of the set stored under {@code key}; an
+     * absent key yields an empty set.
+     */
+    java.util.Set<String> sMembers(String key);
 }
