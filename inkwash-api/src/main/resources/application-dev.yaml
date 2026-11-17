@@ -9,11 +9,11 @@ cache:
 
 auth:
   jwt:
-    # 这是公开已知的固定密钥，仅供本地开发使用，任何人可据此伪造令牌。
-    # 生产环境必须通过 AUTH_JWT_SECRET 环境变量覆盖（application.yaml 中无默认值，
-    # 未设置时 prod / 直接运行 jar 会直接启动失败）。
-    # 长度 54 字节 → HS384，与生产要求一致。
-    secret: ${AUTH_JWT_SECRET:inkwash-dev-jwt-secret-key-for-development-only-2026!!}
+    # dev 专用密钥（不在 JwtTokenConfig 黑名单内），仅供本地开发；历史公开默认值
+    # "inkwash-dev-jwt-secret-key-for-development-only-2026!!" 已列入黑名单并被拒绝。
+    # 生产环境必须通过 AUTH_JWT_SECRET 环境变量提供真实密钥。
+    # 长度 48 字节 → HS384，与生产要求一致。
+    secret: ${AUTH_JWT_SECRET:inkwash-dev-only-secret-rotate-me-2026-abcdefg!!}
 
 spring:
   config:

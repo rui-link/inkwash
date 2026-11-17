@@ -47,14 +47,15 @@ public class JwtTokenConfig {
      */
     public static final int MIN_SECRET_BYTES = 48;
     /**
-     * Secrets that must never be used to sign real tokens. The value shipped as a
-     * default in earlier revisions is included because it is public knowledge:
-     * anyone who can read the repository can forge an admin token with it. The
-     * dev-profile value is deliberately NOT listed here, since application-dev.yaml
-     * relies on it and it is unreachable from the prod profile.
+     * Secrets that must never be used to sign real tokens. The values listed here
+     * are public knowledge: anyone who can read the repository can forge an admin
+     * token with them. The historical dev default is included as defense in depth —
+     * application-dev.yaml now ships a different non-listed dev value, so nothing
+     * legitimate should ever hit this set.
      */
     private static final Set<String> FORBIDDEN_SECRETS = Set.of("strive-continuously-to-strengthen-oneself-48char",
-        "your-jwt-secret-here", "changeit", "secret", "jwt-secret", "your-encrypt-key");
+        "inkwash-dev-jwt-secret-key-for-development-only-2026!!", "your-jwt-secret-here", "changeit", "secret",
+        "jwt-secret", "your-encrypt-key");
 
     /**
      * JWT signing key.
