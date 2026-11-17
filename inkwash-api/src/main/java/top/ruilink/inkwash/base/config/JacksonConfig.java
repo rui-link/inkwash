@@ -17,16 +17,21 @@
  */
 package top.ruilink.inkwash.base.config;
 
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.SerializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * JSON mapper configuration disabling strict unknown-property and empty-bean
  * failures.
+ *
+ * <p>Implemented as a {@link JsonMapperBuilderCustomizer} so Spring Boot keeps
+ * building the {@code JsonMapper} bean itself — the {@code spring.jackson.*}
+ * properties (date-format, time-zone, non-null inclusion) are applied first and
+ * these feature disables layer on top (review 2026-11-17 issue #6).</p>
  *
  * @author Dyllon
  * @since 0.5.1
@@ -35,8 +40,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class JacksonConfig {
 
     @Bean
-    public JsonMapper objectMapper() {
-        return JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS).build();
+    public JsonMapperBuilderCustomizer inkwashJsonCustomizer() {
+        return builder -> builder.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
     }
 }
