@@ -3,6 +3,7 @@ package top.ruilink.inkwash.system.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -35,8 +36,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.transaction.support.SimpleTransactionStatus;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.BaseStatus;
@@ -44,10 +43,8 @@ import top.ruilink.inkwash.base.enums.Gender;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.enums.IdentityVerifier;
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.base.support.mail.MailSenderPort;
 import top.ruilink.inkwash.base.util.CryptoUtil;
 import top.ruilink.inkwash.base.util.SortValidator;
-import top.ruilink.inkwash.security.service.TokenService;
 import top.ruilink.inkwash.system.api.param.UserParam;
 import top.ruilink.inkwash.system.api.query.UserQuery;
 import top.ruilink.inkwash.system.api.view.GroupView;
@@ -62,6 +59,7 @@ import top.ruilink.inkwash.system.mapper.AccountMapper;
 import top.ruilink.inkwash.system.mapper.GroupMapper;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.mapper.UserMapper;
+import top.ruilink.inkwash.system.service.PasswordResetService;
 import top.ruilink.inkwash.system.service.impl.UserServiceImpl;
 
 /**
@@ -90,16 +88,10 @@ class UserServiceTest {
     private GroupMapper groupMapper;
 
     @Mock
-    private MailSenderPort mailSenderPort;
-
-    @Mock
-    private TokenService tokenService;
-
-    @Mock
-    private TransactionTemplate transactionTemplate;
-
-    @Mock
     private RegisterProperties registerProperties;
+
+    @Mock
+    private PasswordResetService passwordResetService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -118,14 +110,6 @@ class UserServiceTest {
             throw new RuntimeException(e);
         }
         reset(userMapper, accountMapper, identityService, groupMapper);
-        // resetPassword 的写库段落由 TransactionTemplate 划定边界；单测里直接执行回调
-        doAnswer(inv -> {
-            @SuppressWarnings("unchecked")
-            java.util.function.Consumer<org.springframework.transaction.TransactionStatus> callback = inv.getArgument(0,
-                java.util.function.Consumer.class);
-            callback.accept(new SimpleTransactionStatus());
-            return null;
-        }).when(transactionTemplate).executeWithoutResult(any());
         when(registerProperties.getDefaultGroupName()).thenReturn("Users");
 
         // Create test user 1
@@ -929,125 +913,17 @@ class UserServiceTest {
     }
 
     @Nested
-    @DisplayName("重置密码测试")
-    class ResetPasswordTests {
+    @DisplayName("重置密码委派测试")
+    class ResetPasswordDelegationTests {
 
         @Test
-        @DisplayName("重置密码成功：不再回传明文密码，邮件发出后写库并全量吊销旧令牌（P2-8）")
-        void resetPassword_Success() {
-            // Given
-            when(userMapper.selectById(1L)).thenReturn(user1);
-            when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
-            when(identityService.findByTypeValue(IdentityType.PHONE, "13800138001")).thenReturn(null);
-            when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
+        @DisplayName("resetPassword 委派给 PasswordResetService，UserService 不保留写库与发信职责")
+        void resetPassword_Delegates() {
+            ResetPasswordView view = new ResetPasswordView();
+            when(passwordResetService.resetPassword(1L)).thenReturn(view);
 
-            // When
-            ResetPasswordView view = userService.resetPassword(1L);
-
-            // Then
-            verify(accountMapper).create(any(SysAccount.class));
-            assertNotNull(view);
-            assertEquals(1L, view.getUserId());
-            assertTrue(view.isEmailSent(), "发送成功时 emailSent 应为 true");
-            assertEquals("alice@example.com", view.getEmail(), "视图应告知发送目标邮箱");
-            verify(mailSenderPort).send(eq("alice@example.com"), anyString(), anyString());
-            // 旧密码的登录令牌必须立即失效
-            verify(tokenService).revokeAllForUser(1L);
-        }
-
-        @Test
-        @DisplayName("重置密码响应体不再包含 password 字段（明文不出网）")
-        void resetPasswordView_HasNoPasswordField() {
-            java.lang.reflect.Field password = null;
-            try {
-                password = ResetPasswordView.class.getDeclaredField("password");
-            } catch (NoSuchFieldException expected) {
-                // 目的即如此
-            }
-            assertNull(password, "ResetPasswordView.password 必须移除：明文一次性密码不应随响应下发");
-        }
-
-        @Test
-        @DisplayName("重置密码时存在密码账号则更新而非创建，并吊销旧令牌")
-        void resetPassword_UpdatesExistingPasswordAccount() {
-            // Given
-            when(userMapper.selectById(1L)).thenReturn(user1);
-            SysAccount passwordAccount = new SysAccount();
-            passwordAccount.setId(10L);
-            passwordAccount.setUserId(1L);
-            passwordAccount.setAuthType(AuthType.PASSWORD);
-            when(accountMapper.selectByUserId(1L)).thenReturn(List.of(passwordAccount));
-            when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
-
-            // When
-            ResetPasswordView view = userService.resetPassword(1L);
-
-            // Then
-            verify(accountMapper).update(passwordAccount);
-            verify(accountMapper, never()).create(any(SysAccount.class));
-            assertTrue(view.isEmailSent());
-            verify(tokenService).revokeAllForUser(1L);
-        }
-
-        @Test
-        @DisplayName("邮件发送失败：抛 error.user.no_email，不写库、不吊销、事务全回滚")
-        void resetPassword_EmailNotSent_FailsWithoutWrite() {
-            // Given
-            when(userMapper.selectById(1L)).thenReturn(user1);
-            when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
-            when(identityService.findByTypeValue(IdentityType.PHONE, "13800138001")).thenReturn(null);
-            when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(false);
-
-            // When
-            BusinessException ex = assertThrows(BusinessException.class, () -> userService.resetPassword(1L));
-
-            // Then
-            assertEquals("error.user.no_email", ex.getMessageKey());
-            verify(accountMapper, never()).create(any(SysAccount.class));
-            verify(accountMapper, never()).update(any(SysAccount.class));
-            verify(tokenService, never()).revokeAllForUser(1L);
-        }
-
-        @Test
-        @DisplayName("重置没有邮箱的用户：抛 error.user.no_email，不发邮件不写库")
-        void resetPassword_NoEmail_FailsWithoutWrite() {
-            // Given
-            when(userMapper.selectById(3L)).thenReturn(user3);
-            when(accountMapper.selectByUserId(3L)).thenReturn(List.of());
-
-            // When
-            BusinessException ex = assertThrows(BusinessException.class, () -> userService.resetPassword(3L));
-
-            // Then
-            assertEquals("error.user.no_email", ex.getMessageKey());
-            verify(mailSenderPort, never()).send(anyString(), anyString(), anyString());
-            verify(accountMapper, never()).create(any(SysAccount.class));
-            verify(accountMapper, never()).update(any(SysAccount.class));
-            verify(tokenService, never()).revokeAllForUser(3L);
-        }
-
-        @Test
-        @DisplayName("写库事务失败：旧令牌不吊销，旧密码继续可用，避免把用户锁在门外")
-        void resetPassword_TransactionFails_DoesNotRevokeTokens() {
-            // Given
-            when(userMapper.selectById(1L)).thenReturn(user1);
-            when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
-            doThrow(new IllegalStateException("db down")).when(transactionTemplate).executeWithoutResult(any());
-
-            // When & Then
-            assertThrows(IllegalStateException.class, () -> userService.resetPassword(1L));
-            // 回滚时若先吊销令牌，旧密码就已经没用了：用户会同时失去新旧两条路
-            verify(tokenService, never()).revokeAllForUser(1L);
-        }
-
-        @Test
-        @DisplayName("重置不存在用户的密码抛出异常")
-        void resetPassword_UserNotFound() {
-            // Given
-            when(userMapper.selectById(999L)).thenReturn(null);
-
-            // When & Then
-            assertThrows(BusinessException.class, () -> userService.resetPassword(999L));
+            assertSame(view, userService.resetPassword(1L));
+            verify(passwordResetService).resetPassword(1L);
         }
     }
 
@@ -1178,14 +1054,6 @@ class UserServiceTest {
             assertThrows(BusinessException.class, () -> userService.assignGroups(9L, Arrays.asList(1L, 2L)));
             verify(userMapper, never()).removeGroups(anyLong());
             verify(userMapper, never()).assignGroupsBatch(anyLong(), any());
-        }
-
-        @Test
-        @DisplayName("resetPassword 拒绝已删除用户")
-        void resetPassword_Deleted_Throws() {
-            assertThrows(BusinessException.class, () -> userService.resetPassword(9L));
-            verify(accountMapper, never()).create(any(SysAccount.class));
-            verify(accountMapper, never()).update(any(SysAccount.class));
         }
 
         @Test
