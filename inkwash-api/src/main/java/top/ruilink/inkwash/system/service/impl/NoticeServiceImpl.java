@@ -77,7 +77,7 @@ public class NoticeServiceImpl implements NoticeService {
     @Override
     public PageResult<NoticeView> pageSearch(NoticeQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = noticeMapper.countNotices(query);
         var list = noticeMapper.selectNoticeList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(NoticeConverter::toView).toList();

@@ -84,7 +84,7 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public PageResult<GroupView> listGroups(GroupQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = groupMapper.countGroups(query);
         var list = groupMapper.selectGroupList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(GroupConverter::toView).toList();

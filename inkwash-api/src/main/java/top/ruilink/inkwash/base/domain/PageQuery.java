@@ -30,6 +30,7 @@ import lombok.Data;
 @Data
 public class PageQuery {
     @Min(1)
+    @Max(1000)
     private Integer page = 1;
 
     @Min(1)

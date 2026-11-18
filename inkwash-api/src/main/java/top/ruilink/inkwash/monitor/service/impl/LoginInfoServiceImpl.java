@@ -75,7 +75,7 @@ public class LoginInfoServiceImpl implements LoginInfoService {
 
     @Override
     public PageResult<LoginInfoView> listLoginInfos(LoginInfoQuery query) {
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = loginInfoMapper.count(query.getIdentity(), query.getStatus(), query.getStartTime(),
             query.getEndTime());
         var list = loginInfoMapper.selectPage(query.getIdentity(), query.getStatus(), query.getStartTime(),

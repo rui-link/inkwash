@@ -283,7 +283,7 @@ public class InteractionServiceImpl implements InteractionService {
 
     private PageResult<ArticleView> pageFromIds(BiFunction<Integer, Integer, List<Long>> idQuery,
         Supplier<Long> countQuery, int page, int size) {
-        int offset = (page - 1) * size;
+        int offset = (int) PageUtil.offset(page, size);
         List<Long> pageIds = idQuery.apply(size, offset);
 
         if (pageIds.isEmpty()) {

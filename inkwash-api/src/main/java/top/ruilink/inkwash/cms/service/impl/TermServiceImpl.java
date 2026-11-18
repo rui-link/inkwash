@@ -61,7 +61,7 @@ public class TermServiceImpl implements TermService {
     @Transactional(readOnly = true)
     public PageResult<TermView> listTerms(TermQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = termMapper.countTerms(query);
         var list = termMapper.selectTermList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(TermConverter::toView).toList();

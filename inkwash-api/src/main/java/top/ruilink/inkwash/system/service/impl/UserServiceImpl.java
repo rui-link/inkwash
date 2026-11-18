@@ -151,7 +151,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public PageResult<UserView> pageSearch(UserQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = userMapper.countUser(query);
         var list = userMapper.selectUserList(query, offset, query.getSize(), sortSql);
         List<Long> userIds = list.stream().map(SysUser::getId).toList();

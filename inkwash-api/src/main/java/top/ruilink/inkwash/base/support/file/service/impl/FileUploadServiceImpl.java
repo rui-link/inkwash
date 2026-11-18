@@ -163,7 +163,7 @@ public class FileUploadServiceImpl implements FileUploadService {
     }
 
     public PageResult<FileView> queryPage(FileQuery param) {
-        int offset = (param.getPage() - 1) * param.getSize();
+        int offset = (int) PageUtil.offset(param.getPage(), param.getSize());
         List<MediaFile> list = fileMapper.selectPage(offset, param.getSize());
         long total = fileMapper.count();
         List<FileView> views = list.stream().map(this::toView).collect(Collectors.toList());

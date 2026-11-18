@@ -105,7 +105,7 @@ public class SensitiveServiceImpl implements SensitiveService {
     @Transactional(readOnly = true)
     public PageResult<SensitiveView> listAll(SensitiveQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = sensitiveMapper.countSensitives(query);
         var list = sensitiveMapper.selectSensitiveList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(SensitiveConverter::toView).toList();

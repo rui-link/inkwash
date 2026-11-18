@@ -100,7 +100,7 @@ public class PermissionServiceImpl implements PermissionService {
     @Override
     public PageResult<PermissionView> listPermissions(PermissionQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = permissionMapper.countPermissions(query);
         var list = permissionMapper.selectPermissionList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(PermissionConverter::toView).toList();

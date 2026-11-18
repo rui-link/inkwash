@@ -81,7 +81,7 @@ public class MenuServiceImpl implements MenuService {
     @Override
     public PageResult<MenuView> listMenus(MenuQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = menuMapper.countMenus(query);
         var list = menuMapper.selectMenuList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(MenuConverter::toMenuView).toList();

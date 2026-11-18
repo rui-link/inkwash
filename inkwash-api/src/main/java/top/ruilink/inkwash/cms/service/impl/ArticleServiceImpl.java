@@ -432,10 +432,10 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<ArticleView> listPublish(int page, int size) {
-        // 公共接口钳制（P1-3a）：公共域一律 max=100，防止 1 页拉全表
-        page = PageUtil.clampPage(page);
+        // 公共接口钳制（P1-3a）：公共域一律 max=100，防止 1 页拉全表；页码上限 1000 防深分页
+        page = PageUtil.clampPage(page, PageUtil.MAX_PAGE);
         size = PageUtil.clampSize(size, 100);
-        int offset = (page - 1) * size;
+        int offset = (int) PageUtil.offset(page, size);
         List<Article> articles = articleMapper.selectPublished(offset, size);
         long total = articleMapper.countPublished();
         var views = articleViewResolver.toViews(articles);
@@ -448,7 +448,7 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional(readOnly = true)
     public PageResult<ArticleView> listAll(ArticleQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder(), "create_time DESC");
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = articleMapper.countArticles(query);
         var list = articleMapper.selectArticleList(query, offset, query.getSize(), sortSql);
         var views = articleViewResolver.toViews(list);
@@ -461,7 +461,8 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional(readOnly = true)
     public PageResult<ArticleView> listUserArticles(int page, int size) {
         Long userId = SecurityUtil.getCurrentUserId();
-        int offset = (page - 1) * size;
+        page = PageUtil.clampPage(page, PageUtil.MAX_PAGE);
+        int offset = (int) PageUtil.offset(page, size);
         List<Article> articles = articleMapper.selectByAuthorId(userId, offset, size);
         long total = articleMapper.countByAuthorId(userId);
         var views = articleViewResolver.toViews(articles);

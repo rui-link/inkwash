@@ -78,7 +78,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public PageResult<RoleView> listRoles(RoleQuery query) {
         var sortSql = sortValidator.resolve(query.getSortField(), query.getSortOrder());
-        var offset = (long) (query.getPage() - 1) * query.getSize();
+        var offset = PageUtil.offset(query.getPage(), query.getSize());
         var total = roleMapper.countRoles(query);
         var list = roleMapper.selectRoleList(query, offset, query.getSize(), sortSql);
         var views = list.stream().map(RoleConverter::toRoleView).toList();

@@ -39,8 +39,13 @@ public final class PageUtil {
     private PageUtil() {
     }
 
+    /**
+     * 深分页上限：超过该页码的请求按该页处理，避免超大 OFFSET 拖垮数据库。
+     */
+    public static final int MAX_PAGE = 1000;
+
     public static Pageable of(int page, int size) {
-        return PageRequest.of(page - 1, size);
+        return PageRequest.of(clampPage(page, MAX_PAGE) - 1, size);
     }
 
     /**
@@ -51,6 +56,20 @@ public final class PageUtil {
     }
 
     /**
+     * 分页钳制：1 ≤ page ≤ max。
+     */
+    public static int clampPage(int page, int max) {
+        return Math.min(clampPage(page), max);
+    }
+
+    /**
+     * 分页 offset：页码先按 {@link #MAX_PAGE} 钳制，再用 long 计算，避免深分页与溢出。
+     */
+    public static long offset(int page, int size) {
+        return (long) (clampPage(page, MAX_PAGE) - 1) * size;
+    }
+
+    /**
      * 公共接口分页钳制：1 ≤ size ≤ max，防止全表级 size 请求。
      */
     public static int clampSize(int size, int max) {
@@ -58,7 +77,7 @@ public final class PageUtil {
     }
 
     public static <T> Page<T> toPage(List<T> content, int page, int size, long total) {
-        return new PageImpl<>(content, PageRequest.of(page - 1, size), total);
+        return new PageImpl<>(content, of(page, size), total);
     }
 
     public static <T> Page<T> empty(int page, int size) {
@@ -79,6 +98,7 @@ public final class PageUtil {
     public static <Entity, View> PageResult<View> queryPage(int page, int size, LongSupplier countFunc,
         BiFunction<Long, Integer, List<Entity>> queryFunc, Function<Entity, View> converter) {
 
+        page = clampPage(page, MAX_PAGE);
         long offset = (long) (page - 1) * size;
         long total = countFunc.getAsLong();
         List<Entity> list = queryFunc.apply(offset, size);

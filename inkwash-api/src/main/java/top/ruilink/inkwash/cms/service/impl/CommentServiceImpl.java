@@ -146,7 +146,7 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.comment.not_viewable");
         }
 
-        page = PageUtil.clampPage(page);
+        page = PageUtil.clampPage(page, PageUtil.MAX_PAGE);
         size = PageUtil.clampSize(size, 50);
 
         long totalRoots = commentMapper.countVisibleRoots(articleId);
@@ -170,7 +170,7 @@ public class CommentServiceImpl implements CommentService {
         if (totalRoots <= 0) {
             return List.of();
         }
-        int offset = (page - 1) * size;
+        int offset = (int) PageUtil.offset(page, size);
         List<Comment> roots = commentMapper.selectVisibleRootPage(articleId, offset, size);
         if (roots.isEmpty()) {
             return List.of();
@@ -219,7 +219,7 @@ public class CommentServiceImpl implements CommentService {
     public PageResult<CommentView> listComments(CommentQuery query) {
         int page = query.getPage() == null ? 1 : query.getPage();
         int size = query.getSize() == null ? 10 : query.getSize();
-        int offset = (page - 1) * size;
+        int offset = (int) PageUtil.offset(page, size);
         long total = commentMapper.count(query);
         List<Comment> comments = commentMapper.selectPage(query, offset, size);
         List<CommentView> views = comments.stream().map(ArticleConverter::toCommentView).toList();

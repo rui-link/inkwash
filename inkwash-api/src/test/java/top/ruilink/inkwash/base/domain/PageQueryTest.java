@@ -73,4 +73,23 @@ class PageQueryTest {
         boolean hasSizeViolation = violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("size"));
         assertEquals(true, hasSizeViolation);
     }
+
+    @Test
+    @DisplayName("page=1000 合法，无违规")
+    void page_Max_NoViolation() {
+        PageQuery query = new PageQuery();
+        query.setPage(1000);
+        Set<ConstraintViolation<PageQuery>> violations = validator.validate(query);
+        assertEquals(0, violations.size());
+    }
+
+    @Test
+    @DisplayName("page=1001 违反 @Max(1000)")
+    void page_AboveMax_Violation() {
+        PageQuery query = new PageQuery();
+        query.setPage(5000);
+        Set<ConstraintViolation<PageQuery>> violations = validator.validate(query);
+        boolean hasPageViolation = violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("page"));
+        assertEquals(true, hasPageViolation);
+    }
 }

@@ -84,7 +84,7 @@ public class JournalServiceImpl implements JournalService {
 
     @Override
     public PageResult<JournalView> queryPage(JournalQuery param) {
-        int offset = (param.getPage() - 1) * param.getSize();
+        int offset = (int) PageUtil.offset(param.getPage(), param.getSize());
         List<Journal> list = journalMapper.selectPage(param.getUsername(), param.getModule(), param.getOperation(),
             param.getResult(), param.getStartTime(), param.getEndTime(), offset, param.getSize());
         long total = journalMapper.count(param.getUsername(), param.getModule(), param.getOperation(),
