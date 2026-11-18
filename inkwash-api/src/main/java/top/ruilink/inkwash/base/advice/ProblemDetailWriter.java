@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.base.advice;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -48,6 +49,7 @@ public final class ProblemDetailWriter {
     public static void write(HttpServletResponse response, HttpStatus status, String detail,
         Map<String, Object> properties, JsonMapper mapper) throws java.io.IOException {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
+        pd.setType(URI.create("about:blank"));
         pd.setTitle(status.getReasonPhrase());
         pd.setProperty("timestamp", LocalDateTime.now().toString());
         if (properties != null) {

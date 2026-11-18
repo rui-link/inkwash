@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.base.advice;
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
@@ -51,6 +52,8 @@ import top.ruilink.inkwash.base.util.LocaleUtil;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final String ABOUT_BLANK = "about:blank";
 
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ProblemDetail> handleNotFoundException(NotFoundException e) {
@@ -148,6 +151,9 @@ public class GlobalExceptionHandler {
 
     private static ResponseEntity<ProblemDetail> buildResponse(HttpStatus status, String detail, String messageKey) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
+        // RFC 9457: a missing type is equivalent to about:blank, but sending it
+        // explicitly keeps the field present for every client.
+        pd.setType(URI.create(ABOUT_BLANK));
         pd.setTitle(status.getReasonPhrase());
         pd.setProperty("timestamp", LocalDateTime.now().toString());
         if (messageKey != null) {
