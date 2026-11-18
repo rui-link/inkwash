@@ -43,8 +43,12 @@ import top.ruilink.inkwash.system.domain.SysAccount;
 @Mapper
 public interface AccountMapper {
 
-    String ALL_COLUMNS = "id, user_id, identity, auth_type, credential, status, expiration, "
-        + "login_time, create_time, update_time";
+    /**
+     * Columns selected by every {@code sys_account} read.
+     */
+    String ALL_COLUMNS = """
+        id, user_id, identity, auth_type, credential, status, expiration, login_time, create_time, update_time
+        """;
 
     @Results(id = "baseResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "userId", column = "user_id"), @Result(property = "identity", column = "identity"),
@@ -54,37 +58,65 @@ public interface AccountMapper {
         @Result(property = "loginTime", column = "login_time"),
         @Result(property = "createTime", column = "create_time"),
         @Result(property = "updateTime", column = "update_time") })
-    @Select("SELECT " + AccountMapper.ALL_COLUMNS + " FROM sys_account WHERE id = #{id}")
+    @Select("""
+        SELECT\s""" + AccountMapper.ALL_COLUMNS + """
+        FROM sys_account WHERE id = #{id}
+        """)
     SysAccount selectById(Long id);
 
-    @Select("SELECT " + AccountMapper.ALL_COLUMNS
-        + " FROM sys_account WHERE identity = #{identity} AND auth_type = #{authType}")
+    @Select("""
+        SELECT\s""" + AccountMapper.ALL_COLUMNS + """
+        FROM sys_account WHERE identity = #{identity} AND auth_type = #{authType}
+        """)
     @ResultMap("baseResult")
     SysAccount selectByIdentityAndType(@Param("identity") String identity, @Param("authType") AuthType authType);
 
-    @Insert("INSERT INTO sys_account (user_id, identity, auth_type, credential, login_time, create_time, update_time) VALUES (#{userId}, #{identity}, #{authType}, #{credential,typeHandler=top.ruilink.inkwash.system.handler.CredentialTypeHandler}, #{loginTime}, #{createTime}, #{updateTime})")
+    @Insert("""
+        INSERT INTO sys_account (user_id, identity, auth_type, credential, login_time, create_time, update_time)
+        VALUES (#{userId}, #{identity}, #{authType},
+            #{credential,typeHandler=top.ruilink.inkwash.system.handler.CredentialTypeHandler},
+            #{loginTime}, #{createTime}, #{updateTime})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long create(SysAccount account);
 
-    @Update("UPDATE sys_account SET status = #{status} WHERE id = #{accountId}")
+    @Update("""
+        UPDATE sys_account SET status = #{status} WHERE id = #{accountId}
+        """)
     void updateAccountStatus(@Param("accountId") Long accountId, @Param("status") Integer status);
 
-    @Update("UPDATE sys_account SET user_id = #{userId}, identity = #{identity}, auth_type = #{authType}, credential = #{credential,typeHandler=top.ruilink.inkwash.system.handler.CredentialTypeHandler}, status = #{status}, expiration = #{expiration}, login_time = #{loginTime}, update_time = #{updateTime} WHERE id = #{id}")
+    @Update("""
+        UPDATE sys_account SET user_id = #{userId}, identity = #{identity}, auth_type = #{authType},
+            credential = #{credential,typeHandler=top.ruilink.inkwash.system.handler.CredentialTypeHandler},
+            status = #{status}, expiration = #{expiration}, login_time = #{loginTime}, update_time = #{updateTime}
+        WHERE id = #{id}
+        """)
     int update(SysAccount account);
 
-    @Select("SELECT " + AccountMapper.ALL_COLUMNS + " FROM sys_account WHERE user_id = #{userId}")
+    @Select("""
+        SELECT\s""" + AccountMapper.ALL_COLUMNS + """
+        FROM sys_account WHERE user_id = #{userId}
+        """)
     @ResultMap("baseResult")
     List<SysAccount> selectByUserId(@Param("userId") Long userId);
 
-    @Select("<script>SELECT " + AccountMapper.ALL_COLUMNS + " FROM sys_account WHERE user_id IN "
-        + "<foreach collection='userIds' item='id' open='(' separator=',' close=')'>" + "#{id}" + "</foreach>"
-        + "</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + AccountMapper.ALL_COLUMNS + """
+        FROM sys_account WHERE user_id IN
+        <foreach collection='userIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>
+        </script>
+        """)
     @ResultMap("baseResult")
     List<SysAccount> selectByUserIds(@Param("userIds") List<Long> userIds);
 
-    @Select("SELECT COUNT(*) FROM sys_account WHERE user_id = #{userId}")
+    @Select("""
+        SELECT COUNT(*) FROM sys_account WHERE user_id = #{userId}
+        """)
     int countByUserId(@Param("userId") Long userId);
 
-    @Delete("DELETE FROM sys_account WHERE id = #{id}")
+    @Delete("""
+        DELETE FROM sys_account WHERE id = #{id}
+        """)
     int deleteById(@Param("id") Long id);
 }

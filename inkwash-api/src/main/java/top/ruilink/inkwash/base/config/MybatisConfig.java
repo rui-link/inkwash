@@ -21,6 +21,8 @@ import java.util.Properties;
 
 import org.apache.ibatis.mapping.DatabaseIdProvider;
 import org.apache.ibatis.mapping.VendorDatabaseIdProvider;
+import org.mybatis.spring.boot.autoconfigure.ConfigurationCustomizer;
+import org.mybatis.spring.boot.autoconfigure.SqlSessionFactoryBeanCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -64,5 +66,26 @@ public class MybatisConfig {
         vendors.setProperty("MariaDB", "mysql");
         provider.setProperties(vendors);
         return provider;
+    }
+
+    /**
+     * Registers the scanned packages (domain type aliases, custom type
+     * handlers) and the snake_case → camelCase mapping in code: these are
+     * project-internal contracts that operators have no reason to tune through
+     * YAML. The starter's auto-configuration applies customizers after its own
+     * property-driven settings, so these values take effect whenever the
+     * {@code mybatis.*} properties are absent.
+     */
+    @Bean
+    public SqlSessionFactoryBeanCustomizer inkwashMyBatisPackagesCustomizer() {
+        return factoryBean -> {
+            factoryBean.setTypeAliasesPackage("top.ruilink.inkwash.system.domain");
+            factoryBean.setTypeHandlersPackage("top.ruilink.inkwash.base.handler,top.ruilink.inkwash.system.handler");
+        };
+    }
+
+    @Bean
+    public ConfigurationCustomizer inkwashMyBatisConfigurationCustomizer() {
+        return configuration -> configuration.setMapUnderscoreToCamelCase(true);
     }
 }

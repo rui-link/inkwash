@@ -48,21 +48,32 @@ public interface CategoryMapper {
      * Centralised so that {@code level} (added by ISS-032) and any later column has
      * one place to change instead of seven inline literals.
      */
-    String COLUMNS = "id, name, slug, parent_id, level, status, remark, creator, create_time, updater, update_time";
+    String COLUMNS = """
+        id, name, slug, parent_id, level, status, remark, creator, create_time, updater, update_time
+        """;
 
-    @Insert("INSERT INTO cms_category (name, slug, parent_id, level, remark) "
-        + "VALUES (#{name}, #{slug}, #{parentId}, #{level}, #{remark})")
+    @Insert("""
+        INSERT INTO cms_category (name, slug, parent_id, level, remark)
+        VALUES (#{name}, #{slug}, #{parentId}, #{level}, #{remark})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(Category category);
 
-    @Update("UPDATE cms_category SET name=#{name}, slug=#{slug}, parent_id=#{parentId}, "
-        + "level=#{level}, remark=#{remark} WHERE id=#{id}")
+    @Update("""
+        UPDATE cms_category SET name=#{name}, slug=#{slug}, parent_id=#{parentId}, level=#{level}, remark=#{remark}
+        WHERE id=#{id}
+        """)
     void update(Category category);
 
-    @Delete("DELETE FROM cms_category WHERE id = #{id}")
+    @Delete("""
+        DELETE FROM cms_category WHERE id = #{id}
+        """)
     void deleteById(@Param("id") Long id);
 
-    @Select("SELECT " + CategoryMapper.COLUMNS + " FROM cms_category WHERE id = #{id}")
+    @Select("""
+        SELECT\s""" + CategoryMapper.COLUMNS + """
+        FROM cms_category WHERE id = #{id}
+        """)
     @Results(id = "categoryResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "name", column = "name"), @Result(property = "slug", column = "slug"),
         @Result(property = "parentId", column = "parent_id"), @Result(property = "level", column = "level"),
@@ -71,42 +82,72 @@ public interface CategoryMapper {
         @Result(property = "updater", column = "updater"), @Result(property = "updateTime", column = "update_time") })
     Category selectById(@Param("id") Long id);
 
-    @Select("<script>SELECT " + CategoryMapper.COLUMNS + " FROM cms_category WHERE id IN "
-        + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    @Select("""
+        <script>SELECT\s""" + CategoryMapper.COLUMNS + """
+        FROM cms_category WHERE id IN
+        <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>
+        """)
     @ResultMap("categoryResult")
     List<Category> selectByIds(@Param("ids") List<Long> ids);
 
-    @Select("SELECT " + CategoryMapper.COLUMNS + " FROM cms_category ORDER BY id ASC")
+    @Select("""
+        SELECT\s""" + CategoryMapper.COLUMNS + """
+        FROM cms_category ORDER BY id ASC
+        """)
     @ResultMap("categoryResult")
     List<Category> selectAll();
 
-    @Select("SELECT " + CategoryMapper.COLUMNS + " FROM cms_category WHERE parent_id = #{parentId} "
-        + "OR (parent_id IS NULL AND #{parentId} IS NULL) ORDER BY id ASC")
+    @Select("""
+        SELECT\s""" + CategoryMapper.COLUMNS + """
+        FROM cms_category WHERE parent_id = #{parentId} OR (parent_id IS NULL AND #{parentId} IS NULL)
+        ORDER BY id ASC
+        """)
     @ResultMap("categoryResult")
     List<Category> selectByParentId(@Param("parentId") Long parentId);
 
-    @Select("SELECT " + CategoryMapper.COLUMNS + " FROM cms_category ORDER BY id ASC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT\s""" + CategoryMapper.COLUMNS + """
+        FROM cms_category ORDER BY id ASC
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("categoryResult")
     List<Category> selectPage(@Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("SELECT COUNT(*) FROM cms_category")
+    @Select("""
+        SELECT COUNT(*) FROM cms_category
+        """)
     long count();
 
-    @Select("SELECT COUNT(*) FROM cms_category WHERE parent_id = #{parentId}")
+    @Select("""
+        SELECT COUNT(*) FROM cms_category WHERE parent_id = #{parentId}
+        """)
     long countByParentId(@Param("parentId") Long parentId);
 
-    @Select("<script>" + "SELECT COUNT(1) FROM cms_category " + "<where>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>"
-        + "  <if test='query.name != null and query.name != \"\"'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>"
-        + "</where>" + "</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT COUNT(1) FROM cms_category
+        <where>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+          <if test='query.name != null and query.name != ""'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>
+        </where></script>
+        """)
     long countCategories(@Param("query") CategoryQuery query);
 
     @ResultMap("categoryResult")
-    @Select("<script>" + "SELECT " + CategoryMapper.COLUMNS + " FROM cms_category " + "<where>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>"
-        + "  <if test='query.name != null and query.name != \"\"'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>"
-        + "</where>" + "<if test='sortSql != null'> ORDER BY ${sortSql} </if>" + "LIMIT #{limit} OFFSET #{offset}"
-        + "</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + CategoryMapper.COLUMNS + """
+        FROM cms_category
+        <where>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+          <if test='query.name != null and query.name != ""'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>
+        </where>
+        <if test='sortSql != null'> ORDER BY ${sortSql} </if>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}</script>
+        """)
     List<Category> selectCategoryList(@Param("query") CategoryQuery query, @Param("offset") long offset,
         @Param("limit") int limit, @Param("sortSql") String sortSql);
 }

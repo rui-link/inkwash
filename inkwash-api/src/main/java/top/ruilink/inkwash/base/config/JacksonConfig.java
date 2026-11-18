@@ -17,21 +17,34 @@
  */
 package top.ruilink.inkwash.base.config;
 
+import java.text.SimpleDateFormat;
+import java.util.TimeZone;
+
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.SerializationFeature;
 
 /**
- * JSON mapper configuration disabling strict unknown-property and empty-bean
- * failures.
+ * Global {@code JsonMapper} behavior, kept in code on purpose: these are
+ * product-level serialization contracts, not deployment tuning, so they
+ * should not be sprinkled across YAML files.
+ *
+ * <ul>
+ * <li>unknown request properties are ignored instead of failing, and
+ * empty-bean serialization does not blow up.</li>
+ * <li>null properties are omitted from responses.</li>
+ * <li>{@code java.util.Date} renders as {@code yyyy-MM-dd HH:mm:ss} in
+ * Asia/Shanghai; {@code java.time} types (LocalDateTime etc.) keep their
+ * ISO-8601 rendering, which the frontend dayjs parses as-is.</li>
+ * </ul>
  *
  * <p>Implemented as a {@link JsonMapperBuilderCustomizer} so Spring Boot keeps
- * building the {@code JsonMapper} bean itself — the {@code spring.jackson.*}
- * properties (date-format, time-zone, non-null inclusion) are applied first and
- * these feature disables layer on top (review 2026-11-17 issue #6).</p>
+ * building the {@code JsonMapper} bean itself and every consumer that injects
+ * it sees the exact same behavior.</p>
  *
  * @author Dyllon
  * @since 0.5.1
@@ -39,9 +52,16 @@ import tools.jackson.databind.SerializationFeature;
 @Configuration
 public class JacksonConfig {
 
+    private static final String DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";
+
+    private static final TimeZone TIME_ZONE = TimeZone.getTimeZone("Asia/Shanghai");
+
     @Bean
     public JsonMapperBuilderCustomizer inkwashJsonCustomizer() {
         return builder -> builder.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
+            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+            .defaultDateFormat(new SimpleDateFormat(DATE_FORMAT))
+            .defaultTimeZone(TIME_ZONE)
+            .changeDefaultPropertyInclusion(inclusion -> inclusion.withValueInclusion(JsonInclude.Include.NON_NULL));
     }
 }

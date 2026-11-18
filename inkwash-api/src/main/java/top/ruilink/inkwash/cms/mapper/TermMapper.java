@@ -45,19 +45,30 @@ public interface TermMapper {
     /**
      * Columns selected by list queries.
      */
-    String ALL_COLUMNS = "id, name, slug, status, remark, creator, create_time, updater, update_time";
+    String ALL_COLUMNS = """
+        id, name, slug, status, remark, creator, create_time, updater, update_time
+        """;
 
-    @Insert("INSERT INTO cms_term (name, slug, status, remark) VALUES (#{name}, #{slug}, #{status}, #{remark})")
+    @Insert("""
+        INSERT INTO cms_term (name, slug, status, remark) VALUES (#{name}, #{slug}, #{status}, #{remark})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(Term term);
 
-    @Update("UPDATE cms_term SET name=#{name}, slug=#{slug}, status=#{status}, remark=#{remark} WHERE id=#{id}")
+    @Update("""
+        UPDATE cms_term SET name=#{name}, slug=#{slug}, status=#{status}, remark=#{remark} WHERE id=#{id}
+        """)
     void update(Term term);
 
-    @Delete("DELETE FROM cms_term WHERE id = #{id}")
+    @Delete("""
+        DELETE FROM cms_term WHERE id = #{id}
+        """)
     void deleteById(@Param("id") Long id);
 
-    @Select("SELECT " + TermMapper.ALL_COLUMNS + " FROM cms_term WHERE id = #{id}")
+    @Select("""
+        SELECT\s""" + TermMapper.ALL_COLUMNS + """
+        FROM cms_term WHERE id = #{id}
+        """)
     @Results(id = "termResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "name", column = "name"), @Result(property = "slug", column = "slug"),
         @Result(property = "status", column = "status"), @Result(property = "remark", column = "remark"),
@@ -65,34 +76,59 @@ public interface TermMapper {
         @Result(property = "updateTime", column = "update_time") })
     Term selectById(@Param("id") Long id);
 
-    @Select("<script>SELECT " + TermMapper.ALL_COLUMNS + " FROM cms_term WHERE id IN "
-        + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    @Select("""
+        <script>SELECT\s""" + TermMapper.ALL_COLUMNS + """
+        FROM cms_term WHERE id IN
+        <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>
+        """)
     @ResultMap("termResult")
     List<Term> selectByIds(@Param("ids") List<Integer> ids);
 
-    @Select("SELECT " + TermMapper.ALL_COLUMNS + " FROM cms_term ORDER BY id DESC")
+    @Select("""
+        SELECT\s""" + TermMapper.ALL_COLUMNS + """
+        FROM cms_term ORDER BY id DESC
+        """)
     @ResultMap("termResult")
     List<Term> selectAll();
 
-    @Select("SELECT " + TermMapper.ALL_COLUMNS + " FROM cms_term ORDER BY id DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT\s""" + TermMapper.ALL_COLUMNS + """
+        FROM cms_term ORDER BY id DESC
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("termResult")
     List<Term> selectPage(@Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("SELECT COUNT(*) FROM cms_term")
+    @Select("""
+        SELECT COUNT(*) FROM cms_term
+        """)
     long count();
 
-    @Select("<script>" + "SELECT COUNT(1) FROM cms_term " + "<where>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>"
-        + "  <if test='query.name != null and query.name != \"\"'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>"
-        + "</where>" + "</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT COUNT(1) FROM cms_term
+        <where>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+          <if test='query.name != null and query.name != ""'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>
+        </where></script>
+        """)
     long countTerms(@Param("query") TermQuery query);
 
     @ResultMap("termResult")
-    @Select("<script>" + "SELECT " + TermMapper.ALL_COLUMNS + " FROM cms_term " + "<where>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>"
-        + "  <if test='query.name != null and query.name != \"\"'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>"
-        + "</where>" + "<if test='sortSql != null'> ORDER BY ${sortSql} </if>" + "LIMIT #{limit} OFFSET #{offset}"
-        + "</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + TermMapper.ALL_COLUMNS + """
+        FROM cms_term
+        <where>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+          <if test='query.name != null and query.name != ""'> AND name LIKE CONCAT('%', #{query.name}, '%') </if>
+        </where>
+        <if test='sortSql != null'> ORDER BY ${sortSql} </if>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}</script>
+        """)
     List<Term> selectTermList(@Param("query") TermQuery query, @Param("offset") long offset, @Param("limit") int limit,
         @Param("sortSql") String sortSql);
 }

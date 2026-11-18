@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
  * {@code base/handler} and {@code system/handler} used to hold three unrelated
  * roles at once: MyBatis {@code TypeHandler}s, Spring {@code Converter}s and a
  * {@code @RestControllerAdvice}. The first group is scanned package-wide by
- * {@code mybatis.type-handlers-package}, so the other two made the persistence
+ * {@code MybatisConfig}, so the other two made the persistence
  * config point at a namespace with mixed responsibilities.
  *
  * <p>
@@ -90,20 +90,23 @@ class PackageLayoutTest {
     }
 
     @Test
-    @DisplayName("type-handlers-package 配置只指向纯 TypeHandler 的包")
+    @DisplayName("MyBatis type-handlers 注册只指向纯 TypeHandler 的包")
     void typeHandlersPackage_pointsAtHandlerPackagesOnly() throws IOException {
-        String yaml = Files.readString(Path.of("src", "main", "resources", "application.yaml"), StandardCharsets.UTF_8);
-        int at = yaml.indexOf("type-handlers-package:");
-        assertTrue(at >= 0, "application.yaml 应配置 mybatis.type-handlers-package");
+        Path config = MAIN_ROOT.resolve("base").resolve("config").resolve("MybatisConfig.java");
+        assertTrue(Files.isRegularFile(config), "MybatisConfig 应位于 base/config");
 
-        String value = yaml.substring(at, yaml.indexOf('\n', at));
-        for (String pkg : value.split(",")) {
-            String cleaned = pkg.replace("type-handlers-package:", "").trim();
+        String source = Files.readString(config, StandardCharsets.UTF_8);
+        int at = source.indexOf("setTypeHandlersPackage");
+        assertTrue(at >= 0, "MybatisConfig 应以代码注册 type handlers 包");
+
+        String line = source.substring(at, source.indexOf('\n', at));
+        for (String pkg : line.split(",")) {
+            String cleaned = pkg.replaceAll(".*setTypeHandlersPackage\\(\"|\"\\);|\"", "").trim();
             if (cleaned.isEmpty()) {
                 continue;
             }
             assertTrue(cleaned.endsWith(".handler"),
-                "type-handlers-package 不应指向非 handler 包（Web advice / Spring Converter 与持久化无关）：" + cleaned);
+                "type handlers 包不应指向非 handler 包（Web advice / Spring Converter 与持久化无关）：" + cleaned);
         }
     }
 

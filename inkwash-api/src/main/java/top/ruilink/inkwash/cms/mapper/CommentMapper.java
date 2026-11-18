@@ -50,10 +50,15 @@ public interface CommentMapper {
     /**
      * Columns selected by list queries.
      */
-    String ALL_COLUMNS = "id, article_id, commenter_id, parent_id, content, agree_count, "
-        + "status, creator, create_time, updater, update_time";
+    String ALL_COLUMNS = """
+        id, article_id, commenter_id, parent_id, content, agree_count,
+        status, creator, create_time, updater, update_time
+        """;
 
-    @Select("SELECT " + CommentMapper.ALL_COLUMNS + " FROM cms_comment WHERE id = #{commentId}")
+    @Select("""
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment WHERE id = #{commentId}
+        """)
     @Results(id = "commentResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "articleId", column = "article_id"),
         @Result(property = "commenterId", column = "commenter_id"),
@@ -62,23 +67,35 @@ public interface CommentMapper {
         @Result(property = "createTime", column = "create_time") })
     Comment selectById(@Param("commentId") Long commentId);
 
-    @Select("SELECT " + CommentMapper.ALL_COLUMNS + " FROM cms_comment WHERE id = #{commentId} AND status = "
-        + CommentMapper.STATUS_VISIBLE)
+    @Select("""
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment WHERE id = #{commentId} AND status =
+        """ + CommentMapper.STATUS_VISIBLE + """
+        """)
     @ResultMap("commentResult")
     Comment selectVisibleById(@Param("commentId") Long commentId);
 
-    @Select("SELECT " + CommentMapper.ALL_COLUMNS + " FROM cms_comment WHERE article_id = #{articleId} AND status = "
-        + CommentMapper.STATUS_VISIBLE + " " + "ORDER BY create_time ASC")
+    @Select("""
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment WHERE article_id = #{articleId} AND status =
+        """ + CommentMapper.STATUS_VISIBLE + """
+        ORDER BY create_time ASC
+        """)
     @ResultMap("commentResult")
     List<Comment> selectByArticleId(@Param("articleId") Long articleId);
 
-    @Insert("INSERT INTO cms_comment (article_id, commenter_id, parent_id, content, agree_count, status, create_time) "
-        + "VALUES (#{articleId}, #{commenterId}, #{parentId}, #{content}, " + "COALESCE(#{tally.agreeCount}, 0), "
-        + CommentMapper.STATUS_VISIBLE + ", #{createTime})")
+    @Insert("""
+        INSERT INTO cms_comment (article_id, commenter_id, parent_id, content, agree_count, status, create_time)
+        VALUES (#{articleId}, #{commenterId}, #{parentId}, #{content}, COALESCE(#{tally.agreeCount}, 0),
+        """ + CommentMapper.STATUS_VISIBLE + """
+        , #{createTime})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(Comment comment);
 
-    @Delete("DELETE FROM cms_comment WHERE id = #{commentId}")
+    @Delete("""
+        DELETE FROM cms_comment WHERE id = #{commentId}
+        """)
     int deleteById(@Param("commentId") Long commentId);
 
     /**
@@ -90,48 +107,81 @@ public interface CommentMapper {
      * Callers must delete {@code cms_comment_interaction} rows first, because those
      * reference comments via {@code comment_id}.
      */
-    @Delete("DELETE FROM cms_comment WHERE article_id = #{articleId}")
+    @Delete("""
+        DELETE FROM cms_comment WHERE article_id = #{articleId}
+        """)
     int deleteByArticleId(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_comment SET agree_count = agree_count + 1 WHERE id = #{commentId}")
+    @Update("""
+        UPDATE cms_comment SET agree_count = agree_count + 1 WHERE id = #{commentId}
+        """)
     int incrementAgreeCount(@Param("commentId") Long commentId);
 
-    @Update("UPDATE cms_comment SET agree_count = GREATEST(0, agree_count - 1) WHERE id = #{commentId}")
+    @Update("""
+        UPDATE cms_comment SET agree_count = GREATEST(0, agree_count - 1) WHERE id = #{commentId}
+        """)
     int decrementAgreeCount(@Param("commentId") Long commentId);
 
-    @Select("<script>SELECT " + CommentMapper.ALL_COLUMNS + " FROM cms_comment " + "<where>"
-        + "  <if test='query != null and query.content != null and query.content != \"\"'> AND content LIKE CONCAT('%', #{query.content}, '%') </if>"
-        + "  <if test='query != null and query.articleId != null'> AND article_id = #{query.articleId} </if>"
-        + "</where>" + "ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment
+        <where>
+          <if test='query != null and query.content != null and query.content != ""'> AND content LIKE CONCAT('%', #{query.content}, '%') </if>
+          <if test='query != null and query.articleId != null'> AND article_id = #{query.articleId} </if>
+        </where>
+        ORDER BY create_time DESC
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}
+        </script>
+        """)
     @ResultMap("commentResult")
     List<Comment> selectPage(@Param("query") CommentQuery query, @Param("offset") int offset,
         @Param("limit") int limit);
 
-    @Select("<script>SELECT COUNT(*) FROM cms_comment " + "<where>"
-        + "  <if test='query != null and query.content != null and query.content != \"\"'> AND content LIKE CONCAT('%', #{query.content}, '%') </if>"
-        + "  <if test='query != null and query.articleId != null'> AND article_id = #{query.articleId} </if>"
-        + "</where></script>")
+    @Select("""
+        <script>
+        SELECT COUNT(*) FROM cms_comment
+        <where>
+          <if test='query != null and query.content != null and query.content != ""'> AND content LIKE CONCAT('%', #{query.content}, '%') </if>
+          <if test='query != null and query.articleId != null'> AND article_id = #{query.articleId} </if>
+        </where>
+        </script>
+        """)
     long count(@Param("query") CommentQuery query);
 
-    @Select("SELECT COUNT(*) FROM cms_comment WHERE article_id = #{articleId} AND status = "
-        + CommentMapper.STATUS_VISIBLE + " AND parent_id IS NULL")
+    @Select("""
+        SELECT COUNT(*) FROM cms_comment WHERE article_id = #{articleId} AND status =
+        """ + CommentMapper.STATUS_VISIBLE + """
+        AND parent_id IS NULL
+        """)
     long countVisibleRoots(@Param("articleId") Long articleId);
 
     /**
      * Fetches every comment row of the article regardless of status. Delete
      * cascades need the hidden replies too.
      */
-    @Select("SELECT " + CommentMapper.ALL_COLUMNS + " FROM cms_comment WHERE article_id = #{articleId}")
+    @Select("""
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment WHERE article_id = #{articleId}
+        """)
     @ResultMap("commentResult")
     List<Comment> selectAllByArticleIdAllStatuses(@Param("articleId") Long articleId);
 
-    @Delete("<script>DELETE FROM cms_comment WHERE id IN "
-        + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    @Delete("""
+        <script>DELETE FROM cms_comment WHERE id IN
+        <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>
+        """)
     int deleteByIds(@Param("ids") List<Long> ids);
 
-    @Select("SELECT " + CommentMapper.ALL_COLUMNS
-        + " FROM cms_comment WHERE article_id = #{articleId} AND parent_id IS NULL AND status = "
-        + CommentMapper.STATUS_VISIBLE + " ORDER BY create_time ASC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment WHERE article_id = #{articleId} AND parent_id IS NULL AND status =
+        """ + CommentMapper.STATUS_VISIBLE + """
+        ORDER BY create_time ASC
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("commentResult")
     List<Comment> selectVisibleRootPage(@Param("articleId") Long articleId, @Param("offset") int offset,
         @Param("limit") int limit);
@@ -142,25 +192,40 @@ public interface CommentMapper {
      * level, so a call per level assembles replies of any depth without a recursive
      * CTE.
      */
-    @Select("<script>SELECT " + CommentMapper.ALL_COLUMNS
-        + " FROM cms_comment WHERE article_id = #{articleId} AND status = " + CommentMapper.STATUS_VISIBLE
-        + " AND parent_id IN "
-        + "<foreach collection='parentIds' item='pid' open='(' separator=',' close=')'>#{pid}</foreach>"
-        + " ORDER BY create_time ASC</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + CommentMapper.ALL_COLUMNS + """
+        FROM cms_comment WHERE article_id = #{articleId} AND status =
+        """ + CommentMapper.STATUS_VISIBLE + """
+        AND parent_id IN
+        <foreach collection='parentIds' item='pid' open='(' separator=',' close=')'>#{pid}</foreach>
+        ORDER BY create_time ASC
+        </script>
+        """)
     @ResultMap("commentResult")
     List<Comment> selectVisibleByRootIds(@Param("articleId") Long articleId, @Param("parentIds") List<Long> parentIds);
 
-    @Select("SELECT COUNT(*) FROM cms_comment WHERE article_id = #{articleId} AND status = "
-        + CommentMapper.STATUS_VISIBLE)
+    @Select("""
+        SELECT COUNT(*) FROM cms_comment WHERE article_id = #{articleId} AND status =
+        """ + CommentMapper.STATUS_VISIBLE + """
+        """)
     int countByArticleId(@Param("articleId") Long articleId);
 
-    @Select("SELECT article_id FROM cms_comment WHERE commenter_id = #{userId} GROUP BY article_id ORDER BY MAX(create_time) DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT article_id FROM cms_comment WHERE commenter_id = #{userId} GROUP BY article_id
+        ORDER BY MAX(create_time) DESC LIMIT #{limit} OFFSET #{offset}
+        """)
     List<Long> selectDistinctArticleIdsByCommenterPaged(@Param("userId") Long userId, @Param("limit") int limit,
         @Param("offset") int offset);
 
-    @Select("SELECT COUNT(*) FROM cms_comment WHERE commenter_id = #{userId}")
+    @Select("""
+        SELECT COUNT(*) FROM cms_comment WHERE commenter_id = #{userId}
+        """)
     long countByCommenter(@Param("userId") Long userId);
 
-    @Select("SELECT COUNT(DISTINCT article_id) FROM cms_comment WHERE commenter_id = #{userId}")
+    @Select("""
+        SELECT COUNT(DISTINCT article_id) FROM cms_comment WHERE commenter_id = #{userId}
+        """)
     long countDistinctArticlesByCommenter(@Param("userId") Long userId);
 }

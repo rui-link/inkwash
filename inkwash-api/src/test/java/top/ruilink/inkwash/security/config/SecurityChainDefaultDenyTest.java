@@ -38,6 +38,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import top.ruilink.inkwash.security.csrf.OriginCheckCsrfFilter;
 import top.ruilink.inkwash.security.handler.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.jwt.JwtAuthenticationFilter;
+import top.ruilink.inkwash.security.ratelimit.AuthRateLimitFilter;
 import top.ruilink.inkwash.security.service.impl.OAuth2UserServiceImpl;
 
 /**
@@ -79,6 +80,11 @@ class SecurityChainDefaultDenyTest {
         @Bean
         OriginCheckCsrfFilter originCheckCsrfFilter() {
             return mock(OriginCheckCsrfFilter.class);
+        }
+
+        @Bean
+        AuthRateLimitFilter authRateLimitFilter() {
+            return mock(AuthRateLimitFilter.class);
         }
 
         @Bean

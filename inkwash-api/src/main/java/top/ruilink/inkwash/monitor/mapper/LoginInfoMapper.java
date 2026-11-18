@@ -42,15 +42,19 @@ import top.ruilink.inkwash.monitor.domain.LoginInfo;
 @Mapper
 public interface LoginInfoMapper {
 
-    @Insert("INSERT INTO mon_login_info (user_id, identity, login_type, address, device, "
-        + "browser, ostype, status, message, login_time) "
-        + "VALUES (#{userId}, #{identity}, #{loginType}, #{address}, #{device}, "
-        + "#{browser}, #{ostype}, #{status}, #{message}, #{loginTime})")
+    @Insert("""
+        INSERT INTO mon_login_info (user_id, identity, login_type, address, device, browser, ostype, status, message,
+            login_time)
+        VALUES (#{userId}, #{identity}, #{loginType}, #{address}, #{device}, #{browser}, #{ostype}, #{status},
+            #{message}, #{loginTime})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long create(LoginInfo loginInfo);
 
-    @Select("SELECT id, user_id, identity, login_type, address, device, browser, ostype, "
-        + "status, message, login_time, logout_time, create_time FROM mon_login_info WHERE id = #{id}")
+    @Select("""
+        SELECT id, user_id, identity, login_type, address, device, browser, ostype, status, message, login_time,
+            logout_time, create_time FROM mon_login_info WHERE id = #{id}
+        """)
     @Results(id = "loginInfoResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "userId", column = "user_id"), @Result(property = "identity", column = "identity"),
         @Result(property = "loginType", column = "login_type"), @Result(property = "address", column = "address"),
@@ -73,53 +77,85 @@ public interface LoginInfoMapper {
      *
      * @return number of rows closed (0 when no open session was found)
      */
-    @Update("UPDATE mon_login_info SET logout_time = #{logoutTime} "
-        + "WHERE user_id = #{userId} AND logout_time IS NULL " + "ORDER BY login_time DESC, id DESC LIMIT 1")
+    @Update("""
+        -- MySQL/H2(MODE=MySQL) 兼容
+        UPDATE mon_login_info SET logout_time = #{logoutTime}
+        WHERE user_id = #{userId} AND logout_time IS NULL
+        ORDER BY login_time DESC, id DESC LIMIT 1
+        """)
     int closeLatestOpenSession(@Param("userId") Long userId, @Param("logoutTime") LocalDateTime logoutTime);
 
-    @Select("<script>SELECT id, user_id, identity, login_type, address, device, browser, ostype, "
-        + "status, message, login_time, logout_time, create_time FROM mon_login_info " + "<where>"
-        + "<if test='identity != null and identity != \"\"'>AND identity LIKE CONCAT('%', #{identity}, '%')</if>"
-        + "<if test='status != null and status != \"\"'>AND status = #{status}</if>"
-        + "<if test='startTime != null'>AND login_time &gt;= #{startTime}</if>"
-        + "<if test='endTime != null'>AND login_time &lt;= #{endTime}</if>" + "</where>"
-        + "ORDER BY login_time DESC</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT id, user_id, identity, login_type, address, device, browser, ostype, status, message, login_time,
+            logout_time, create_time FROM mon_login_info
+        <where>
+        <if test='identity != null and identity != ""'>AND identity LIKE CONCAT('%', #{identity}, '%')</if>
+        <if test='status != null and status != ""'>AND status = #{status}</if>
+        <if test='startTime != null'>AND login_time &gt;= #{startTime}</if>
+        <if test='endTime != null'>AND login_time &lt;= #{endTime}</if>
+        </where>
+        ORDER BY login_time DESC</script>
+        """)
     @ResultMap("loginInfoResult")
     List<LoginInfo> selectList(@Param("identity") String identity, @Param("status") String status,
         @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
 
-    @Select("<script>SELECT id, user_id, identity, login_type, address, device, browser, ostype, "
-        + "status, message, login_time, logout_time, create_time FROM mon_login_info " + "<where>"
-        + "<if test='identity != null and identity != \"\"'>AND identity LIKE CONCAT('%', #{identity}, '%')</if>"
-        + "<if test='status != null and status != \"\"'>AND status = #{status}</if>"
-        + "<if test='startTime != null'>AND login_time &gt;= #{startTime}</if>"
-        + "<if test='endTime != null'>AND login_time &lt;= #{endTime}</if>" + "</where>"
-        + "ORDER BY login_time DESC LIMIT #{limit} OFFSET #{offset}</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT id, user_id, identity, login_type, address, device, browser, ostype, status, message, login_time,
+            logout_time, create_time FROM mon_login_info
+        <where>
+        <if test='identity != null and identity != ""'>AND identity LIKE CONCAT('%', #{identity}, '%')</if>
+        <if test='status != null and status != ""'>AND status = #{status}</if>
+        <if test='startTime != null'>AND login_time &gt;= #{startTime}</if>
+        <if test='endTime != null'>AND login_time &lt;= #{endTime}</if>
+        </where>
+        ORDER BY login_time DESC
+        LIMIT #{limit} OFFSET #{offset}</script>
+        """)
     @ResultMap("loginInfoResult")
     List<LoginInfo> selectPage(@Param("identity") String identity, @Param("status") String status,
         @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime,
         @Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("<script>SELECT COUNT(*) FROM mon_login_info " + "<where>"
-        + "<if test='identity != null and identity != \"\"'>AND identity LIKE CONCAT('%', #{identity}, '%')</if>"
-        + "<if test='status != null and status != \"\"'>AND status = #{status}</if>"
-        + "<if test='startTime != null'>AND login_time &gt;= #{startTime}</if>"
-        + "<if test='endTime != null'>AND login_time &lt;= #{endTime}</if>" + "</where></script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT COUNT(*) FROM mon_login_info
+        <where>
+        <if test='identity != null and identity != ""'>AND identity LIKE CONCAT('%', #{identity}, '%')</if>
+        <if test='status != null and status != ""'>AND status = #{status}</if>
+        <if test='startTime != null'>AND login_time &gt;= #{startTime}</if>
+        <if test='endTime != null'>AND login_time &lt;= #{endTime}</if>
+        </where></script>
+        """)
     long count(@Param("identity") String identity, @Param("status") String status,
         @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
 
-    @Delete("DELETE FROM mon_login_info WHERE id = #{id}")
+    @Delete("""
+        DELETE FROM mon_login_info WHERE id = #{id}
+        """)
     int deleteById(@Param("id") Long id);
 
-    @Delete("<script>DELETE FROM mon_login_info WHERE id IN "
-        + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    @Delete("""
+        <script>DELETE FROM mon_login_info WHERE id IN
+        <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>
+        """)
     int deleteByIds(@Param("ids") List<Long> ids);
 
-    @Delete("DELETE FROM mon_login_info")
+    @Delete("""
+        DELETE FROM mon_login_info
+        """)
     void deleteAll();
 
-    @Select("SELECT id, user_id, identity, login_type, address, device, browser, ostype, "
-        + "status, message, login_time, logout_time, create_time FROM mon_login_info ORDER BY login_time DESC LIMIT #{limit}")
+    @Select("""
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT id, user_id, identity, login_type, address, device, browser, ostype, status, message, login_time,
+            logout_time, create_time FROM mon_login_info ORDER BY login_time DESC LIMIT #{limit}
+        """)
     @ResultMap("loginInfoResult")
     List<LoginInfo> selectRecent(@Param("limit") int limit);
 }

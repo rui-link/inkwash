@@ -38,13 +38,17 @@ import top.ruilink.inkwash.base.support.file.domain.MediaFile;
 @Mapper
 public interface FileMapper {
 
-    @Insert("INSERT INTO media_file (folder_type, original_name, file_key, file_size, mime_type, creator, create_time) "
-        + "VALUES (#{folderType}, #{originalName}, #{fileKey}, #{fileSize}, #{mimeType}, #{creator}, #{createTime})")
+    @Insert("""
+        INSERT INTO media_file (folder_type, original_name, file_key, file_size, mime_type, creator, create_time) \
+        VALUES (#{folderType}, #{originalName}, #{fileKey}, #{fileSize}, #{mimeType}, #{creator}, #{createTime})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(MediaFile entity);
 
-    @Select("SELECT id, folder_type, original_name, file_key, file_size, mime_type, creator, create_time "
-        + "FROM media_file WHERE id = #{id}")
+    @Select("""
+        SELECT id, folder_type, original_name, file_key, file_size, mime_type, creator, create_time \
+        FROM media_file WHERE id = #{id}
+        """)
     @Result(property = "folderType", column = "folder_type")
     @Result(property = "originalName", column = "original_name")
     @Result(property = "fileKey", column = "file_key")
@@ -53,9 +57,11 @@ public interface FileMapper {
     @Result(property = "createTime", column = "create_time")
     MediaFile selectById(@Param("id") Long id);
 
-    @Select("<script>" + "SELECT id, folder_type, original_name, file_key, file_size, mime_type, creator, create_time "
-        + "FROM media_file WHERE file_key IN "
-        + "<foreach collection='keys' item='k' open='(' separator=',' close=')'>#{k}</foreach>" + "</script>")
+    @Select("""
+        <script>SELECT id, folder_type, original_name, file_key, file_size, mime_type, creator, create_time \
+        FROM media_file WHERE file_key IN \
+        <foreach collection='keys' item='k' open='(' separator=',' close=')'>#{k}</foreach></script>
+        """)
     @Result(property = "folderType", column = "folder_type")
     @Result(property = "originalName", column = "original_name")
     @Result(property = "fileKey", column = "file_key")
@@ -64,8 +70,11 @@ public interface FileMapper {
     @Result(property = "createTime", column = "create_time")
     List<MediaFile> selectByKeys(@Param("keys") List<String> keys);
 
-    @Select("SELECT id, folder_type, original_name, file_key, file_size, mime_type, creator, create_time "
-        + "FROM media_file ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT id, folder_type, original_name, file_key, file_size, mime_type, creator, create_time
+        -- MySQL/H2(MODE=MySQL) 兼容
+        \sFROM media_file ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}
+        """)
     @Result(property = "folderType", column = "folder_type")
     @Result(property = "originalName", column = "original_name")
     @Result(property = "fileKey", column = "file_key")

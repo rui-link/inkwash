@@ -47,20 +47,28 @@ public interface SensitiveMapper {
      */
     int STATUS_ACTIVE = 1;
 
-    @Insert("INSERT INTO cms_sensitive (word, type, status, remark, creator, updater, create_time, update_time) "
-        + "VALUES (#{word}, #{type}, #{status}, #{remark}, #{creator}, #{updater}, NOW(), NOW())")
+    @Insert("""
+        INSERT INTO cms_sensitive (word, type, status, remark, creator, updater, create_time, update_time)
+        VALUES (#{word}, #{type}, #{status}, #{remark}, #{creator}, #{updater}, NOW(), NOW())
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(Sensitive sensitive);
 
-    @Update("UPDATE cms_sensitive SET word = #{word}, type = #{type}, status = #{status}, remark = #{remark}, "
-        + "updater = #{updater}, update_time = NOW() WHERE id = #{id}")
+    @Update("""
+        UPDATE cms_sensitive SET word = #{word}, type = #{type}, status = #{status}, remark = #{remark},
+            updater = #{updater}, update_time = NOW() WHERE id = #{id}
+        """)
     void update(Sensitive sensitive);
 
-    @Delete("DELETE FROM cms_sensitive WHERE id = #{id}")
+    @Delete("""
+        DELETE FROM cms_sensitive WHERE id = #{id}
+        """)
     void deleteById(@Param("id") Long id);
 
-    @Select("SELECT id, word, type, status, remark, creator, updater, create_time, update_time "
-        + "FROM cms_sensitive WHERE id = #{id}")
+    @Select("""
+        SELECT id, word, type, status, remark, creator, updater, create_time, update_time
+        FROM cms_sensitive WHERE id = #{id}
+        """)
     @Results(id = "sensitiveResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "word", column = "word"), @Result(property = "type", column = "type"),
         @Result(property = "status", column = "status"), @Result(property = "remark", column = "remark"),
@@ -69,34 +77,57 @@ public interface SensitiveMapper {
         @Result(property = "updateTime", column = "update_time") })
     Sensitive selectById(@Param("id") Long id);
 
-    @Select("SELECT id, word, type, status, remark, creator, updater, create_time, update_time "
-        + "FROM cms_sensitive ORDER BY id DESC")
+    @Select("""
+        SELECT id, word, type, status, remark, creator, updater, create_time, update_time
+        FROM cms_sensitive ORDER BY id DESC
+        """)
     @ResultMap("sensitiveResult")
     List<Sensitive> selectAll();
 
-    @Select("SELECT id, word, type, status, remark, creator, updater, create_time, update_time "
-        + "FROM cms_sensitive WHERE status = " + SensitiveMapper.STATUS_ACTIVE + " ORDER BY id DESC")
+    @Select("""
+        SELECT id, word, type, status, remark, creator, updater, create_time, update_time
+        FROM cms_sensitive WHERE status =
+        """ + SensitiveMapper.STATUS_ACTIVE + """
+        ORDER BY id DESC
+        """)
     @ResultMap("sensitiveResult")
     List<Sensitive> selectAllActive();
 
-    @Select("SELECT id, word, type, status, remark, creator, updater, create_time, update_time "
-        + "FROM cms_sensitive ORDER BY id DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT id, word, type, status, remark, creator, updater, create_time, update_time
+        FROM cms_sensitive ORDER BY id DESC
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("sensitiveResult")
     List<Sensitive> selectPage(@Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("SELECT COUNT(*) FROM cms_sensitive")
+    @Select("""
+        SELECT COUNT(*) FROM cms_sensitive
+        """)
     long count();
 
-    @Select("<script>" + "SELECT COUNT(1) FROM cms_sensitive " + "<where>"
-        + "  <if test='query.type != null'> AND type = #{query.type} </if>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>" + "</where>" + "</script>")
+    @Select("""
+        <script>SELECT COUNT(1) FROM cms_sensitive
+        <where>
+          <if test='query.type != null'> AND type = #{query.type} </if>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+        </where></script>
+        """)
     long countSensitives(@Param("query") SensitiveQuery query);
 
     @ResultMap("sensitiveResult")
-    @Select("<script>" + "SELECT id, word, type, status, remark, creator, updater, create_time, update_time "
-        + "FROM cms_sensitive " + "<where>" + "  <if test='query.type != null'> AND type = #{query.type} </if>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>" + "</where>"
-        + "<if test='sortSql != null'> ORDER BY ${sortSql} </if>" + "LIMIT #{limit} OFFSET #{offset}" + "</script>")
+    @Select("""
+        <script>
+        SELECT id, word, type, status, remark, creator, updater, create_time, update_time FROM cms_sensitive
+        <where>
+          <if test='query.type != null'> AND type = #{query.type} </if>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+        </where>
+        <if test='sortSql != null'> ORDER BY ${sortSql} </if>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}</script>
+        """)
     List<Sensitive> selectSensitiveList(@Param("query") SensitiveQuery query, @Param("offset") long offset,
         @Param("limit") int limit, @Param("sortSql") String sortSql);
 }

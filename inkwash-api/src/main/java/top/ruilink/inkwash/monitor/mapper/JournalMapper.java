@@ -40,22 +40,31 @@ import top.ruilink.inkwash.monitor.domain.Journal;
 @Mapper
 public interface JournalMapper {
 
-    @Insert("INSERT INTO mon_journal (user_id, user_name, module, operation, url, method, "
-        + "param, result, fail_reason, ip, duration, creator, create_time) "
-        + "VALUES (#{userId}, #{userName}, #{module}, #{operation}, #{url}, #{method}, "
-        + "#{param}, #{result}, #{failReason}, #{ip}, #{duration}, #{creator}, #{createTime})")
+    @Insert("""
+        INSERT INTO mon_journal (user_id, user_name, module, operation, url, method, param, result, fail_reason, ip,
+            duration, creator, create_time)
+        VALUES (#{userId}, #{userName}, #{module}, #{operation}, #{url}, #{method}, #{param}, #{result},
+            #{failReason}, #{ip}, #{duration}, #{creator}, #{createTime})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(Journal entity);
 
-    @Select("<script>" + "SELECT id, user_id, user_name, module, operation, url, method, param, "
-        + "result, fail_reason, ip, duration, creator, create_time FROM mon_journal " + "<where>"
-        + "<if test='username != null and username != \"\"'>AND user_name LIKE CONCAT('%', #{username}, '%')</if>"
-        + "<if test='module != null and module != \"\"'>AND module LIKE CONCAT('%', #{module}, '%')</if>"
-        + "<if test='operation != null and operation != \"\"'>AND operation LIKE CONCAT('%', #{operation}, '%')</if>"
-        + "<if test='result != null'>AND result = #{result}</if>"
-        + "<if test='startTime != null'>AND create_time &gt;= #{startTime}</if>"
-        + "<if test='endTime != null'>AND create_time &lt;= #{endTime}</if>" + "</where>"
-        + "ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}" + "</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT id, user_id, user_name, module, operation, url, method, param, result, fail_reason, ip, duration,
+            creator, create_time FROM mon_journal
+        <where>
+        <if test='username != null and username != ""'>AND user_name LIKE CONCAT('%', #{username}, '%')</if>
+        <if test='module != null and module != ""'>AND module LIKE CONCAT('%', #{module}, '%')</if>
+        <if test='operation != null and operation != ""'>AND operation LIKE CONCAT('%', #{operation}, '%')</if>
+        <if test='result != null'>AND result = #{result}</if>
+        <if test='startTime != null'>AND create_time &gt;= #{startTime}</if>
+        <if test='endTime != null'>AND create_time &lt;= #{endTime}</if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{limit} OFFSET #{offset}</script>
+        """)
     @Results(id = "journalResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "userId", column = "user_id"), @Result(property = "userName", column = "user_name"),
         @Result(property = "module", column = "module"), @Result(property = "operation", column = "operation"),
@@ -69,19 +78,28 @@ public interface JournalMapper {
         @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime,
         @Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("<script>" + "SELECT COUNT(*) FROM mon_journal " + "<where>"
-        + "<if test='username != null and username != \"\"'>AND user_name LIKE CONCAT('%', #{username}, '%')</if>"
-        + "<if test='module != null and module != \"\"'>AND module LIKE CONCAT('%', #{module}, '%')</if>"
-        + "<if test='operation != null and operation != \"\"'>AND operation LIKE CONCAT('%', #{operation}, '%')</if>"
-        + "<if test='result != null'>AND result = #{result}</if>"
-        + "<if test='startTime != null'>AND create_time &gt;= #{startTime}</if>"
-        + "<if test='endTime != null'>AND create_time &lt;= #{endTime}</if>" + "</where>" + "</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT COUNT(*) FROM mon_journal
+        <where>
+        <if test='username != null and username != ""'>AND user_name LIKE CONCAT('%', #{username}, '%')</if>
+        <if test='module != null and module != ""'>AND module LIKE CONCAT('%', #{module}, '%')</if>
+        <if test='operation != null and operation != ""'>AND operation LIKE CONCAT('%', #{operation}, '%')</if>
+        <if test='result != null'>AND result = #{result}</if>
+        <if test='startTime != null'>AND create_time &gt;= #{startTime}</if>
+        <if test='endTime != null'>AND create_time &lt;= #{endTime}</if>
+        </where></script>
+        """)
     long count(@Param("username") String username, @Param("module") String module, @Param("operation") String operation,
         @Param("result") Integer result, @Param("startTime") LocalDateTime startTime,
         @Param("endTime") LocalDateTime endTime);
 
-    @Select("SELECT id, user_id, user_name, module, operation, url, method, param, "
-        + "result, fail_reason, ip, duration, creator, create_time FROM mon_journal ORDER BY create_time DESC LIMIT #{limit}")
+    @Select("""
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT id, user_id, user_name, module, operation, url, method, param, result, fail_reason, ip, duration,
+            creator, create_time FROM mon_journal ORDER BY create_time DESC LIMIT #{limit}
+        """)
     @ResultMap("journalResult")
     List<Journal> selectRecent(@Param("limit") int limit);
 }

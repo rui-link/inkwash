@@ -50,16 +50,20 @@ public interface ArticleMapper {
      * Columns selected by list queries, without content, which the detail query
      * loads separately.
      */
-    String LIST_COLUMNS = "id, title, slug, summary, cover_url, content_type, author_id, category_id, status, "
-        + "reviewer_id, opinion, publish_time, view_count, comment_count, agree_count, favorite_count, "
-        + "share_count, creator, create_time, updater, update_time";
+    String LIST_COLUMNS = """
+        id, title, slug, summary, cover_url, content_type, author_id, category_id, status,
+        reviewer_id, opinion, publish_time, view_count, comment_count, agree_count, favorite_count,
+        share_count, creator, create_time, updater, update_time
+        """;
 
     /**
      * Every column used by the detail queries
      */
-    String DETAIL_COLUMNS = "id, title, slug, summary, cover_url, content, content_type, author_id, "
-        + "category_id, status, reviewer_id, opinion, publish_time, view_count, comment_count, "
-        + "agree_count, favorite_count, share_count, averse_count, creator, create_time, " + "updater, update_time";
+    String DETAIL_COLUMNS = """
+        id, title, slug, summary, cover_url, content, content_type, author_id,
+        category_id, status, reviewer_id, opinion, publish_time, view_count, comment_count,
+        agree_count, favorite_count, share_count, averse_count, creator, create_time, updater, update_time
+        """;
 
     /**
      * The published status, mirroring
@@ -97,12 +101,17 @@ public interface ArticleMapper {
      * embeds a bind parameter
      * ({@code Column "CREATE_TIME" must be in the GROUP BY list}).
      */
-    String WEEK_BUCKET_CREATE = "<choose>"
-        + "<when test=\"_databaseId == 'h2'\">DATEADD('DAY', -MOD(DATEDIFF('DAY', #{start}, DATE(create_time)), 7), DATE(create_time))</when>"
-        + "<otherwise>DATE_SUB(DATE(create_time), INTERVAL MOD(DATEDIFF(DATE(create_time), #{start}), 7) DAY)</otherwise>"
-        + "</choose>";
+    String WEEK_BUCKET_CREATE = """
+        <choose>
+          <when test="_databaseId == 'h2'">DATEADD('DAY', -MOD(DATEDIFF('DAY', #{start}, DATE(create_time)), 7), DATE(create_time))</when>
+          <otherwise>DATE_SUB(DATE(create_time), INTERVAL MOD(DATEDIFF(DATE(create_time), #{start}), 7) DAY)</otherwise>
+        </choose>
+        """;
 
-    @Select("SELECT " + ArticleMapper.DETAIL_COLUMNS + " FROM cms_article WHERE id = #{articleId}")
+    @Select("""
+        SELECT\s""" + ArticleMapper.DETAIL_COLUMNS + """
+        FROM cms_article WHERE id = #{articleId}
+        """)
     @Results(id = "articleResult", value = { @Result(property = "id", column = "id"),
         @Result(property = "title", column = "title"), @Result(property = "slug", column = "slug"),
         @Result(property = "summary", column = "summary"), @Result(property = "coverUrl", column = "cover_url"),
@@ -120,47 +129,79 @@ public interface ArticleMapper {
         @Result(property = "updateTime", column = "update_time") })
     Article selectById(@Param("articleId") Long articleId);
 
-    @Select("<script>" + "SELECT " + ArticleMapper.DETAIL_COLUMNS + " FROM cms_article WHERE id IN "
-        + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>" + "  #{id}" + "</foreach>"
-        + "</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + ArticleMapper.DETAIL_COLUMNS + """
+        FROM cms_article WHERE id IN
+        <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>
+        </script>
+        """)
     @ResultMap("articleResult")
     List<Article> selectByIds(@Param("ids") List<Long> ids);
 
-    @Select("SELECT " + ArticleMapper.LIST_COLUMNS
-        + " FROM cms_article ORDER BY update_time DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT\s""" + ArticleMapper.LIST_COLUMNS + """
+        -- MySQL/H2(MODE=MySQL) 兼容
+        FROM cms_article ORDER BY update_time DESC LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("articleResult")
     List<Article> selectAll(@Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("SELECT " + ArticleMapper.LIST_COLUMNS
-        + " FROM cms_article WHERE author_id = #{authorId} ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT\s""" + ArticleMapper.LIST_COLUMNS + """
+        -- MySQL/H2(MODE=MySQL) 兼容
+        FROM cms_article WHERE author_id = #{authorId} ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("articleResult")
     List<Article> selectByAuthorId(@Param("authorId") Long authorId, @Param("offset") int offset,
         @Param("limit") int limit);
 
-    @Select("SELECT COUNT(*) FROM cms_article")
+    @Select("""
+        SELECT COUNT(*) FROM cms_article
+        """)
     long count();
 
-    @Select("SELECT COUNT(*) FROM cms_article WHERE author_id = #{authorId}")
+    @Select("""
+        SELECT COUNT(*) FROM cms_article WHERE author_id = #{authorId}
+        """)
     long countByAuthorId(@Param("authorId") Long authorId);
 
-    @Select("SELECT " + ArticleMapper.LIST_COLUMNS + " FROM cms_article WHERE status = "
-        + ArticleMapper.STATUS_PUBLISHED + " ORDER BY publish_time DESC LIMIT #{limit} OFFSET #{offset}")
+    @Select("""
+        SELECT\s""" + ArticleMapper.LIST_COLUMNS + """
+        FROM cms_article WHERE status =
+        """ + ArticleMapper.STATUS_PUBLISHED + """
+        -- MySQL/H2(MODE=MySQL) 兼容
+        ORDER BY publish_time DESC LIMIT #{limit} OFFSET #{offset}
+        """)
     @ResultMap("articleResult")
     List<Article> selectPublished(@Param("offset") int offset, @Param("limit") int limit);
 
-    @Select("SELECT COUNT(*) FROM cms_article WHERE status = " + ArticleMapper.STATUS_PUBLISHED)
+    @Select("""
+        SELECT COUNT(*) FROM cms_article WHERE status =
+        """ + ArticleMapper.STATUS_PUBLISHED + """
+        """)
     long countPublished();
 
-    @Insert("INSERT INTO cms_article (title, slug, summary, cover_url, content, content_type, author_id, category_id, status, reviewer_id, opinion, view_count, comment_count, agree_count, favorite_count, share_count, averse_count, creator, create_time, update_time) "
-        + "VALUES (#{title}, #{slug}, #{summary}, #{coverUrl}, #{content}, #{contentType}, #{authorId}, #{categoryId}, #{status}, #{reviewerId}, #{opinion}, #{tally.viewCount}, #{tally.commentCount}, #{tally.agreeCount}, #{tally.favoriteCount}, #{tally.shareCount}, #{tally.averseCount}, #{creator}, #{createTime}, #{updateTime})")
+    @Insert("""
+        INSERT INTO cms_article (title, slug, summary, cover_url, content, content_type, author_id, category_id,
+            status, reviewer_id, opinion, view_count, comment_count, agree_count, favorite_count, share_count,
+            averse_count, creator, create_time, update_time)
+        VALUES (#{title}, #{slug}, #{summary}, #{coverUrl}, #{content}, #{contentType}, #{authorId}, #{categoryId},
+            #{status}, #{reviewerId}, #{opinion}, #{tally.viewCount}, #{tally.commentCount}, #{tally.agreeCount},
+            #{tally.favoriteCount}, #{tally.shareCount}, #{tally.averseCount}, #{creator}, #{createTime},
+            #{updateTime})
+        """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     Long insert(Article article);
 
     /**
      * 更新文章的内容字段。**不写status，也不写任何计数字段**
      */
-    @Update("UPDATE cms_article SET title = #{title}, slug = #{slug}, summary = #{summary}, cover_url = #{coverUrl}, content = #{content}, content_type = #{contentType}, author_id = #{authorId}, category_id = #{categoryId}, "
-        + "updater = #{updater}, update_time = #{updateTime} WHERE id = #{id}")
+    @Update("""
+        UPDATE cms_article SET title = #{title}, slug = #{slug}, summary = #{summary}, cover_url = #{coverUrl},
+            content = #{content}, content_type = #{contentType}, author_id = #{authorId},
+            category_id = #{categoryId}, updater = #{updater}, update_time = #{updateTime} WHERE id = #{id}
+        """)
     int update(Article article);
 
     /**
@@ -170,133 +211,234 @@ public interface ArticleMapper {
      * @param expectedStatus 迁移前的状态 code
      * @return 受影响行数，1 表示成功，0 表示状态已被并发改变
      */
-    @Update("UPDATE cms_article SET status = #{article.status}, reviewer_id = #{article.reviewerId}, opinion = #{article.opinion}, publish_time = #{article.publishTime}, "
-        + "updater = #{article.updater}, update_time = #{article.updateTime} WHERE id = #{article.id} AND status = #{expectedStatus}")
+    @Update("""
+        UPDATE cms_article SET status = #{article.status}, reviewer_id = #{article.reviewerId},
+            opinion = #{article.opinion}, publish_time = #{article.publishTime}, updater = #{article.updater},
+            update_time = #{article.updateTime} WHERE id = #{article.id} AND status = #{expectedStatus}
+        """)
     int updateStatus(@Param("article") Article article, @Param("expectedStatus") int expectedStatus);
 
-    @Delete("DELETE FROM cms_article WHERE id = #{articleId}")
+    @Delete("""
+        DELETE FROM cms_article WHERE id = #{articleId}
+        """)
     int deleteById(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET view_count = view_count + 1 WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET view_count = view_count + 1 WHERE id = #{articleId}
+        """)
     int incrementViewCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET comment_count = comment_count + 1 WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET comment_count = comment_count + 1 WHERE id = #{articleId}
+        """)
     int incrementCommentCount(@Param("articleId") Long articleId);
 
     /**
      * Delta-based comment counter for cascading descendant deletion removes several
      * comments at once.
      */
-    @Update("UPDATE cms_article SET comment_count = GREATEST(comment_count + #{delta}, 0) WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET comment_count = GREATEST(comment_count + #{delta}, 0) WHERE id = #{articleId}
+        """)
     int adjustCommentCount(@Param("articleId") Long articleId, @Param("delta") int delta);
 
-    @Update("UPDATE cms_article SET agree_count = agree_count + 1 WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET agree_count = agree_count + 1 WHERE id = #{articleId}
+        """)
     int incrementAgreeCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET agree_count = GREATEST(0, agree_count - 1) WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET agree_count = GREATEST(0, agree_count - 1) WHERE id = #{articleId}
+        """)
     int decrementAgreeCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET favorite_count = favorite_count + 1 WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET favorite_count = favorite_count + 1 WHERE id = #{articleId}
+        """)
     int incrementFavoriteCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET favorite_count = GREATEST(0, favorite_count - 1) WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET favorite_count = GREATEST(0, favorite_count - 1) WHERE id = #{articleId}
+        """)
     int decrementFavoriteCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET share_count = share_count + 1 WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET share_count = share_count + 1 WHERE id = #{articleId}
+        """)
     int incrementShareCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET share_count = GREATEST(0, share_count - 1) WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET share_count = GREATEST(0, share_count - 1) WHERE id = #{articleId}
+        """)
     int decrementShareCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET averse_count = averse_count + 1 WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET averse_count = averse_count + 1 WHERE id = #{articleId}
+        """)
     int incrementAverseCount(@Param("articleId") Long articleId);
 
-    @Update("UPDATE cms_article SET averse_count = GREATEST(0, averse_count - 1) WHERE id = #{articleId}")
+    @Update("""
+        UPDATE cms_article SET averse_count = GREATEST(0, averse_count - 1) WHERE id = #{articleId}
+        """)
     int decrementAverseCount(@Param("articleId") Long articleId);
 
-    @Select("<script>" + "SELECT COUNT(1) FROM cms_article " + "<where>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>"
-        + "  <if test='query.title != null and query.title != \"\"'> AND title LIKE CONCAT('%', #{query.title}, '%') </if>"
-        + "  <if test='query.authorId != null'> AND author_id = #{query.authorId} </if>" + "</where>" + "</script>")
+    @Select("""
+        <script>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT COUNT(1) FROM cms_article
+        <where>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+          <if test='query.title != null and query.title != ""'> AND title LIKE CONCAT('%', #{query.title}, '%') </if>
+          <if test='query.authorId != null'> AND author_id = #{query.authorId} </if>
+        </where>
+        </script>
+        """)
     long countArticles(@Param("query") ArticleQuery query);
 
     @ResultMap("articleResult")
-    @Select("<script>" + "SELECT " + ArticleMapper.LIST_COLUMNS + " FROM cms_article " + "<where>"
-        + "  <if test='query.status != null'> AND status = #{query.status} </if>"
-        + "  <if test='query.title != null and query.title != \"\"'> AND title LIKE CONCAT('%', #{query.title}, '%') </if>"
-        + "  <if test='query.authorId != null'> AND author_id = #{query.authorId} </if>" + "</where>"
-        + "<if test='sortSql != null'> ORDER BY ${sortSql} </if>" + "LIMIT #{limit} OFFSET #{offset}" + "</script>")
+    @Select("""
+        <script>
+        SELECT\s""" + ArticleMapper.LIST_COLUMNS + """
+        FROM cms_article
+        <where>
+          <if test='query.status != null'> AND status = #{query.status} </if>
+          <if test='query.title != null and query.title != ""'> AND title LIKE CONCAT('%', #{query.title}, '%') </if>
+          <if test='query.authorId != null'> AND author_id = #{query.authorId} </if>
+        </where>
+        <if test='sortSql != null'> ORDER BY ${sortSql} </if>
+        -- MySQL/H2(MODE=MySQL) 兼容
+        LIMIT #{limit} OFFSET #{offset}
+        </script>
+        """)
     List<Article> selectArticleList(@Param("query") ArticleQuery query, @Param("offset") long offset,
         @Param("limit") int limit, @Param("sortSql") String sortSql);
 
-    @Select("SELECT COUNT(*) FROM cms_article WHERE status = #{status}")
+    @Select("""
+        SELECT COUNT(*) FROM cms_article WHERE status = #{status}
+        """)
     long countByStatus(@Param("status") int status);
 
-    @Select("SELECT COUNT(*) FROM cms_article WHERE category_id = #{categoryId}")
+    @Select("""
+        SELECT COUNT(*) FROM cms_article WHERE category_id = #{categoryId}
+        """)
     long countByCategoryId(@Param("categoryId") Integer categoryId);
 
-    @Select("SELECT COUNT(*) FROM cms_article_term WHERE term_id = #{termId}")
+    @Select("""
+        SELECT COUNT(*) FROM cms_article_term WHERE term_id = #{termId}
+        """)
     long countByTermId(@Param("termId") Integer termId);
 
-    @Select("SELECT id, title, status, create_time FROM cms_article WHERE status = #{status} ORDER BY create_time DESC LIMIT #{limit}")
+    @Select("""
+        -- MySQL/H2(MODE=MySQL) 兼容
+        SELECT id, title, status, create_time FROM cms_article WHERE status = #{status}
+        ORDER BY create_time DESC LIMIT #{limit}
+        """)
     List<Article> selectByStatusLimit(@Param("status") int status, @Param("limit") int limit);
 
-    @Select("<script>SELECT article_id, term_id FROM cms_article_term WHERE article_id IN "
-        + "<foreach collection='articleIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    @Select("""
+        <script>SELECT article_id, term_id FROM cms_article_term WHERE article_id IN
+        <foreach collection='articleIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>
+        """)
     @Results({ @Result(property = "articleId", column = "article_id"),
         @Result(property = "termId", column = "term_id") })
     List<ArticleTermView> selectArticleTermsByArticleIds(@Param("articleIds") List<Long> articleIds);
 
-    @Delete("DELETE FROM cms_article_term WHERE article_id = #{articleId}")
+    @Delete("""
+        DELETE FROM cms_article_term WHERE article_id = #{articleId}
+        """)
     int deleteTermsByArticleId(@Param("articleId") Long articleId);
 
-    @Insert("<script>INSERT INTO cms_article_term (article_id, term_id) VALUES "
-        + "<foreach collection='termIds' item='tid' separator=','>(#{articleId}, #{tid})</foreach></script>")
+    @Insert("""
+        <script>INSERT INTO cms_article_term (article_id, term_id) VALUES
+        <foreach collection='termIds' item='tid' separator=','>(#{articleId}, #{tid})</foreach></script>
+        """)
     int insertArticleTerms(@Param("articleId") Long articleId, @Param("termIds") List<Integer> termIds);
 
-    @Select("<script>" + "SELECT COUNT(*) FROM cms_article "
-        + "WHERE create_time &gt;= #{start} AND create_time &lt; #{endExclusive} "
-        + "<if test='authorId != null'> AND author_id = #{authorId} </if>" + "</script>")
+    @Select("""
+        <script>
+        SELECT COUNT(*) FROM cms_article
+        WHERE create_time &gt;= #{start} AND create_time &lt; #{endExclusive}
+        <if test='authorId != null'> AND author_id = #{authorId} </if>
+        </script>
+        """)
     long countCreatedByRange(@Param("start") LocalDateTime start, @Param("endExclusive") LocalDateTime endExclusive,
         @Param("authorId") Long authorId);
 
-    @Select("<script>" + "SELECT " + "<choose>"
-        + "  <when test='g.name() == \"DAY\" or g.name() == \"WEEK\"'>DATE(create_time) AS stat_day</when>"
-        + "  <otherwise>YEAR(create_time)*100+MONTH(create_time) AS yearMonth</otherwise>"
-        + "</choose>, status AS status, COUNT(*) AS total " + "FROM cms_article WHERE create_time &gt;= #{start} "
-        + "<if test='authorId != null'> AND author_id = #{authorId} </if>" + "GROUP BY " + "<choose>"
-        + "  <when test='g.name() == \"DAY\" or g.name() == \"WEEK\"'>DATE(create_time)</when>"
-        + "  <otherwise>YEAR(create_time)*100+MONTH(create_time)</otherwise>" + "</choose>, status" + "</script>")
+    @Select("""
+        <script>
+        SELECT
+        <choose>
+          <when test='g.name() == "DAY" or g.name() == "WEEK"'>DATE(create_time) AS stat_day</when>
+          <otherwise>YEAR(create_time)*100+MONTH(create_time) AS yearMonth</otherwise>
+        </choose>, status AS status, COUNT(*) AS total
+        FROM cms_article WHERE create_time &gt;= #{start}
+        <if test='authorId != null'> AND author_id = #{authorId} </if>
+        GROUP BY
+        <choose>
+          <when test='g.name() == "DAY" or g.name() == "WEEK"'>DATE(create_time)</when>
+          <otherwise>YEAR(create_time)*100+MONTH(create_time)</otherwise>
+        </choose>, status
+        </script>
+        """)
     List<StatisticEntry> countArticleByRange(@Param("g") StatisticUnit g, @Param("start") LocalDateTime start,
         @Param("authorId") Long authorId);
 
-    @Select("<script>" + "SELECT " + "<choose>"
-        + "  <when test='g.name() == \"DAY\" or g.name() == \"WEEK\"'>DATE(publish_time) AS stat_day</when>"
-        + "  <otherwise>YEAR(publish_time)*100+MONTH(publish_time) AS yearMonth</otherwise>"
-        + "</choose>, COUNT(*) AS total " + "FROM cms_article WHERE status = " + ArticleMapper.STATUS_PUBLISHED
-        + " AND publish_time &gt;= #{start} " + "<if test='authorId != null'> AND author_id = #{authorId} </if>"
-        + "GROUP BY " + "<choose>"
-        + "  <when test='g.name() == \"DAY\" or g.name() == \"WEEK\"'>DATE(publish_time)</when>"
-        + "  <otherwise>YEAR(publish_time)*100+MONTH(publish_time)</otherwise>" + "</choose>" + "</script>")
+    @Select("""
+        <script>
+        SELECT
+        <choose>
+          <when test='g.name() == "DAY" or g.name() == "WEEK"'>DATE(publish_time) AS stat_day</when>
+          <otherwise>YEAR(publish_time)*100+MONTH(publish_time) AS yearMonth</otherwise>
+        </choose>, COUNT(*) AS total
+        FROM cms_article WHERE status =
+        """ + ArticleMapper.STATUS_PUBLISHED + """
+        AND publish_time &gt;= #{start}
+        <if test='authorId != null'> AND author_id = #{authorId} </if>
+        GROUP BY
+        <choose>
+          <when test='g.name() == "DAY" or g.name() == "WEEK"'>DATE(publish_time)</when>
+          <otherwise>YEAR(publish_time)*100+MONTH(publish_time)</otherwise>
+        </choose>
+        </script>
+        """)
     List<StatisticEntry> countPublishedByRange(@Param("g") StatisticUnit g, @Param("start") LocalDateTime start,
         @Param("authorId") Long authorId);
 
-    @Select("<script>" + "SELECT " + "<choose>"
-        + "  <when test='g.name() == \"DAY\"'>DATE(create_time) AS stat_day</when>"
-        + "  <when test='g.name() == \"WEEK\"'>" + ArticleMapper.WEEK_BUCKET_CREATE + " AS stat_day</when>"
-        + "  <otherwise>YEAR(create_time)*100+MONTH(create_time) AS yearMonth</otherwise>"
-        + "</choose>, COUNT(DISTINCT author_id) AS total " + "FROM cms_article WHERE create_time &gt;= #{start} "
-        + "GROUP BY " + "<choose>" + "  <when test='g.name() == \"DAY\"'>DATE(create_time)</when>"
-        + "  <when test='g.name() == \"WEEK\"'>stat_day</when>"
-        + "  <otherwise>YEAR(create_time)*100+MONTH(create_time)</otherwise>" + "</choose>" + "</script>")
+    @Select("""
+        <script>
+        SELECT
+        <choose>
+          <when test='g.name() == "DAY"'>DATE(create_time) AS stat_day</when>
+          <when test='g.name() == "WEEK"'>
+          """ + ArticleMapper.WEEK_BUCKET_CREATE + """
+          AS stat_day</when>
+          <otherwise>YEAR(create_time)*100+MONTH(create_time) AS yearMonth</otherwise>
+        </choose>, COUNT(DISTINCT author_id) AS total
+        FROM cms_article WHERE create_time &gt;= #{start}
+        GROUP BY
+        <choose>
+          <when test='g.name() == "DAY"'>DATE(create_time)</when>
+          <when test='g.name() == "WEEK"'>stat_day</when>
+          <otherwise>YEAR(create_time)*100+MONTH(create_time)</otherwise>
+        </choose>
+        </script>
+        """)
     List<StatisticEntry> countActiveAuthorsByRange(@Param("g") StatisticUnit g, @Param("start") LocalDateTime start);
 
-    @Select("<script>" + "SELECT " + "<choose>"
-        + "  <when test='g.name() == \"DAY\" or g.name() == \"WEEK\"'>DATE(create_time) AS stat_day</when>"
-        + "  <otherwise>YEAR(create_time)*100+MONTH(create_time) AS yearMonth</otherwise>"
-        + "</choose>, category_id AS categoryId, COUNT(*) AS total "
-        + "FROM cms_article WHERE create_time &gt;= #{start} " + "GROUP BY " + "<choose>"
-        + "  <when test='g.name() == \"DAY\" or g.name() == \"WEEK\"'>DATE(create_time)</when>"
-        + "  <otherwise>YEAR(create_time)*100+MONTH(create_time)</otherwise>" + "</choose>, category_id" + "</script>")
+    @Select("""
+        <script>
+        SELECT
+        <choose>
+          <when test='g.name() == "DAY" or g.name() == "WEEK"'>DATE(create_time) AS stat_day</when>
+          <otherwise>YEAR(create_time)*100+MONTH(create_time) AS yearMonth</otherwise>
+        </choose>, category_id AS categoryId, COUNT(*) AS total
+        FROM cms_article WHERE create_time &gt;= #{start}
+        GROUP BY
+        <choose>
+          <when test='g.name() == "DAY" or g.name() == "WEEK"'>DATE(create_time)</when>
+          <otherwise>YEAR(create_time)*100+MONTH(create_time)</otherwise>
+        </choose>, category_id
+        </script>
+        """)
     List<StatisticEntry> countCategoryByRange(@Param("g") StatisticUnit g, @Param("start") LocalDateTime start);
 }
