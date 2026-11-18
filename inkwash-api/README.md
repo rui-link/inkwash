@@ -4,7 +4,7 @@
   <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/spring%20boot-4.1.2-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 4.1.2"/></a>
   <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/Java-25-orange?style=flat-square&logo=openjdk&logoColor=white" alt="Java 25"/></a>
   <a href="#"><img src="https://img.shields.io/badge/MyBatis-%E2%9C%93-blue?style=flat-square" alt="MyBatis"/></a>
-  <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/H2%20%7C%20MySQL%208%20%7C%20PostgreSQL-%E2%9C%93-blueviolet?style=flat-square" alt="Databases"/></a>
+  <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/H2%20%7C%20MySQL%208-%E2%9C%93-blueviolet?style=flat-square" alt="Databases"/></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-informational?style=flat-square" alt="License GPL-3.0"/></a>
 </p>
 
@@ -21,7 +21,7 @@ English · [中文](README.zh-CN.md)
 | ORM | MyBatis | Annotation SQL, both schemas fully hand-written |
 | JSON | Jackson 3 (`tools.jackson`) |  |
 | Security | Spring Security + JJWT | HS384, method-level authorization |
-| Database | MySQL 8 / PostgreSQL | Production; H2 in-memory database (development and testing) |
+| Database | MySQL 8 | Production; H2 in-memory database (development and testing) |
 | Cache | Redis | Production (sessions / permission cache / token blacklist); Caffeine in development |
 | Testing | JUnit 5 + Mockito + Spring Boot Test | 900+ test cases |
 | Build | Maven Wrapper (mvnw) + Spring REST Docs | Docs and tests in one pipeline |
@@ -75,7 +75,7 @@ This README lists only high-frequency items; the full list is in the `applicatio
 | `OAUTH2_GITHUB_CLIENT_ID` / `OAUTH2_GITHUB_CLIENT_SECRET` | Enables GitHub login only under the `oauth` profile (optional — unset means not enabled, entry never hidden) | GitHub OAuth App |
 | SMTP (`spring.mail.*`) | Production mail delivery; credentials via environment variables such as `${SMTP_PASSWORD}` | see the `application-prod.yaml` comments |
 
-Switching to PostgreSQL: follow the `datasource` section comments in [`application-prod.yaml`](src/main/resources/application-prod.yaml) (the driver is already bundled).
+Production runs MySQL 8 only. The H2 development database runs in `MODE=MySQL` and `SchemaParityTest` keeps both schemas aligned.
 
 ## Running — Dev Mode (H2 In-Memory Database)
 

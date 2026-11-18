@@ -897,7 +897,7 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("加入默认组失败时必须抛给调用方，不能吞掉（PostgreSQL 事务已中止）")
+        @DisplayName("加入默认组失败时必须抛给调用方，不能吞掉（数据库事务已中止）")
         void join_MapperFails_Propagates() {
             when(userMapper.selectById(1L)).thenReturn(user1);
             SysGroup group = new SysGroup();

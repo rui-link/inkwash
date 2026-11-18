@@ -4,7 +4,7 @@
   <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/spring%20boot-4.1.2-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 4.1.2"/></a>
   <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/Java-25-orange?style=flat-square&logo=openjdk&logoColor=white" alt="Java 25"/></a>
   <a href="#"><img src="https://img.shields.io/badge/MyBatis-%E2%9C%93-blue?style=flat-square" alt="MyBatis"/></a>
-  <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/H2%20%7C%20MySQL%208%20%7C%20PostgreSQL-%E2%9C%93-blueviolet?style=flat-square" alt="Databases"/></a>
+  <a href="https://github.com/rui-link/inkwash"><img src="https://img.shields.io/badge/H2%20%7C%20MySQL%208-%E2%9C%93-blueviolet?style=flat-square" alt="Databases"/></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-informational?style=flat-square" alt="License GPL-3.0"/></a>
 </p>
 
@@ -21,7 +21,7 @@
 | ORM | MyBatis | 注解 SQL，双 schema 全手写 |
 | JSON | Jackson 3（`tools.jackson`） | 与 Spring Boot 4 默认一致 |
 | 安全 | Spring Security + JJWT | HS384、方法级权限 |
-| 数据库 | MySQL 8 / PostgreSQL | 生产；H2 内存库（开发、测试） |
+| 数据库 | MySQL 8 | 生产；H2 内存库（开发、测试） |
 | 缓存 | Redis | 生产（会话/权限缓存/令牌黑名单）；开发用 Caffeine |
 | 测试 | JUnit 5 + Mockito + Spring Boot Test | 900+ 用例 |
 | 构建 | Maven Wrapper（mvnw）+ Spring REST Docs | 文档用例一体化 |
@@ -75,7 +75,7 @@ README 只列高频项，全量清单见 `application*.yaml` 注释。
 | `OAUTH2_GITHUB_CLIENT_ID` / `OAUTH2_GITHUB_CLIENT_SECRET` | 仅 `oauth` profile 启用 GitHub 登录（可选，不设不启用、不藏入口） | GitHub OAuth App |
 | SMTP（`spring.mail.*`） | 生产邮件发送，凭据走环境变量，如 `${SMTP_PASSWORD}` | 见 `application-prod.yaml` 注释 |
 
-切换 PostgreSQL：按 [`application-prod.yaml`](src/main/resources/application-prod.yaml) 注释切换 `datasource` 段即可（驱动已内置）。
+生产仅支持 MySQL 8；开发用的 H2 运行在 `MODE=MySQL`，两套 schema 由 `SchemaParityTest` 保持一致。
 
 ## 运行 —— 开发模式（H2 内存数据库）
 

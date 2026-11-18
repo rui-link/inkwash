@@ -43,7 +43,7 @@ English · [中文](README.zh-CN.md)
 **Delivery and Operations**
 
 - 💿 Offline commercial licensing: the RSA-signed `license.dat` verifies signature, machine fingerprint binding, and the user quota at startup;
-- 🗄 One-switch dual database: zero-dependency H2 in-memory database for development / testing, MySQL 8 or PostgreSQL for production, with the two schemas guarded by a parity test;
+- 🗄 One-switch dual database: zero-dependency H2 in-memory database for development / testing, MySQL 8 for production, with the two schemas guarded by a parity test;
 - 🧩 Modular monolith architecture: one JAR starts the full service; `base / security / system / monitor / cms` have clearly divided responsibilities and the dependency direction is locked by architecture guard tests — simple, yet evolvable by domain;
 - 🧪 Engineered foundation: 900+ backend tests, frontend unit tests, shared package via pnpm monorepo.
 
