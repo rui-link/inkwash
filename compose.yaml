@@ -1,0 +1,140 @@
+name: inkwash
+
+# 统一日志轮转，避免单机部署被 json-file 日志写满磁盘
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # 后端 API：仅加入 backend 网络，不向宿主机暴露端口
+  api:
+    build:
+      context: ./inkwash-api
+      dockerfile: Dockerfile
+    image: inkwash/api:local
+    restart: unless-stopped
+    env_file:
+      # 仓库根目录的 .env；不存在时仍可启动（生产参数必须由部署环境注入）
+      - path: .env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    expose:
+      - "9080"
+    volumes:
+      - uploads:/app/uploads
+      - logs:/app/logs
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # server.shutdown=graceful 的 30s 排空期，留 10s 余量给 Docker
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:9080/actuator/health/readiness"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    logging: *default-logging
+    networks:
+      - backend
+
+  # 用户端 Web
+  web:
+    build:
+      context: ./inkwash-site
+      dockerfile: Dockerfile
+      target: web
+    image: inkwash/web:local
+    restart: unless-stopped
+    expose:
+      - "8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    logging: *default-logging
+    networks:
+      - edge
+
+  # 管理端 Admin（构建 base=/admin/，由网关剥离前缀）
+  admin:
+    build:
+      context: ./inkwash-site
+      dockerfile: Dockerfile
+      target: admin
+    image: inkwash/admin:local
+    restart: unless-stopped
+    expose:
+      - "8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    logging: *default-logging
+    networks:
+      - edge
+
+  # 唯一入口：反向代理 + 静态路由
+  gateway:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+      # 需要 HTTPS 时解除注释，并挂载证书目录（在下方 nginx.conf 中配置 443）
+      # - "443:8080"
+    volumes:
+      - ./inkwash-site/nginx/gateway.conf:/etc/nginx/nginx.conf:ro
+      # - ./inkwash-site/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      admin:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    logging: *default-logging
+    networks:
+      - edge
+      - backend
+
+volumes:
+  uploads:
+  logs:
+
+networks:
+  # 面向浏览器的一侧：gateway + web + admin
+  edge:
+  # 仅网关可达的一侧：gateway + api
+  backend:

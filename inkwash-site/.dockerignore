@@ -1,0 +1,20 @@
+# 构建上下文只需要 workspace 清单、锁文件、源码与 public 目录
+.git
+.gitignore
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+test-results
+playwright-report
+
+# 开发与测试专用，不进入镜像
+e2e
+**/tests
+playwright.config.js
+vitest.config.js
+*.md
+*.log
+.env
+.env.*

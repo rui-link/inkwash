@@ -1,0 +1,23 @@
+# 构建产物
+target
+**/target
+**/dist
+**/node_modules
+node_modules
+
+# 版本库与私有文档
+.git
+.gitignore
+.github
+docs
+.superpowers
+
+# 本地运行产物与密钥
+*.log
+uploads
+**/uploads
+.env
+.env.*
+
+# 部署描述本身不需要进入镜像
+deploy
