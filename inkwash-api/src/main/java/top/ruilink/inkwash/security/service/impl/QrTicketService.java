@@ -18,17 +18,13 @@
 package top.ruilink.inkwash.security.service.impl;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.HexFormat;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PreDestroy;
+import top.ruilink.inkwash.base.service.CacheService;
 
 /**
  * Single-use QR code login ticket, following the H-FS-3 authorization code
@@ -37,7 +33,8 @@ import jakarta.annotation.PreDestroy;
  * <p>
  * The ticket lets the QR desktop client redeem across pages: it is bound to the
  * credential of the qrCodeId when issued, lives for 30 seconds and is redeemed
- * atomically exactly once.
+ * atomically exactly once. State lives in {@link CacheService}, so the client
+ * may redeem on any instance, not only the one that confirmed the login.
  * </p>
  *
  * @author Dyllon
@@ -48,72 +45,58 @@ public class QrTicketService {
 
     public static final long DEFAULT_TTL_SECONDS = 30;
 
+    static final String TICKET_PREFIX = "auth:qr:ticket:";
+
+    static final String ISSUED_PREFIX = "auth:qr:issued:";
+
+    private static final int ISSUE_ATTEMPTS = 3;
+
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
+    private final CacheService cacheService;
     private final long ttlSeconds;
-    private final ConcurrentMap<String, Ticket> tickets = new ConcurrentHashMap<>();
-    private final ConcurrentMap<String, String> issued = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService sweeper;
 
-    public QrTicketService() {
-        this(DEFAULT_TTL_SECONDS);
+    @Autowired
+    public QrTicketService(CacheService cacheService) {
+        this(cacheService, DEFAULT_TTL_SECONDS);
     }
 
-    public QrTicketService(long ttlSeconds) {
+    public QrTicketService(CacheService cacheService, long ttlSeconds) {
+        this.cacheService = cacheService;
         this.ttlSeconds = ttlSeconds;
-        long sweepSeconds = Math.max(1, ttlSeconds);
-        sweeper = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread thread = new Thread(r, "qr-ticket-sweeper");
-            thread.setDaemon(true);
-            return thread;
-        });
-        sweeper.scheduleAtFixedRate(this::purgeExpired, sweepSeconds, sweepSeconds, TimeUnit.SECONDS);
-    }
-
-    /**
-     * Removes expired tickets (and their issued mappings) that were never
-     * exchanged. Package-private for tests; also run by the background sweeper.
-     *
-     * @return the number of removed tickets
-     */
-    int purgeExpired() {
-        int removed = 0;
-        for (Map.Entry<String, Ticket> entry : tickets.entrySet()) {
-            if (entry.getValue().isExpired() && tickets.remove(entry.getKey(), entry.getValue())) {
-                issued.remove(entry.getValue().qrCodeId(), entry.getKey());
-                removed++;
-            }
-        }
-        return removed;
-    }
-
-    @PreDestroy
-    public void shutdown() {
-        sweeper.shutdownNow();
     }
 
     /**
      * Issues a single-use ticket for a QR code. The same qrCodeId with an unrotated
      * credential returns the ticket already issued, while a rotated credential
-     * issues a new one.
+     * issues a new one. The qrCodeId-to-ticket mapping is claimed with SET NX, so
+     * two instances confirming at the same moment cannot mint two live tickets.
      */
     public String issue(String qrCodeId, String credential) {
         if (qrCodeId == null || credential == null) {
             throw new IllegalArgumentException("qrCodeId and credential are required");
         }
-        String existing = issued.get(qrCodeId);
-        if (existing != null) {
-            Ticket current = tickets.get(existing);
-            if (current != null && !current.isExpired() && credential.equals(current.credential())) {
-                return existing;
+        String issuedKey = ISSUED_PREFIX + qrCodeId;
+        Duration ttl = ttl();
+
+        for (int attempt = 0; attempt < ISSUE_ATTEMPTS; attempt++) {
+            String existing = cacheService.get(issuedKey, String.class);
+            if (existing != null) {
+                Ticket current = cacheService.get(TICKET_PREFIX + existing, Ticket.class);
+                if (current != null && !current.isExpired() && credential.equals(current.credential())) {
+                    return existing;
+                }
+                // Stale mapping (exchanged, expired, or rotated credential).
+                cacheService.evict(issuedKey);
+                cacheService.evict(TICKET_PREFIX + existing);
             }
-            issued.remove(qrCodeId, existing);
-            tickets.remove(existing);
+            String ticket = randomTicket();
+            if (cacheService.putIfAbsent(issuedKey, ticket, ttl)) {
+                cacheService.put(TICKET_PREFIX + ticket, new Ticket(qrCodeId, credential, expiresAt()), ttl);
+                return ticket;
+            }
         }
-        String ticket = randomTicket();
-        tickets.put(ticket, new Ticket(qrCodeId, credential, System.currentTimeMillis() + ttlSeconds * 1000));
-        issued.put(qrCodeId, ticket);
-        return ticket;
+        throw new IllegalStateException("Unable to issue QR ticket for " + qrCodeId);
     }
 
     /**
@@ -125,12 +108,25 @@ public class QrTicketService {
         if (ticket == null) {
             return null;
         }
-        Ticket consumed = tickets.remove(ticket);
+        Ticket consumed = cacheService.getAndDelete(TICKET_PREFIX + ticket, Ticket.class);
         if (consumed == null) {
             return null;
         }
-        issued.remove(consumed.qrCodeId(), ticket);
+        String issuedKey = ISSUED_PREFIX + consumed.qrCodeId();
+        if (ticket.equals(cacheService.get(issuedKey, String.class))) {
+            cacheService.evict(issuedKey);
+        }
         return consumed.isExpired() ? null : consumed;
+    }
+
+    private Duration ttl() {
+        // A non-positive ticket window is logically expired at once, but the
+        // backend still needs a real TTL so the key cannot live forever.
+        return Duration.ofSeconds(Math.max(1, ttlSeconds));
+    }
+
+    private long expiresAt() {
+        return System.currentTimeMillis() + ttlSeconds * 1000;
     }
 
     private static String randomTicket() {

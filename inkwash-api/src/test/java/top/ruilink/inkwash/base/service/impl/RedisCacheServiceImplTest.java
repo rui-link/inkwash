@@ -187,6 +187,28 @@ class RedisCacheServiceImplTest {
     }
 
     @Test
+    @DisplayName("getAndDelete 走 GETDEL 并反序列化为目标类型")
+    void getAndDelete_usesGetDelAndDeserializes() {
+        StringRedisTemplate template = mock(StringRedisTemplate.class);
+        when(template.opsForValue()).thenReturn(ops);
+        when(ops.getAndDelete("auth:qr:ticket:t1")).thenReturn("\"payload\"");
+
+        String value = new RedisCacheServiceImpl(template, JsonMapper.builder().build())
+            .getAndDelete("auth:qr:ticket:t1", String.class);
+
+        assertEquals("payload", value);
+    }
+
+    @Test
+    @DisplayName("getAndDelete 键不存在返回 null")
+    void getAndDelete_missing_returnsNull() {
+        when(redisTemplate.opsForValue()).thenReturn(ops);
+        when(ops.getAndDelete("k")).thenReturn(null);
+
+        assertNull(service.getAndDelete("k", String.class));
+    }
+
+    @Test
     @DisplayName("反序列化失败时读取返回 null（读缺失只记录日志）")
     void get_deserializationFailure_returnsNull() {
         when(redisTemplate.opsForValue()).thenReturn(ops);

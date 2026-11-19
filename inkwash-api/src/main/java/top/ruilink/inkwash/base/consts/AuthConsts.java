@@ -24,10 +24,17 @@ package top.ruilink.inkwash.base.consts;
  * @since 0.5.1
  */
 public interface AuthConsts {
-    // Captcha code prefix
+    // Image captcha prefix
     String CAPTCHA_PREFIX = "auth:captcha:";
-    // SMS verification code prefix
-    String SMS_CODE_PREFIX = "sms:code:";
+    // SMS / email verification code prefix
+    String VERIFY_CODE_PREFIX = "auth:code:";
+    // Verification code failure counter prefix
+    String VERIFY_CODE_ATTEMPTS_PREFIX = "auth:code:attempts:";
+    // QR login state prefix; states append a ":scanned"/":confirmed"/":token" suffix
+    String QR_CODE_PREFIX = "auth:qr:";
+    String QR_SCANNED_SUFFIX = ":scanned";
+    String QR_CONFIRMED_SUFFIX = ":confirmed";
+    String QR_TOKEN_SUFFIX = ":token";
     // Login lock prefix
     String LOGIN_LOCK_PREFIX = "login:lock:";
     // Failed login counter prefix

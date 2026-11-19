@@ -48,6 +48,14 @@ public interface CacheService {
 
     void evict(String key);
 
+    /**
+     * Atomically reads and removes a key, returning the value only to the caller
+     * that won the race. Redis uses {@code GETDEL}; Caffeine removes under the
+     * native map's lock. Used for single-use artefacts such as QR login tickets,
+     * where two concurrent redemptions must not both succeed.
+     */
+    <T> T getAndDelete(String key, Class<T> type);
+
     boolean hasKey(String key);
 
     void increment(String key, long delta);

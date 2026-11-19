@@ -246,6 +246,47 @@ class CaffeineCacheServiceImplTest {
         assertFalse(service.sMembers(key).contains("pollution"));
     }
 
+    @Test
+    @DisplayName("getAndDelete 原子取出并删除，第二次调用拿不到")
+    void getAndDelete_claimsValueOnce() {
+        service.put("ticket-key", "ticket-value", Duration.ofMinutes(1));
+
+        assertEquals("ticket-value", service.getAndDelete("ticket-key", String.class));
+        assertFalse(service.hasKey("ticket-key"));
+        assertNull(service.getAndDelete("ticket-key", String.class));
+    }
+
+    @Test
+    @DisplayName("50 线程并发 getAndDelete 同一 key：只有一个线程拿到值")
+    void getAndDelete_concurrentClaim_onlyOneWinner() throws Exception {
+        int threads = 50;
+        service.put("ticket-key", "single-use", Duration.ofMinutes(1));
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        var latch = new java.util.concurrent.CountDownLatch(1);
+        var winners = new java.util.concurrent.atomic.AtomicInteger();
+        var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+
+        for (int i = 0; i < threads; i++) {
+            futures.add(pool.submit(() -> {
+                try {
+                    latch.await();
+                    if (service.getAndDelete("ticket-key", String.class) != null) {
+                        winners.incrementAndGet();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }));
+        }
+        latch.countDown();
+        for (var future : futures) {
+            future.get();
+        }
+        pool.shutdownNow();
+
+        assertEquals(1, winners.get(), "一次性票据只能被兑换一次");
+    }
+
     private void awaitSize(String cacheName, long expected, long timeoutMillis) throws InterruptedException {
         long deadline = System.currentTimeMillis() + timeoutMillis;
         while (nativeCacheSize(cacheName) != expected && System.currentTimeMillis() < deadline) {

@@ -36,6 +36,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import jakarta.servlet.http.Cookie;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.service.InMemoryCacheService;
 import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordRegisterParam;
@@ -86,7 +87,7 @@ class AuthControllerTest {
         jwtConfig.setAccessExpireTime(86_400_000L);
         jwtConfig.setRefreshExpireTime(604_800_000L);
         cookieService = new AuthCookieService(properties, jwtConfig);
-        qrTicketService = new QrTicketService();
+        qrTicketService = new QrTicketService(new InMemoryCacheService());
         authController = new AuthController(authService, cookieService, qrTicketService, tokenProvider);
 
         testCaptcha = new CaptchaView();

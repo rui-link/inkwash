@@ -17,95 +17,95 @@
  */
 package top.ruilink.inkwash.security.service;
 
-import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 import org.springframework.stereotype.Component;
 
-import lombok.extern.slf4j.Slf4j;
+import top.ruilink.inkwash.base.consts.AuthConsts;
+import top.ruilink.inkwash.base.service.CacheService;
 
 /**
  * Verification code store shared by SMS and email.
  *
  * <p>
- * Thread safe. Codes are consumed once and removed on success, and invalidated
- * once the error count reaches its limit, which prevents brute force attempts.
+ * Backed by {@link CacheService}, so codes issued by one instance validate on
+ * every instance in the cluster (Redis in prod, Caffeine in dev). Codes are
+ * consumed once via an atomic get-and-delete, and a per-code attempt counter
+ * invalidates the code after repeated failures, which prevents brute force
+ * attempts.
+ * </p>
  *
  * @author Dyllon
  * @since 0.5.1
  */
-@Slf4j
 @Component
 public class VerifyCodeStore {
 
     private static final int MAX_ATTEMPTS = 5;
 
-    private final Map<String, Entry> store = new ConcurrentHashMap<>();
+    private final CacheService cacheService;
 
-    public VerifyCodeStore() {
-        startCleanupTask();
+    public VerifyCodeStore(CacheService cacheService) {
+        this.cacheService = cacheService;
     }
 
     /**
-     * Stores a verification code that expires after expireMinutes minutes.
+     * Stores a verification code that expires after expireMinutes minutes,
+     * replacing any previous code and resetting the failure counter.
      */
     public void save(String key, String code, long expireMinutes) {
-        store.put(key, new Entry(code, LocalDateTime.now().plusMinutes(expireMinutes)));
+        Duration ttl = ttlOf(expireMinutes);
+        cacheService.put(AuthConsts.VERIFY_CODE_PREFIX + key,
+            new Entry(code, System.currentTimeMillis() + ttl.toMillis(), ttl.toSeconds()), ttl);
+        cacheService.evict(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
     }
 
     /**
-     * Validates a verification code, consuming and removing it on success and
+     * Validates a verification code, consuming it atomically on success and
      * removing it once the error count reaches its limit.
      */
     public boolean verify(String key, String code) {
         if (key == null || code == null) {
             return false;
         }
-        Entry entry = store.get(key);
+        Entry entry = cacheService.get(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
         if (entry == null || entry.isExpired()) {
-            store.remove(key);
+            discard(key);
             return false;
         }
-        if (entry.code.equals(code)) {
-            store.remove(key);
+        if (entry.code().equals(code)) {
+            // GETDEL claims the code: two concurrent logins cannot both consume it.
+            discard(key);
             return true;
         }
-        store.computeIfPresent(key,
-            (_, e) -> e.attempts + 1 >= MAX_ATTEMPTS ? null : new Entry(e.code, e.expireAt, e.attempts + 1));
+        cacheService.increment(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, 1);
+        cacheService.expire(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, Duration.ofSeconds(Math.max(1, entry.ttlSeconds())));
+        Long attempts = cacheService.getIncrement(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+        if (attempts != null && attempts >= MAX_ATTEMPTS) {
+            discard(key);
+        }
         return false;
     }
 
     public void clear(String key) {
-        store.remove(key);
+        discard(key);
     }
 
-    private void startCleanupTask() {
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread thread = new Thread(r, "verification-code-cleanup");
-            thread.setDaemon(true);
-            return thread;
-        });
-        scheduler.scheduleAtFixedRate(() -> {
-            try {
-                store.entrySet().removeIf(e -> e.getValue().isExpired());
-            } catch (Exception e) {
-                log.warn("验证码清理任务执行失败", e);
-            }
-        }, 1, 1, TimeUnit.MINUTES);
+    private void discard(String key) {
+        cacheService.getAndDelete(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
+        cacheService.evict(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
     }
 
-    private record Entry(String code, LocalDateTime expireAt, int attempts) {
+    private static Duration ttlOf(long expireMinutes) {
+        // A non-positive window still needs a real TTL: the value is logically
+        // expired immediately, but the backend rejects a zero-length TTL.
+        return expireMinutes <= 0 ? Duration.ofMillis(1) : Duration.ofMinutes(expireMinutes);
+    }
 
-        Entry(String code, LocalDateTime expireAt) {
-            this(code, expireAt, 0);
-        }
+    private record Entry(String code, long expiresAtEpochMillis, long ttlSeconds) {
 
         boolean isExpired() {
-            return expireAt.isBefore(LocalDateTime.now());
+            return expiresAtEpochMillis <= System.currentTimeMillis();
         }
     }
 }

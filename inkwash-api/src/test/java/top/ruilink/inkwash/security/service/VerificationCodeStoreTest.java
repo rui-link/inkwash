@@ -13,6 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import top.ruilink.inkwash.base.service.InMemoryCacheService;
+
 /**
  * VerificationCodeStore unit tests.
  *
@@ -25,12 +27,12 @@ class VerificationCodeStoreTest {
 
     @BeforeEach
     void setUp() {
-        store = new VerifyCodeStore();
+        store = new VerifyCodeStore(new InMemoryCacheService());
     }
 
     @AfterEach
     void tearDown() {
-        // cleanup thread is daemon; nothing to stop explicitly
+        // no background threads: expiry is owned by the cache back-end
     }
 
     @Test
@@ -85,6 +87,19 @@ class VerificationCodeStoreTest {
         store.save("phone-1", "123456", 5);
         store.clear("phone-1");
         assertFalse(store.verify("phone-1", "123456"));
+    }
+
+    @Test
+    @DisplayName("实例 A 发码，共享缓存的实例 B 可校验（多实例验收）")
+    void codeIssuedByOneInstance_validatesOnAnother() {
+        InMemoryCacheService shared = new InMemoryCacheService();
+        VerifyCodeStore instanceA = new VerifyCodeStore(shared);
+        VerifyCodeStore instanceB = new VerifyCodeStore(shared);
+
+        instanceA.save("phone-1", "123456", 5);
+
+        assertTrue(instanceB.verify("phone-1", "123456"));
+        assertFalse(instanceA.verify("phone-1", "123456"), "验证码一次性消费");
     }
 
     @Test

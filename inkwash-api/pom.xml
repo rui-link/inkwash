@@ -385,7 +385,7 @@
 							<goal>check</goal>
 						</goals>
 						<configuration>
-							<!-- 基线 68.53%（4983/7271 行），只允许上升；目标逐步抬到 0.85 -->
+							<!-- 基线 69.41%（4967/7156 行），只允许上升；目标逐步抬到 0.85 -->
 							<rules>
 								<rule>
 									<element>BUNDLE</element>
@@ -393,7 +393,7 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.6853</minimum>
+											<minimum>0.694</minimum>
 										</limit>
 									</limits>
 								</rule>

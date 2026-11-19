@@ -170,15 +170,26 @@ public class CaffeineCacheServiceImpl implements CacheService {
 
     @Override
     public void evict(String key) {
+        // cancelTtlEntry already evicts the key from generalTtl and cancels its
+        // scheduled eviction; only the non-TTL cache still needs clearing.
+        cancelTtlEntry(key);
+        getCache().evict(key);
+    }
+
+    @Override
+    public <T> T getAndDelete(String key, Class<T> type) {
+        // Cancel the pending eviction first so the scheduler cannot race the
+        // removal, then take the value out of the map that actually holds it.
+        // ConcurrentMap.remove is the atomic claim: exactly one caller gets it.
         TtlEntry previous = ttlEntries.remove(key);
         if (previous != null) {
             previous.future().cancel(false);
         }
-        getCache().evict(key);
-        Cache ttlCache = cacheManager.getCache(GENERAL_TTL_CACHE);
-        if (ttlCache != null) {
-            ttlCache.evict(key);
+        Object removed = nativeConcurrentMap(getTtlCache()).remove(key);
+        if (removed == null) {
+            removed = nativeConcurrentMap(getCache()).remove(key);
         }
+        return type.isInstance(removed) ? type.cast(removed) : null;
     }
 
     @Override

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -23,14 +24,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.slf4j.LoggerFactory;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
@@ -42,9 +38,12 @@ import com.google.zxing.common.HybridBinarizer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import top.ruilink.inkwash.base.consts.AuthConsts;
+import top.ruilink.inkwash.base.service.InMemoryCacheService;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.config.CredentialConfig;
 import top.ruilink.inkwash.security.config.QrLoginConfig;
+import top.ruilink.inkwash.security.service.QrEventBroadcaster;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
 
 /**
@@ -59,21 +58,47 @@ class CaptchaServiceImplTest {
 
     private static final String WEB_URL = "http://localhost:3001/qr-login";
 
+    private InMemoryCacheService cache;
     private CaptchaServiceImpl service;
 
     @BeforeEach
     void setUp() {
+        cache = new InMemoryCacheService();
+        service = newService(cache, noBroadcaster());
+    }
+
+    private CaptchaServiceImpl newService(InMemoryCacheService sharedCache,
+        ObjectProvider<QrEventBroadcaster> broadcaster) {
         CredentialConfig credentialConfig = new CredentialConfig();
         QrLoginConfig qrLoginConfig = new QrLoginConfig();
         qrLoginConfig.setWebUrl(WEB_URL);
         qrLoginConfig.setAllowedOrigins("http://192.168.1.10:3001");
-        service = new CaptchaServiceImpl(credentialConfig, qrLoginConfig, new VerifyCodeStore(),
-            new QrTicketService()) {
+        return new CaptchaServiceImpl(credentialConfig, qrLoginConfig, new VerifyCodeStore(sharedCache),
+            new QrTicketService(sharedCache), sharedCache, broadcaster) {
             @Override
             SseEmitter createQrEmitter(long timeoutMillis) {
                 return new RecordingSseEmitter(timeoutMillis);
             }
         };
+    }
+
+    private static ObjectProvider<QrEventBroadcaster> noBroadcaster() {
+        return new DefaultListableBeanFactory().getBeanProvider(QrEventBroadcaster.class);
+    }
+
+    private static ObjectProvider<QrEventBroadcaster> providerOf(QrEventBroadcaster broadcaster) {
+        DefaultListableBeanFactory factory = new DefaultListableBeanFactory();
+        factory.registerSingleton("qrEventBroadcaster", broadcaster);
+        return factory.getBeanProvider(QrEventBroadcaster.class);
+    }
+
+    private static ObjectProvider<QrEventBroadcaster> failingBroadcaster() {
+        return providerOf(new QrEventBroadcaster() {
+            @Override
+            public void publishConfirmed(String qrCodeId) {
+                throw new IllegalStateException("redis down");
+            }
+        });
     }
 
     private String buildQrLoginUrl(String client, String origin, String qrCodeId) throws Exception {
@@ -339,45 +364,78 @@ class CaptchaServiceImplTest {
     }
 
     @Test
-    @DisplayName("cache.type=redis 时启动期告警：验证码与二维码状态仍是 JVM 本地（#16）")
-    void init_RedisCacheType_WarnsLocalState() {
-        ListAppender<ILoggingEvent> appender = attachAppender();
-        try {
-            ReflectionTestUtils.setField(service, "cacheType", "redis");
-            service.init();
+    @DisplayName("实例 A 签发的图形验证码，实例 B 可校验（多实例验收）")
+    void captchaIssuedOnOneInstance_verifiesOnAnother() {
+        cache.put(AuthConsts.CAPTCHA_PREFIX + "captcha-1", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
+            Duration.ofMinutes(5));
+        CaptchaServiceImpl instanceB = newService(cache, noBroadcaster());
 
-            assertTrue(
-                appender.list.stream()
-                    .anyMatch(e -> e.getLevel() == Level.WARN && e.getFormattedMessage().contains("JVM")),
-                "redis 缓存类型下必须提示多实例会随机登录失败");
-        } finally {
-            detachAppender(appender);
-        }
+        assertTrue(instanceB.verifyCaptcha("captcha-1", "abcd"));
+        assertFalse(instanceB.verifyCaptcha("captcha-1", "abcd"), "验证码一次性消费");
     }
 
     @Test
-    @DisplayName("cache.type=caffeine 时不告警，避免默认 dev 环境噪音")
-    void init_CaffeineCacheType_NoWarning() {
-        ListAppender<ILoggingEvent> appender = attachAppender();
-        try {
-            ReflectionTestUtils.setField(service, "cacheType", "caffeine");
-            service.init();
+    @DisplayName("实例 A 生成二维码并确认，实例 B 轮询到 confirmed（多实例验收）")
+    void qrStateIssuedOnOneInstance_visibleOnAnother() {
+        CaptchaServiceImpl instanceA = newService(cache, noBroadcaster());
+        CaptchaServiceImpl instanceB = newService(cache, noBroadcaster());
+        String qrCodeId = instanceA.generateQrCode("web", null).getCaptchaId();
 
-            assertTrue(appender.list.stream().noneMatch(e -> e.getFormattedMessage().contains("JVM")));
-        } finally {
-            detachAppender(appender);
+        assertTrue(instanceB.isQrCodeValid(qrCodeId));
+        assertFalse(instanceB.checkQrCodeStatus(qrCodeId));
+
+        instanceA.confirmQrCode(qrCodeId, 1L);
+        instanceA.setQrToken(qrCodeId, "access:refresh");
+
+        assertTrue(instanceB.checkQrCodeStatus(qrCodeId));
+        assertEquals("access:refresh", instanceB.getQrToken(qrCodeId));
+    }
+
+    @Test
+    @DisplayName("集群模式只广播确认事件，持有 SSE 的实例收到回调后才推送")
+    void publish_withBroadcaster_fansOutToHoldingInstance() {
+        RecordingBroadcaster broadcaster = new RecordingBroadcaster();
+        CaptchaServiceImpl clustered = newService(cache, providerOf(broadcaster));
+        CaptchaView view = clustered.generateQrCode("web", null);
+        RecordingSseEmitter emitter = (RecordingSseEmitter) clustered.subscribeQrCode(view.getCaptchaId(),
+            view.getSseToken());
+        clustered.setQrToken(view.getCaptchaId(), "access:refresh");
+
+        clustered.publishQrConfirmed(view.getCaptchaId());
+
+        assertEquals(List.of(view.getCaptchaId()), broadcaster.published);
+        assertFalse(emitter.completed, "发布节点只广播，不直接投递");
+
+        // Simulates the Redis subscription delivering back on this instance.
+        clustered.deliverConfirmed(view.getCaptchaId());
+
+        assertTrue(emitter.completed);
+        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("CONFIRMED")));
+        assertTrue(emitter.sent.stream().noneMatch(o -> o.toString().contains("access:refresh")));
+    }
+
+    @Test
+    @DisplayName("广播失败时回退到本实例投递")
+    void publish_whenBroadcastFails_fallsBackToLocal() {
+        CaptchaServiceImpl clustered = newService(cache, failingBroadcaster());
+        CaptchaView view = clustered.generateQrCode("web", null);
+        RecordingSseEmitter emitter = (RecordingSseEmitter) clustered.subscribeQrCode(view.getCaptchaId(),
+            view.getSseToken());
+        clustered.setQrToken(view.getCaptchaId(), "access:refresh");
+
+        clustered.publishQrConfirmed(view.getCaptchaId());
+
+        assertTrue(emitter.completed);
+    }
+
+    private static final class RecordingBroadcaster implements QrEventBroadcaster {
+
+        private final List<String> published = new ArrayList<>();
+
+        @Override
+        public void publishConfirmed(String qrCodeId) {
+            published.add(qrCodeId);
         }
-    }
-
-    private static ListAppender<ILoggingEvent> attachAppender() {
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        ((Logger) LoggerFactory.getLogger(CaptchaServiceImpl.class)).addAppender(appender);
-        return appender;
-    }
-
-    private static void detachAppender(ListAppender<ILoggingEvent> appender) {
-        ((Logger) LoggerFactory.getLogger(CaptchaServiceImpl.class)).detachAppender(appender);
     }
 
     private static final class RecordingSseEmitter extends SseEmitter {

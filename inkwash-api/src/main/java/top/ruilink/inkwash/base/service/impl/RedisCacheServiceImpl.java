@@ -117,6 +117,20 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
+    public <T> T getAndDelete(String key, Class<T> type) {
+        String json = redisTemplate.opsForValue().getAndDelete(key);
+        if (json == null) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(json, type);
+        } catch (JacksonException e) {
+            log.error("缓存反序列化失败, key={}", key, e);
+            return null;
+        }
+    }
+
+    @Override
     public boolean hasKey(String key) {
         return Boolean.TRUE.equals(redisTemplate.hasKey(key));
     }

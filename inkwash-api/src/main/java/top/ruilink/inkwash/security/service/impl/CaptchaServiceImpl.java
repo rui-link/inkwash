@@ -22,20 +22,16 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -48,21 +44,26 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import cn.hutool.captcha.CaptchaUtil;
 import cn.hutool.captcha.LineCaptcha;
 import lombok.extern.slf4j.Slf4j;
+import top.ruilink.inkwash.base.consts.AuthConsts;
+import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.config.CredentialConfig;
 import top.ruilink.inkwash.security.config.QrLoginConfig;
 import top.ruilink.inkwash.security.service.CaptchaService;
+import top.ruilink.inkwash.security.service.QrEventBroadcaster;
+import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
-import top.ruilink.inkwash.security.api.view.CaptchaView;
 
 /**
  * Captcha service implementation.
  *
  * <p>
- * Note: both the image captcha and QR code caches are JVM local
- * ConcurrentHashMaps, so in a multi node deployment a code only validates on
- * the node that issued it. A distributed deployment could replace this with a
- * Redis backed VerifyCodeStore.
+ * Image captchas and QR login state live in {@link CacheService}, so a code
+ * issued by one instance validates on every instance (Redis in prod, Caffeine
+ * in dev). Only the SSE emitters are node-local: the confirmation event is
+ * broadcast through {@link QrEventBroadcaster} so whichever node holds the
+ * browser connection performs the push.
  * </p>
  *
  * @author Dyllon
@@ -70,26 +71,33 @@ import top.ruilink.inkwash.security.api.view.CaptchaView;
  */
 @Slf4j
 @Service
-public class CaptchaServiceImpl implements CaptchaService {
+public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
 
     private final CredentialConfig credentialConfig;
     private final QrLoginConfig qrLoginConfig;
     private final VerifyCodeStore verifyCodeStore;
     private final QrTicketService qrTicketService;
+    private final CacheService cacheService;
+    private final ObjectProvider<QrEventBroadcaster> qrEventBroadcaster;
 
-    /** Only used to warn about the JVM-local state maps at startup. */
-    @Value("${cache.type:caffeine}")
-    private String cacheType;
+    /** QR code login SSE subscriptions mapping qrCodeId to SseEmitter */
+    private final Map<String, SseEmitter> qrEmitters = new ConcurrentHashMap<>();
+
+    private static final String QR_EVENT_NAME = "qr";
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     public CaptchaServiceImpl(CredentialConfig credentialConfig, QrLoginConfig qrLoginConfig,
-        VerifyCodeStore verifyCodeStore, QrTicketService qrTicketService) {
+        VerifyCodeStore verifyCodeStore, QrTicketService qrTicketService, CacheService cacheService,
+        ObjectProvider<QrEventBroadcaster> qrEventBroadcaster) {
         this.credentialConfig = credentialConfig;
         this.qrLoginConfig = qrLoginConfig;
         this.verifyCodeStore = verifyCodeStore;
         this.qrTicketService = qrTicketService;
+        this.cacheService = cacheService;
+        this.qrEventBroadcaster = qrEventBroadcaster;
     }
 
-    // The expiry time comes from configuration
     private int getCaptchaExpireMinutes() {
         return credentialConfig.getPassword().getCaptchaExpireMinutes();
     }
@@ -102,36 +110,12 @@ public class CaptchaServiceImpl implements CaptchaService {
         return credentialConfig.getQrExpireMinutes();
     }
 
-    /** Image captcha cache mapping captchaId to CaptchaEntry */
-    private final Map<String, CaptchaEntry> captchaCache = new ConcurrentHashMap<>();
-
-    /** QR code cache mapping qrCodeId to QrCodeEntry */
-    private final Map<String, QrCodeEntry> qrCodeCache = new ConcurrentHashMap<>();
-
-    /** QR code login SSE subscriptions mapping qrCodeId to SseEmitter */
-    private final Map<String, SseEmitter> qrEmitters = new ConcurrentHashMap<>();
-
-    private static final String QR_EVENT_NAME = "qr";
-
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-
-    @PostConstruct
-    public void init() {
-        warnIfSingleNodeState();
-        startCleanupTask();
+    private Duration captchaTtl() {
+        return Duration.ofMinutes(getCaptchaExpireMinutes());
     }
 
-    /**
-     * {@code cache.type=redis} only swaps the {@code CacheService} backend. The
-     * image captcha, SMS code and QR ticket maps below are still this JVM's
-     * {@code ConcurrentHashMap}s, so in a multi-instance deployment a code only
-     * validates on the node that issued it and logins fail at random.
-     */
-    private void warnIfSingleNodeState() {
-        if ("redis".equalsIgnoreCase(cacheType)) {
-            log.warn("cache.type=redis，但图形验证码、短信验证码与二维码登录状态仍保存在本 JVM 的 Map 中：" + "多实例部署时这些状态只在签发节点有效，登录会随机失败。"
-                + "需要水平扩展时请将 VerifyCodeStore 与二维码票据迁移到 Redis。");
-        }
+    private Duration qrTtl() {
+        return Duration.ofMinutes(getQrExpireMinutes());
     }
 
     @Override
@@ -141,7 +125,7 @@ public class CaptchaServiceImpl implements CaptchaService {
         String captchaId = UUID.randomUUID().toString();
         String captchaImage = "data:image/png;base64," + captcha.getImageBase64();
 
-        captchaCache.put(captchaId, new CaptchaEntry(captchaValue, getCaptchaExpireMinutes()));
+        cacheService.put(AuthConsts.CAPTCHA_PREFIX + captchaId, new CaptchaEntry(captchaValue), captchaTtl());
 
         CaptchaView captchaView = new CaptchaView();
         captchaView.setCaptchaId(captchaId);
@@ -156,14 +140,15 @@ public class CaptchaServiceImpl implements CaptchaService {
         if (!StringUtils.hasText(captchaId) || !StringUtils.hasText(inputCode)) {
             return false;
         }
-        CaptchaEntry entry = captchaCache.get(captchaId);
-        if (entry == null || entry.isExpired()) {
+        String key = AuthConsts.CAPTCHA_PREFIX + captchaId;
+        CaptchaEntry entry = cacheService.get(key, CaptchaEntry.class);
+        if (entry == null) {
             log.warn("图形验证码不存在或已过期, captchaId={}", captchaId);
             return false;
         }
-        boolean verified = entry.code.equalsIgnoreCase(inputCode);
+        boolean verified = entry.code().equalsIgnoreCase(inputCode);
         if (verified) {
-            captchaCache.remove(captchaId);
+            cacheService.getAndDelete(key, CaptchaEntry.class);
             log.debug("图形验证码验证成功, captchaId={}", captchaId);
         } else {
             log.warn("图形验证码错误, captchaId={}", captchaId);
@@ -213,7 +198,7 @@ public class CaptchaServiceImpl implements CaptchaService {
                 String qrCodeImage = "data:image/png;base64,"
                     + Base64.getEncoder().encodeToString(outputStream.toByteArray());
 
-                qrCodeCache.put(qrCodeId, new QrCodeEntry(getQrExpireMinutes(), sseToken));
+                cacheService.put(qrKey(qrCodeId), new QrCodeEntry(sseToken), qrTtl());
 
                 CaptchaView captchaView = new CaptchaView();
                 captchaView.setCaptchaId(qrCodeId);
@@ -231,11 +216,11 @@ public class CaptchaServiceImpl implements CaptchaService {
 
     @Override
     public boolean checkSseToken(String qrCodeId, String sseToken) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry == null || entry.isExpired() || !StringUtils.hasText(sseToken)) {
+        QrCodeEntry entry = cacheService.get(qrKey(qrCodeId), QrCodeEntry.class);
+        if (entry == null || !StringUtils.hasText(sseToken)) {
             return false;
         }
-        return MessageDigest.isEqual(entry.getSseToken().getBytes(StandardCharsets.UTF_8),
+        return MessageDigest.isEqual(entry.sseToken().getBytes(StandardCharsets.UTF_8),
             sseToken.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -249,8 +234,7 @@ public class CaptchaServiceImpl implements CaptchaService {
      * Builds the confirmation page address carried in the QR code: the admin client
      * always uses the configured webUrl, ignoring the reported origin, while the
      * web client uses a reported origin only when allowlisted so a real device can
-     * reach it, otherwise falling back to the configured webUrl. allowlisted so a
-     * real device can reach it, otherwise falling back to the configured webUrl.
+     * reach it, otherwise falling back to the configured webUrl.
      */
     private String buildQrLoginUrl(String client, String origin, String qrCodeId) {
         boolean admin = "admin".equalsIgnoreCase(client);
@@ -268,82 +252,62 @@ public class CaptchaServiceImpl implements CaptchaService {
 
     @Override
     public boolean checkQrCodeStatus(String qrCodeId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry == null || entry.isExpired()) {
-            return false;
-        }
-        return confirmedUsers.containsKey(qrCodeId);
+        return getQrConfirmedUser(qrCodeId) != null;
     }
 
     @Override
     public boolean isQrCodeValid(String qrCodeId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        return entry != null && !entry.isExpired();
+        return cacheService.hasKey(qrKey(qrCodeId));
     }
-
-    /**
-     * Cache of the user who confirmed the QR code login, mapping qrCodeId to userId
-     */
-    private final Map<String, Long> confirmedUsers = new ConcurrentHashMap<>();
-
-    /** Cache of the user who scanned the QR code, mapping qrCodeId to userId */
-    private final Map<String, Long> scannedUsers = new ConcurrentHashMap<>();
-
-    /** QR code login token cache mapping qrCodeId to token */
-    private final Map<String, String> qrTokens = new ConcurrentHashMap<>();
 
     @Override
     public void scanQrCode(String qrCodeId, Long userId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry == null || entry.isExpired()) {
+        if (!isQrCodeValid(qrCodeId) || getQrConfirmedUser(qrCodeId) != null || getQrToken(qrCodeId) != null) {
             return;
         }
-        if (confirmedUsers.containsKey(qrCodeId) || qrTokens.containsKey(qrCodeId)) {
-            return;
-        }
-        scannedUsers.put(qrCodeId, userId);
+        // SET NX: the first scanner owns the state, later scans cannot overwrite it.
+        cacheService.putIfAbsent(qrKey(qrCodeId) + AuthConsts.QR_SCANNED_SUFFIX, userId, qrTtl());
         log.info("二维码已扫描, qrCodeId={}, userId={}", qrCodeId, userId);
     }
 
     @Override
     public Long getScannedUser(String qrCodeId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry == null || entry.isExpired()) {
+        if (!isQrCodeValid(qrCodeId)) {
             return null;
         }
-        return scannedUsers.get(qrCodeId);
+        return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_SCANNED_SUFFIX, Long.class);
     }
 
     @Override
     public void confirmQrCode(String qrCodeId, Long userId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry != null && !entry.isExpired()) {
-            confirmedUsers.put(qrCodeId, userId);
+        if (isQrCodeValid(qrCodeId)) {
+            // SET NX: a second user cannot overwrite the confirmed identity.
+            cacheService.putIfAbsent(qrKey(qrCodeId) + AuthConsts.QR_CONFIRMED_SUFFIX, userId, qrTtl());
             log.info("二维码登录确认, qrCodeId={}, userId={}", qrCodeId, userId);
         }
     }
 
     @Override
     public String getQrToken(String qrCodeId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry == null || entry.isExpired()) {
+        if (!isQrCodeValid(qrCodeId)) {
             return null;
         }
-        return qrTokens.get(qrCodeId);
+        return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_TOKEN_SUFFIX, String.class);
     }
 
     @Override
     public void setQrToken(String qrCodeId, String token) {
-        qrTokens.put(qrCodeId, token);
+        if (isQrCodeValid(qrCodeId)) {
+            cacheService.put(qrKey(qrCodeId) + AuthConsts.QR_TOKEN_SUFFIX, token, qrTtl());
+        }
     }
 
     @Override
     public Long getQrConfirmedUser(String qrCodeId) {
-        QrCodeEntry entry = qrCodeCache.get(qrCodeId);
-        if (entry == null || entry.isExpired()) {
+        if (!isQrCodeValid(qrCodeId)) {
             return null;
         }
-        return confirmedUsers.get(qrCodeId);
+        return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_CONFIRMED_SUFFIX, Long.class);
     }
 
     @Override
@@ -386,10 +350,35 @@ public class CaptchaServiceImpl implements CaptchaService {
         if (credential == null) {
             return;
         }
-        SseEmitter emitter = qrEmitters.get(qrCodeId);
-        if (emitter != null && qrEmitters.remove(qrCodeId, emitter)) {
-            sendAndComplete(emitter, qrEvent("CONFIRMED", qrTicketService.issue(qrCodeId, credential)));
+        QrEventBroadcaster broadcaster = qrEventBroadcaster.getIfAvailable();
+        if (broadcaster == null) {
+            deliverConfirmed(qrCodeId);
+            return;
         }
+        try {
+            broadcaster.publishConfirmed(qrCodeId);
+        } catch (RuntimeException e) {
+            log.warn("二维码确认事件广播失败，回退到本实例投递, qrCodeId={}, error={}", qrCodeId, e.getMessage());
+            deliverConfirmed(qrCodeId);
+        }
+    }
+
+    /**
+     * Delivers the CONFIRMED event to a subscription held by this instance. Invoked
+     * locally in Caffeine mode and from the Redis subscription in cluster mode.
+     */
+    @Override
+    public void deliverConfirmed(String qrCodeId) {
+        SseEmitter emitter = qrEmitters.get(qrCodeId);
+        if (emitter == null || !qrEmitters.remove(qrCodeId, emitter)) {
+            return;
+        }
+        String credential = getQrToken(qrCodeId);
+        if (credential == null) {
+            emitter.complete();
+            return;
+        }
+        sendAndComplete(emitter, qrEvent("CONFIRMED", qrTicketService.issue(qrCodeId, credential)));
     }
 
     /** SSE event payload, carrying only the ticket and never the token (H-FS-3) */
@@ -405,6 +394,10 @@ public class CaptchaServiceImpl implements CaptchaService {
     /** Creates the SSE emitter, which tests can replace through a subclass */
     SseEmitter createQrEmitter(long timeoutMillis) {
         return new SseEmitter(timeoutMillis);
+    }
+
+    private static String qrKey(String qrCodeId) {
+        return AuthConsts.QR_CODE_PREFIX + qrCodeId;
     }
 
     private SseEmitter.SseEventBuilder qrEvent(String status, String token) {
@@ -425,59 +418,9 @@ public class CaptchaServiceImpl implements CaptchaService {
         return SECURE_RANDOM.ints(length, 0, 10).mapToObj(String::valueOf).collect(Collectors.joining());
     }
 
-    private void startCleanupTask() {
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "captcha-cleanup");
-            t.setDaemon(true);
-            return t;
-        });
-
-        scheduler.scheduleAtFixedRate(() -> {
-            try {
-                captchaCache.entrySet().removeIf(e -> e.getValue().isExpired());
-                qrCodeCache.entrySet().removeIf(e -> e.getValue().isExpired());
-                confirmedUsers.keySet().removeIf(qrId -> !qrCodeCache.containsKey(qrId));
-                scannedUsers.keySet().removeIf(qrId -> !qrCodeCache.containsKey(qrId));
-                qrTokens.keySet().removeIf(qrId -> !qrCodeCache.containsKey(qrId));
-                qrEmitters.keySet().removeIf(qrId -> !qrCodeCache.containsKey(qrId));
-                log.debug("验证码缓存清理完成, captchaSize={}, qrSize={}", captchaCache.size(), qrCodeCache.size());
-            } catch (Exception e) {
-                log.error("验证码缓存清理任务异常", e);
-            }
-        }, 1, 1, TimeUnit.MINUTES);
+    record CaptchaEntry(String code) {
     }
 
-    private static class CaptchaEntry {
-        private final String code;
-        private final LocalDateTime createTime = LocalDateTime.now();
-        private final int expireMinutes;
-
-        CaptchaEntry(String code, int expireMinutes) {
-            this.code = code;
-            this.expireMinutes = expireMinutes;
-        }
-
-        boolean isExpired() {
-            return createTime.plusMinutes(expireMinutes).isBefore(LocalDateTime.now());
-        }
-    }
-
-    private static class QrCodeEntry {
-        private LocalDateTime createTime = LocalDateTime.now();
-        private final int expireMinutes;
-        private final String sseToken;
-
-        QrCodeEntry(int expireMinutes, String sseToken) {
-            this.expireMinutes = expireMinutes;
-            this.sseToken = sseToken;
-        }
-
-        String getSseToken() {
-            return sseToken;
-        }
-
-        boolean isExpired() {
-            return createTime.plusMinutes(expireMinutes).isBefore(LocalDateTime.now());
-        }
+    record QrCodeEntry(String sseToken) {
     }
 }

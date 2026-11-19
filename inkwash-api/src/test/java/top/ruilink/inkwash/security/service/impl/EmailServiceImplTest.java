@@ -23,6 +23,7 @@ import jakarta.mail.Message;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeUtility;
+import top.ruilink.inkwash.base.service.InMemoryCacheService;
 import top.ruilink.inkwash.security.config.CredentialConfig;
 import top.ruilink.inkwash.security.config.MailProperties;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
@@ -56,7 +57,7 @@ class EmailServiceImplTest {
     }
 
     private VerifyCodeStore realCodeStore() {
-        return new VerifyCodeStore();
+        return new VerifyCodeStore(new InMemoryCacheService());
     }
 
     private CredentialConfig credentialConfig() {
