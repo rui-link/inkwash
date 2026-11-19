@@ -9,6 +9,7 @@
     "build:admin": "pnpm --filter inkwash-admin build",
     "build:web": "pnpm --filter inkwash-web build",
     "build:share": "pnpm --filter @inkwash/share build",
+    "check:dist": "node --experimental-vm-modules scripts/check-dist-imports.mjs packages/web/dist packages/admin/dist",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "format": "oxfmt --write .",

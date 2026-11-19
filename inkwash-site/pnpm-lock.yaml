@@ -121,6 +121,9 @@ importers:
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
         version: 6.0.8(vite@8.2.1(jiti@2.7.0)(sass@1.102.0)(yaml@2.9.0))(vue@3.5.41)
+      element-plus:
+        specifier: ^2.14.3
+        version: 2.14.4(vue@3.5.41)
       vite:
         specifier: ^8.1.5
         version: 8.2.1(jiti@2.7.0)(sass@1.102.0)(yaml@2.9.0)
@@ -2228,9 +2231,6 @@ packages:
   vue-component-type-helpers@3.3.14:
     resolution: {integrity: sha512-Pq3+OnbCiPCHk0R7KSZrx+j/XXaUn2kSQ1epxq60w8CPbByLjC1EJgV51n4WY851sTXUVzsNMuitywdkdVyKjA==}
 
-  vue-component-type-helpers@3.3.9:
-    resolution: {integrity: sha512-3c/UfMe0SqyEfcGTyH7mfshHagJ9QTCbppCb0/uGpHZpFug7+If3GeGZN7I0YheKEExemx3xldQPoO7PQSOLQg==}
-
   vue-echarts@8.1.0:
     resolution: {integrity: sha512-/uJVwijy3M2vIZ0NcPDgdZVqgboc6zZtC/vERfESau0eFpkHOIujj0sIiMiLP4kztQrckMFnDYWrid+gLI+IOg==}
     peerDependencies:
@@ -3478,7 +3478,7 @@ snapshots:
       memoize-one: 6.0.0
       normalize-wheel-es: 1.2.0
       vue: 3.5.41
-      vue-component-type-helpers: 3.3.9
+      vue-component-type-helpers: 3.3.14
 
   enhanced-resolve@5.24.5:
     dependencies:
@@ -4175,8 +4175,6 @@ snapshots:
       - msw
 
   vue-component-type-helpers@3.3.14: {}
-
-  vue-component-type-helpers@3.3.9: {}
 
   vue-echarts@8.1.0(echarts@6.1.0)(vue@3.5.41):
     dependencies:

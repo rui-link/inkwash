@@ -23,7 +23,8 @@ describe('uploadAvatar', () => {
     expect(url).toBe('/support/file/upload');
     expect(formData.get('folderType')).toBe('2');
     expect(formData.get('file')).toBe(file);
-    expect(config.headers['Content-Type']).toBe('multipart/form-data');
+    expect(formData).toBeInstanceOf(FormData);
+    expect(config.headers?.['Content-Type']).toBeUndefined();
     expect(result.url).toBe('/uploads/2/2026/08/me.png');
   });
 });

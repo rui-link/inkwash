@@ -64,7 +64,7 @@ export function createViteConfig(options = {}) {
       reportCompressedSize: false,
       chunkSizeWarningLimit: 2048,
       rollupOptions: {
-        external: [/^@inkwash\/share/, ...external],
+        external: [...external],
         output: {
           entryFileNames: 'scripts/[name]-[hash].js',
           chunkFileNames: 'scripts/[name]-[hash].js',
@@ -82,6 +82,10 @@ export function createViteConfig(options = {}) {
             return 'assets/[name]-[hash][extname]';
           },
           manualChunks: (id) => {
+            // Workspace share package: keep one copy even when many pages import it.
+            if (/[\\/]packages[\\/]share[\\/]/.test(id)) {
+              return 'vendor-share';
+            }
             if (id.includes('node_modules')) {
               if (
                 id.includes('vue') ||
