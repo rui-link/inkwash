@@ -340,6 +340,35 @@ class TokenServiceImplTest {
             // 输者必须撤销整个令牌家族，被盗令牌不得继续换新
             verify(cacheService).put(eq("jwt:revoked:fam-1"), any(), any(Duration.class));
         }
+
+        @Test
+        @DisplayName("refresh reuse revokes access tokens issued in the family")
+        void refreshTokens_Reuse_RevokesFamilyAccessTokens() {
+            setupCacheSimulation();
+            String refreshToken = "test-refresh-token";
+            Claims claims = mockClaims("1:testuser", "jti-1", "fam-1");
+            SysUserDetails userDetails = createUserDetails(1L, "testuser");
+
+            when(jwtTokenProvider.validateToken(refreshToken)).thenReturn(true);
+            when(jwtTokenProvider.parseToken(refreshToken)).thenReturn(claims);
+            when(userDetailsService.loadUserByUsername("1:testuser")).thenReturn(userDetails);
+            org.mockito.ArgumentCaptor<String> jtiCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+            when(jwtTokenProvider.generateAccessToken(eq(userDetails), jtiCaptor.capture())).thenReturn("new-access");
+            when(jwtTokenProvider.generateRefreshToken(eq("1:testuser"), anyString(), eq("fam-1")))
+                .thenReturn("new-refresh");
+
+            AccountView result = tokenServiceImpl.refreshTokens(refreshToken);
+            assertEquals("new-access:new-refresh", result.getCredential());
+            String accessJti = jtiCaptor.getValue();
+            Claims accessClaims = mockClaims("1:testuser", accessJti, "fam-1");
+            when(jwtTokenProvider.parseToken("new-access")).thenReturn(accessClaims);
+            assertFalse(tokenServiceImpl.isTokenRevoked("new-access"));
+
+            BusinessException ex = assertThrows(BusinessException.class,
+                () -> tokenServiceImpl.refreshTokens(refreshToken));
+            assertEquals("error.auth.token_reuse_detected", ex.getMessageKey());
+            assertTrue(tokenServiceImpl.isTokenRevoked("new-access"));
+        }
     }
 
     @Nested

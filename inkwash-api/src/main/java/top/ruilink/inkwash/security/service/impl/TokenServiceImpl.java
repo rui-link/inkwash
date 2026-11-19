@@ -87,6 +87,7 @@ public class TokenServiceImpl implements TokenService {
         String refreshToken = jwtTokenProvider.generateRefreshToken(username, jti, jti);
         registerFamily(userId, jti);
         registerAccessJti(userId, jti);
+        registerFamilyAccessJti(jti, jti);
         log.info("tokens generated");
 
         // Build the return value using the real JWT expiry
@@ -124,6 +125,7 @@ public class TokenServiceImpl implements TokenService {
         }
         if (!cacheService.putIfAbsent("jwt:consumed:" + jti, fam, refreshTokenTtl())) {
             cacheService.put("jwt:revoked:" + fam, true, refreshTokenTtl());
+            revokeFamilyAccessJtis(fam);
             cacheService.evict("jwt:consumed:" + jti);
             log.warn("检测到刷新令牌重用，已撤销令牌家族 fam={}", fam);
             throw new BusinessException("error.auth.token_reuse_detected");
@@ -138,6 +140,7 @@ public class TokenServiceImpl implements TokenService {
         // 轮换同样要登记家族与活跃 jti，否则 revokeAllForUser 会漏吊销（P2-8）
         registerFamily(userDetails.getUser().getId(), fam);
         registerAccessJti(userDetails.getUser().getId(), newJti);
+        registerFamilyAccessJti(fam, newJti);
 
         LocalDateTime expireTime = Instant.now().plusMillis(jwtConfig.getAccessExpireTime())
             .atZone(ZoneId.systemDefault()).toLocalDateTime();
@@ -184,6 +187,7 @@ public class TokenServiceImpl implements TokenService {
                 return;
             }
             cacheService.put("jwt:revoked:" + fam, true, refreshTokenTtl());
+            revokeFamilyAccessJtis(fam);
             log.info("令牌家族已吊销, fam={}", fam);
         } catch (Exception e) {
             log.warn("撤销令牌家族失败: {}", e.getMessage());
@@ -274,6 +278,16 @@ public class TokenServiceImpl implements TokenService {
 
     private void registerAccessJti(Long userId, String jti) {
         registerIndex("jwt:active-jti:" + userId, jti, accessTokenTtl());
+    }
+
+    private void registerFamilyAccessJti(String fam, String jti) {
+        cacheService.sAdd("jwt:fam-access-jtis:" + fam, jti, refreshTokenTtl());
+    }
+
+    private void revokeFamilyAccessJtis(String fam) {
+        for (String jti : cacheService.sMembers("jwt:fam-access-jtis:" + fam)) {
+            cacheService.put("jwt:revoked-jti:" + jti, true, accessTokenTtl());
+        }
     }
 
     /** The access TTL, used for jti revocation entries (outlive payload use). */
