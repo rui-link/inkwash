@@ -116,6 +116,14 @@ http.interceptors.request.use(
     const locale = localStorage.getItem('inkwash-locale') || 'zh-CN';
     config.headers['Accept-Language'] = locale;
 
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+      delete config.headers['content-type'];
+      if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Content-Type');
+      }
+    }
+
     if (!config.signal && currentAbortController) {
       config.signal = currentAbortController.signal;
     }

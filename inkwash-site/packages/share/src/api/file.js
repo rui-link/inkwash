@@ -30,7 +30,6 @@ export function uploadFile(data, folderType, onProgress) {
     formData.set('folderType', String(folderType));
   }
   return http.post('/support/file/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: onProgress,
   });
 }
