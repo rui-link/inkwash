@@ -78,7 +78,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // Check whether the token has been revoked by a logout
                     if (tokenService.isTokenRevoked(token)) {
                         log.warn("令牌已撤销，请求URI：{}", request.getRequestURI());
-                        writeUnauthorized(response, "error.auth.token_revoked");
+                        SecurityContextHolder.clearContext();
+                        filterChain.doFilter(request, response);
                         return;
                     }
 

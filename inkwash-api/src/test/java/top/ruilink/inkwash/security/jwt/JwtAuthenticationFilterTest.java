@@ -128,8 +128,8 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("revoked cookie token is rejected with 401 and the chain stops")
-    void revokedCookieTokenRejects401() throws Exception {
+    @DisplayName("revoked token does not block the filter chain and leaves the request unauthenticated")
+    void revokedTokenContinuesChainWithoutAuthentication() throws Exception {
         when(tokenProvider.extractTokenFromRequest(any())).thenReturn(null);
         when(cookieService.readAccessToken(any())).thenReturn("cookie-jwt");
         when(tokenProvider.validateToken("cookie-jwt")).thenReturn(true);
@@ -137,10 +137,11 @@ class JwtAuthenticationFilterTest {
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         ProbeChain chain = new ProbeChain();
-        filter.doFilter(new MockHttpServletRequest("GET", "/api/anything"), response, chain);
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/auth/login"), response, chain);
 
-        assertEquals(401, response.getStatus());
-        assertEquals(false, chain.invoked);
+        assertEquals(200, response.getStatus());
+        assertTrue(chain.invoked);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
     @Test
