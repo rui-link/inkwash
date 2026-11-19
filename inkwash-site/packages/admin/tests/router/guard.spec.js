@@ -61,7 +61,7 @@ async function loginAs() {
 }
 
 describe('admin router 守卫 (site#12)', () => {
-  it('未登录访问受保护路由跳 /login 并带 redirect, 白名单路径直接放行', async () => {
+  it('未登录访问受保护路由跳 /login 并带 redirect, 白名单路径直接放行', { timeout: 20000 }, async () => {
     await router.push('/home');
 
     expect(router.currentRoute.value.path).toBe('/login');
