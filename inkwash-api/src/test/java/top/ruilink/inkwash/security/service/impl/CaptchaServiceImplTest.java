@@ -428,6 +428,45 @@ class CaptchaServiceImplTest {
         assertTrue(emitter.completed);
     }
 
+    @Test
+    @DisplayName("concurrent correct captcha verification consumes code once")
+    void concurrentCorrectVerifyCaptcha_ConsumesCodeExactlyOnce() throws Exception {
+        cache.put(AuthConsts.CAPTCHA_PREFIX + "captcha-race", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
+            Duration.ofMinutes(5));
+        CaptchaServiceImpl instanceB = newService(cache, noBroadcaster());
+
+        int threads = 8;
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger successCount = new java.util.concurrent.atomic.AtomicInteger();
+        List<Thread> workers = new ArrayList<>();
+
+        for (int i = 0; i < threads; i++) {
+            Thread t = new Thread(() -> {
+                ready.countDown();
+                try {
+                    start.await();
+                    if (instanceB.verifyCaptcha("captcha-race", "abcd")) {
+                        successCount.incrementAndGet();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            t.start();
+            workers.add(t);
+        }
+
+        assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        start.countDown();
+        for (Thread t : workers) {
+            t.join(10000);
+        }
+        assertFalse(workers.stream().anyMatch(Thread::isAlive));
+        assertEquals(1, successCount.get());
+        assertFalse(instanceB.verifyCaptcha("captcha-race", "abcd"));
+    }
+
     private static final class RecordingBroadcaster implements QrEventBroadcaster {
 
         private final List<String> published = new ArrayList<>();

@@ -74,9 +74,12 @@ public class VerifyCodeStore {
             return false;
         }
         if (entry.code().equals(code)) {
-            // GETDEL claims the code: two concurrent logins cannot both consume it.
-            discard(key);
-            return true;
+            Entry claimed = cacheService.getAndDelete(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
+            if (claimed != null && claimed.code().equals(code)) {
+                cacheService.evict(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+                return true;
+            }
+            return false;
         }
         cacheService.increment(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, 1);
         cacheService.expire(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, Duration.ofSeconds(Math.max(1, entry.ttlSeconds())));

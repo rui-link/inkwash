@@ -148,12 +148,16 @@ public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
         }
         boolean verified = entry.code().equalsIgnoreCase(inputCode);
         if (verified) {
-            cacheService.getAndDelete(key, CaptchaEntry.class);
-            log.debug("图形验证码验证成功, captchaId={}", captchaId);
-        } else {
-            log.warn("图形验证码错误, captchaId={}", captchaId);
+            CaptchaEntry claimed = cacheService.getAndDelete(key, CaptchaEntry.class);
+            if (claimed != null && claimed.code().equalsIgnoreCase(inputCode)) {
+                log.debug("图形验证码验证成功, captchaId={}", captchaId);
+                return true;
+            }
+            log.warn("图形验证码已失效, captchaId={}", captchaId);
+            return false;
         }
-        return verified;
+        log.warn("图形验证码错误, captchaId={}", captchaId);
+        return false;
     }
 
     @Override

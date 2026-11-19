@@ -1,5 +1,6 @@
 package top.ruilink.inkwash.security.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,6 +136,43 @@ class VerificationCodeStoreTest {
             t.join(10000);
         }
         assertFalse(workers.stream().anyMatch(Thread::isAlive), "所有线程应已完成");
+    }
+
+    @Test
+    @DisplayName("concurrent correct verification consumes code once")
+    void concurrentCorrectVerify_ConsumesCodeExactlyOnce() throws Exception {
+        store.save("phone-1", "123456", 5);
+
+        int threads = 8;
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger successCount = new java.util.concurrent.atomic.AtomicInteger();
+        List<Thread> workers = new ArrayList<>();
+
+        for (int i = 0; i < threads; i++) {
+            Thread t = new Thread(() -> {
+                ready.countDown();
+                try {
+                    start.await();
+                    if (store.verify("phone-1", "123456")) {
+                        successCount.incrementAndGet();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            t.start();
+            workers.add(t);
+        }
+
+        assertTrue(ready.await(5, TimeUnit.SECONDS));
+        start.countDown();
+        for (Thread t : workers) {
+            t.join(10000);
+        }
+        assertFalse(workers.stream().anyMatch(Thread::isAlive));
+        assertEquals(1, successCount.get());
+        assertFalse(store.verify("phone-1", "123456"));
     }
 
     private static void sleep(long millis) {
