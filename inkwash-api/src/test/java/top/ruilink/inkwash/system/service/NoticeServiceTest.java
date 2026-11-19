@@ -56,8 +56,9 @@ class NoticeServiceTest {
     @Test
     void deleteOwn_delegatesToMapper() {
         noticeService.deleteOwn(List.of(1L, 2L), 7L);
-        verify(noticeMapper).deleteActionsByNoticeIds(List.of(1L, 2L));
-        verify(noticeMapper).deleteOwn(eq(List.of(1L, 2L)), eq(7L));
+        verify(noticeMapper).deleteActionsByNoticeIdsForUser(List.of(1L, 2L), 7L);
+        verify(noticeMapper).deleteOwn(List.of(1L, 2L), 7L);
+        verify(noticeMapper, never()).deleteActionsByNoticeIds(any());
     }
 
     @Test

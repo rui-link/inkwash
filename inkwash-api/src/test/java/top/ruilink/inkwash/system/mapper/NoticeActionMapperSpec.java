@@ -131,4 +131,18 @@ class NoticeActionMapperSpec {
         assertEquals(0, actionRows("1"));
         assertEquals(2, actionRows("2"), "user2 的读表行不受影响（两条广播）");
     }
+
+    @Test
+    @DisplayName("scoped delete keeps other users' broadcast action rows")
+    void deleteActionsByNoticeIdsForUser_scopedToUser() {
+        seed();
+        noticeMapper.markAllRead(1L);
+        noticeMapper.markAllRead(2L);
+
+        noticeMapper.deleteActionsByNoticeIdsForUser(List.of(1L, 2L), 1L);
+
+        assertEquals(1, actionRows("1"));
+        assertEquals(2, actionRows("2"));
+        assertTrue(noticeMapper.selectReadNoticeIds(2L, List.of(1L, 2L)).containsAll(List.of(1L, 2L)));
+    }
 }

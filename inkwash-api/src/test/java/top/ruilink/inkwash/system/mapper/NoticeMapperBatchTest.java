@@ -142,6 +142,11 @@ class NoticeMapperBatchTest {
         }
 
         @Override
+        public int deleteActionsByNoticeIdsForUser(List<Long> ids, Long userId) {
+            return 0;
+        }
+
+        @Override
         public int deleteActionsByUser(Long userId) {
             return 0;
         }

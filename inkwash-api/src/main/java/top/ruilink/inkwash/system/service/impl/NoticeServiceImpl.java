@@ -173,10 +173,16 @@ public class NoticeServiceImpl implements NoticeService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteOwn(List<Long> ids, Long userId) {
-        if (ids != null && !ids.isEmpty()) {
-            noticeMapper.deleteActionsByNoticeIds(ids);
-            noticeMapper.deleteOwn(ids, userId);
+        if (ids == null || ids.isEmpty()) {
+            return;
         }
+        if (userId == null) {
+            noticeMapper.deleteActionsByNoticeIds(ids);
+            noticeMapper.deleteByIds(ids);
+            return;
+        }
+        noticeMapper.deleteActionsByNoticeIdsForUser(ids, userId);
+        noticeMapper.deleteOwn(ids, userId);
     }
 
     @Override

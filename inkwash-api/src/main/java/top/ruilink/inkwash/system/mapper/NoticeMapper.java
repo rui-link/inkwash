@@ -268,6 +268,15 @@ public interface NoticeMapper {
     int deleteActionsByNoticeIds(@Param("ids") List<Long> ids);
 
     /**
+     * Cuts this user's {@code sys_notice_action} rows for the given notices.
+     */
+    @Delete("""
+        <script>DELETE FROM sys_notice_action WHERE user_id = #{userId} AND notice_id IN
+        <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>
+        """)
+    int deleteActionsByNoticeIdsForUser(@Param("ids") List<Long> ids, @Param("userId") Long userId);
+
+    /**
      * Cuts the {@code sys_notice_action} rows of one user.
      */
     @Delete("""
