@@ -47,7 +47,7 @@ import top.ruilink.inkwash.cms.service.InteractionService;
  * @since 0.5.1
  */
 @WebMvcTest(ArticleController.class)
-class ArticleControllerWebMvcTest extends WebMvcSliceSupport {
+class ArticleControllerWebMvcSpec extends WebMvcSliceSupport {
 
     @Autowired
     private MockMvc mockMvc;

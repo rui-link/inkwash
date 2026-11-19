@@ -25,8 +25,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,52 +36,49 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import top.ruilink.inkwash.base.api.WebMvcSliceSupport;
 import top.ruilink.inkwash.base.domain.PageResult;
-import top.ruilink.inkwash.system.api.view.UserView;
-import top.ruilink.inkwash.system.service.UserService;
+import top.ruilink.inkwash.system.service.RoleService;
 
 /**
- * User admin endpoints through the production security chain.
+ * Role admin endpoints through the production security chain.
  *
  * @author Dyllon
  * @since 0.5.1
  */
-@WebMvcTest(UserController.class)
-class UserControllerWebMvcTest extends WebMvcSliceSupport {
+@WebMvcTest(RoleController.class)
+class RoleControllerWebMvcSpec extends WebMvcSliceSupport {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private UserService userService;
+    private RoleService roleService;
 
     @Test
-    @DisplayName("拥有查询权限时可以列出用户")
-    @WithMockUser(authorities = "system:user:query")
-    void listUsersWithAuthorityReturnsOk() throws Exception {
-        PageResult<UserView> page = new PageResult<>();
-        page.setList(List.of());
-        when(userService.pageSearch(any())).thenReturn(page);
+    @DisplayName("拥有查询权限时可以列出角色")
+    @WithMockUser(authorities = "system:role:query")
+    void listRolesWithAuthorityReturnsOk() throws Exception {
+        when(roleService.listRoles(any())).thenReturn(new PageResult<>());
 
-        mockMvc.perform(get("/api/system/users")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/system/roles")).andExpect(status().isOk());
     }
 
     @Test
     @DisplayName("缺少创建权限时 @PreAuthorize 返回 403")
-    @WithMockUser(authorities = "system:user:query")
-    void createUserWithoutAuthorityReturnsForbidden() throws Exception {
+    @WithMockUser(authorities = "system:role:query")
+    void createRoleWithoutAuthorityReturnsForbidden() throws Exception {
         mockMvc
-            .perform(post("/api/system/users").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"tester\",\"password\":\"secret123\",\"nickname\":\"Tester\"}"))
+            .perform(post("/api/system/roles").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ROLE_TEST\",\"name\":\"测试角色\"}"))
             .andExpect(status().isForbidden());
     }
 
     @Test
     @DisplayName("非法请求体返回 400 且响应是 ProblemDetail")
-    @WithMockUser(authorities = "system:user:create")
-    void createUserWithInvalidBodyReturnsProblemDetail() throws Exception {
+    @WithMockUser(authorities = "system:role:create")
+    void createRoleWithInvalidBodyReturnsProblemDetail() throws Exception {
         mockMvc
-            .perform(post("/api/system/users").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"ab\",\"password\":\"123\"}"))
+            .perform(post("/api/system/roles").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"bad\",\"name\":\"x\"}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.type").exists());
     }
 }

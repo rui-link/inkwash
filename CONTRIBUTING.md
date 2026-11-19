@@ -267,7 +267,7 @@ The four most expensive ADRs:
 | `base/domain/ModuleDependencyGuardTest` | an import ban in the dependency matrix is violated |
 | `base/domain/MonitorLayerBoundaryTest` | `monitor` depends on a business module |
 | `base/PackageLayoutTest` | the package-role separation in §2.1 is violated |
-| `base/ComponentWiringTest` | a package move compiles but breaks Spring context wiring |
+| `base/ComponentWiringSpec` | a package move compiles but breaks Spring context wiring |
 | `base/SchemaParityTest` | the H2 and MySQL schemas drift |
 | `monitor/api/MethodSecurityPolicyTest` | an endpoint lacks method-level security annotations |
 | `security/config/CorsWildcardGuardTest` | CORS allows wildcard origins |

@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
  * @since 0.5.1
  */
 @SpringBootTest
-class InkwashApplicationTests {
+class InkwashApplicationSpec {
 
     @Test
     void contextLoads() {

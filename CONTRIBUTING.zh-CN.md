@@ -248,7 +248,7 @@ packages/share/tests/utils/format.spec.js   ← 在这里
 | `base/domain/ModuleDependencyGuardTest` | 违反依赖矩阵中的 import 禁令 |
 | `base/domain/MonitorLayerBoundaryTest` | `monitor` 越界依赖业务模块 |
 | `base/PackageLayoutTest` | 违反 §2.1 的包职责分离 |
-| `base/ComponentWiringTest` | 包迁移能编译通过但破坏了 Spring 上下文装配 |
+| `base/ComponentWiringSpec` | 包迁移能编译通过但破坏了 Spring 上下文装配 |
 | `base/SchemaParityTest` | H2 与 MySQL 的 schema 发生漂移 |
 | `monitor/api/MethodSecurityPolicyTest` | 接口缺少方法级安全注解 |
 | `security/config/CorsWildcardGuardTest` | CORS 允许通配符来源 |

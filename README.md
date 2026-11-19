@@ -179,7 +179,7 @@ Sub-project READMEs: [inkwash-api](inkwash-api/README.md) ·
 
 Four tests turn red the moment you step over the line — [`BaseLayerBoundaryTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/domain/BaseLayerBoundaryTest.java)
 blocks `base → security` imports, [`PackageLayoutTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/PackageLayoutTest.java)
-keeps package responsibilities separated, [`ComponentWiringTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/ComponentWiringTest.java)
+keeps package responsibilities separated, [`ComponentWiringSpec`](inkwash-api/src/test/java/top/ruilink/inkwash/base/ComponentWiringSpec.java)
 blocks "compiles, explodes at runtime" package moves, and [`SchemaParityTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/SchemaParityTest.java)
 stops the H2 and MySQL schemas from drifting.
 

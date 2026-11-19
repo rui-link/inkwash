@@ -6,10 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import top.ruilink.inkwash.system.domain.credential.OAuth2Status;
 import top.ruilink.inkwash.system.domain.credential.PasswordStatus;
-import top.ruilink.inkwash.system.domain.credential.QRCodeStatus;
-import top.ruilink.inkwash.system.domain.credential.SmsCodeStatus;
 import top.ruilink.inkwash.system.enums.NoticeType;
 
 /**
@@ -65,32 +62,30 @@ class BaseEnumTest {
     @Test
     @DisplayName("StringCodeEnum.fromCode 按 String 编码查找枚举")
     void stringCodeEnumFromCode_ValidCode() {
-        assertEquals(OAuth2Status.VALID, StringCodeEnum.fromCode(OAuth2Status.class, "VALID"));
         assertEquals(PasswordStatus.ENABLE, StringCodeEnum.fromCode(PasswordStatus.class, "ENABLE"));
-        assertEquals(QRCodeStatus.INIT, StringCodeEnum.fromCode(QRCodeStatus.class, "INIT"));
-        assertEquals(SmsCodeStatus.USED, StringCodeEnum.fromCode(SmsCodeStatus.class, "USED"));
+        assertEquals(PasswordStatus.LOCKED, StringCodeEnum.fromCode(PasswordStatus.class, "LOCKED"));
+        assertEquals(PasswordStatus.EXPIRED, StringCodeEnum.fromCode(PasswordStatus.class, "EXPIRED"));
     }
 
     @Test
     @DisplayName("StringCodeEnum.fromCode null/blank 返回 null")
     void stringCodeEnumFromCode_NullBlank_ReturnsNull() {
-        assertEquals(null, StringCodeEnum.fromCode(OAuth2Status.class, null));
-        assertEquals(null, StringCodeEnum.fromCode(OAuth2Status.class, "  "));
+        assertEquals(null, StringCodeEnum.fromCode(PasswordStatus.class, null));
+        assertEquals(null, StringCodeEnum.fromCode(PasswordStatus.class, "  "));
     }
 
     @Test
     @DisplayName("StringCodeEnum.fromCode 无效编码抛异常")
     void stringCodeEnumFromCode_InvalidCode_Throws() {
-        assertThrows(IllegalArgumentException.class, () -> StringCodeEnum.fromCode(OAuth2Status.class, "INVALID"));
+        assertThrows(IllegalArgumentException.class, () -> StringCodeEnum.fromCode(PasswordStatus.class, "INVALID"));
     }
 
     @Test
     @DisplayName("StringCodeEnum 实现类 getCode 返回正确值")
     void stringCodeEnumImplementations_Code() {
-        assertEquals("VALID", OAuth2Status.VALID.getCode());
+        assertEquals("ENABLE", PasswordStatus.ENABLE.getCode());
         assertEquals("LOCKED", PasswordStatus.LOCKED.getCode());
-        assertEquals("PENDING", QRCodeStatus.PENDING.getCode());
-        assertEquals("INIT", SmsCodeStatus.INIT.getCode());
+        assertEquals("EXPIRED", PasswordStatus.EXPIRED.getCode());
     }
 
     @Test

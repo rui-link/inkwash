@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest
 @DisplayName("JsonMapper 全局序列化契约")
-class JacksonConfigTest {
+class JacksonConfigSpec {
 
     @Autowired
     private JsonMapper jsonMapper;

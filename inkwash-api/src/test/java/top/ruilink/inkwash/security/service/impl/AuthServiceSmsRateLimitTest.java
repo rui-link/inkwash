@@ -1,0 +1,91 @@
+package top.ruilink.inkwash.security.service.impl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+
+import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.security.api.param.SmsCodeParam;
+import top.ruilink.inkwash.security.config.AuthCookieConfig;
+import top.ruilink.inkwash.security.jwt.AuthCookieService;
+import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
+import top.ruilink.inkwash.security.ratelimit.RateLimitProperties;
+import top.ruilink.inkwash.security.ratelimit.RateLimiterService;
+import top.ruilink.inkwash.security.service.CaptchaService;
+import top.ruilink.inkwash.security.service.LoginAttemptService;
+import top.ruilink.inkwash.security.service.PasswordPolicyService;
+import top.ruilink.inkwash.security.service.TokenService;
+import top.ruilink.inkwash.security.service.login.LoginStrategyFactory;
+import top.ruilink.inkwash.system.config.RegisterProperties;
+import top.ruilink.inkwash.system.service.AccountService;
+import top.ruilink.inkwash.system.service.IdentityService;
+import top.ruilink.inkwash.system.service.UserService;
+
+/**
+ * 短信验证码手机号维度限流：1 次/60s + 10 次/天，防止短信轰炸。
+ */
+@ExtendWith(MockitoExtension.class)
+@DisplayName("sendSmsCode 手机号维度限流")
+class AuthServiceSmsRateLimitTest {
+
+    @Mock
+    private CaptchaService captchaService;
+    @Mock
+    private LoginAttemptService loginAttemptService;
+    @Mock
+    private TokenService tokenService;
+    @Mock
+    private AccountService accountService;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private UserService userService;
+    @Mock
+    private IdentityService identityService;
+    @Mock
+    private PasswordPolicyService passwordPolicyService;
+    @Mock
+    private LoginStrategyFactory loginStrategyFactory;
+
+    private AuthServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        AuthCookieService cookieService = new AuthCookieService(new AuthCookieConfig(), new JwtTokenConfig());
+        service = new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService,
+            eventPublisher, userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
+            new RegisterProperties(), new RateLimiterService(), new RateLimitProperties());
+    }
+
+    private SmsCodeParam param() {
+        return new SmsCodeParam("captcha-1", "1234", "13800138000");
+    }
+
+    @Test
+    @DisplayName("同一手机号 60s 内第二次发码抛 429 限流异常")
+    void sendSmsCode_secondWithinWindow_shouldThrow429() {
+        when(captchaService.verifyCaptcha(anyCaptchaId(), anyCaptchaCode())).thenReturn(true);
+
+        service.sendSmsCode(param());
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.sendSmsCode(param()));
+        assertEquals("error.ratelimit.exceeded", ex.getMessageKey());
+        assertEquals(429, ex.getHttpStatus().value());
+    }
+
+    private static String anyCaptchaId() {
+        return org.mockito.ArgumentMatchers.anyString();
+    }
+
+    private static String anyCaptchaCode() {
+        return org.mockito.ArgumentMatchers.anyString();
+    }
+}

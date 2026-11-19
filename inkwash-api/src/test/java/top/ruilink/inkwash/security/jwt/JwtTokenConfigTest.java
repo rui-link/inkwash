@@ -8,7 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 启动期 JWT 密钥校验（评审 2026-11-17 M1 / DR-S5）。
+ * 启动期 JWT 密钥校验。
  *
  * <p>生产 profile 不得回退到公开的 dev 密钥：dev 默认值必须进入黑名单，
  * 未解析的 {@code ${...}} 占位符必须被拒绝（fail closed）。</p>

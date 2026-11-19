@@ -178,7 +178,7 @@ inkwash/
 
 四个测试会在你越界时变红 —— [`BaseLayerBoundaryTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/domain/BaseLayerBoundaryTest.java)
 拦截 `base → security` 的 import，[`PackageLayoutTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/PackageLayoutTest.java)
-保持包职责分离，[`ComponentWiringTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/ComponentWiringTest.java)
+保持包职责分离，[`ComponentWiringSpec`](inkwash-api/src/test/java/top/ruilink/inkwash/base/ComponentWiringSpec.java)
 拦截「能编译、运行时炸」的包迁移，[`SchemaParityTest`](inkwash-api/src/test/java/top/ruilink/inkwash/base/SchemaParityTest.java)
 防止 H2 与 MySQL 的 schema 漂移。
 

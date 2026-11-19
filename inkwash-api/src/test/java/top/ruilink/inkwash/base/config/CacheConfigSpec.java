@@ -32,7 +32,7 @@ import top.ruilink.inkwash.system.api.view.MenuTreeView;
  * @author Dyllon
  * @since 0.5.1
  */
-class CacheConfigTest {
+class CacheConfigSpec {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withUserConfiguration(CacheConfig.class);

@@ -46,15 +46,15 @@ import top.ruilink.inkwash.system.handler.CredentialTypeHandler;
  * proves the application still sees them.
  *
  * <p>
- * Note {@code InkwashApplicationTests} is
+ * Note {@code InkwashApplicationSpec} is
  * {@code @Disabled("Requires test database
  * connection")}. That premise does not hold here — this test boots the same
  * full context successfully under the {@code dev} profile's in-memory H2, which
- * is also how {@code QueryEnumConverterRegistrationTest} has been running.
+ * is also how {@code QueryEnumConverterRegistrationSpec} has been running.
  */
 @SpringBootTest
 @DisplayName("跨包移动后的组件仍能被上下文装配")
-class ComponentWiringTest {
+class ComponentWiringSpec {
 
     @Autowired
     private ApplicationContext context;

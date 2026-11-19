@@ -40,7 +40,7 @@ import top.ruilink.inkwash.system.config.RegisterProperties;
  * @author Dyllon
  * @since 0.5.1
  */
-class PropertiesBindingTest {
+class PropertiesBindingSpec {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
         .withUserConfiguration(BindingConfig.class);

@@ -60,6 +60,8 @@ import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.service.login.LoginResult;
 import top.ruilink.inkwash.base.util.CryptoUtil;
 import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.security.ratelimit.RateLimitProperties;
+import top.ruilink.inkwash.security.ratelimit.RateLimiterService;
 import top.ruilink.inkwash.security.util.SecurityUtil;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.domain.SysAccount;
@@ -70,6 +72,8 @@ import top.ruilink.inkwash.system.enums.UserStatus;
 import top.ruilink.inkwash.system.service.AccountService;
 import top.ruilink.inkwash.system.service.IdentityService;
 import top.ruilink.inkwash.system.service.UserService;
+
+import org.springframework.http.HttpStatus;
 
 /**
  * Authentication service implementation.
@@ -92,13 +96,17 @@ public class AuthServiceImpl implements AuthService {
     private final top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory;
     private final AuthCookieService authCookieService;
     private final RegisterProperties registerProperties;
+    private final top.ruilink.inkwash.security.ratelimit.RateLimiterService rateLimiterService;
+    private final top.ruilink.inkwash.security.ratelimit.RateLimitProperties rateLimitProperties;
 
     public AuthServiceImpl(CaptchaService captchaService, LoginAttemptService loginAttemptService,
         TokenService tokenService, AccountService accountService, ApplicationEventPublisher eventPublisher,
         UserService userService, IdentityService identityService,
         top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService,
         top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory,
-        AuthCookieService authCookieService, RegisterProperties registerProperties) {
+        AuthCookieService authCookieService, RegisterProperties registerProperties,
+        top.ruilink.inkwash.security.ratelimit.RateLimiterService rateLimiterService,
+        top.ruilink.inkwash.security.ratelimit.RateLimitProperties rateLimitProperties) {
         this.captchaService = captchaService;
         this.loginAttemptService = loginAttemptService;
         this.tokenService = tokenService;
@@ -110,6 +118,8 @@ public class AuthServiceImpl implements AuthService {
         this.loginStrategyFactory = loginStrategyFactory;
         this.authCookieService = authCookieService;
         this.registerProperties = registerProperties;
+        this.rateLimiterService = rateLimiterService;
+        this.rateLimitProperties = rateLimitProperties;
     }
 
     // ========== Image captcha ==========
@@ -128,11 +138,23 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("error.auth.captcha_error");
         }
 
-        // 2. Generate the SMS verification code
-        captchaService.generateSmsCode(smsCodeParam.phone());
+        // 2. Per-phone quota: 1/min and 10/day, to stop SMS
+        // bombing even when the image captcha was solved once.
+        String phone = smsCodeParam.phone();
+        RateLimitProperties.Limit perMinute = rateLimitProperties.getCodePhone();
+        RateLimitProperties.Limit perDay = rateLimitProperties.getCodePhoneDaily();
+        if (!rateLimiterService.tryConsume("rl:sms-phone:" + phone, perMinute.getCount(),
+            perMinute.getDurationSeconds())
+            || !rateLimiterService.tryConsume("rl:sms-phone-day:" + phone, perDay.getCount(),
+                perDay.getDurationSeconds())) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "error.ratelimit.exceeded");
+        }
+
+        // 3. Generate the SMS verification code
+        captchaService.generateSmsCode(phone);
 
         // TODO: send the SMS by calling the provider API. No SMS channel is wired up.
-        log.info("模拟发送短信验证码 to phone {}", MaskUtil.maskPhone(smsCodeParam.phone()));
+        log.info("模拟发送短信验证码 to phone {}", MaskUtil.maskPhone(phone));
     }
 
     // ========== Common login ==========

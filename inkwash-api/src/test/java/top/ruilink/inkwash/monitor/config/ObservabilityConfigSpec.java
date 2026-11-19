@@ -25,7 +25,7 @@ import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfig
 @SpringBootTest
 @AutoConfigureMetrics
 @DisplayName("可观测性配置装配")
-class ObservabilityConfigTest {
+class ObservabilityConfigSpec {
 
     @Autowired
     private Environment environment;
@@ -34,18 +34,18 @@ class ObservabilityConfigTest {
     private PrometheusMeterRegistry prometheusMeterRegistry;
 
     @Test
-    @DisplayName("spring.application.name=inkwash-api")
-    void applicationName_shouldBeInkwashApi() {
-        assertEquals("inkwash-api", environment.getProperty("spring.application.name"));
+    @DisplayName("spring.application.name=inkwash")
+    void applicationName_shouldBeInkwash() {
+        assertEquals("inkwash", environment.getProperty("spring.application.name"));
     }
 
     @Test
-    @DisplayName("PrometheusMeterRegistry bean 存在且 application tag=inkwash-api")
+    @DisplayName("PrometheusMeterRegistry bean 存在且 application tag=inkwash")
     void prometheusMeterRegistry_shouldExistWithApplicationTag() {
         assertNotNull(prometheusMeterRegistry);
         String applicationTag = prometheusMeterRegistry.counter("observability.smoke").getId()
             .getTag("application");
-        assertEquals("inkwash-api", applicationTag,
+        assertEquals("inkwash", applicationTag,
             () -> "meter 应带 application common tag，实际: " + applicationTag);
         assertNotNull(prometheusMeterRegistry.scrape(), "scrape 输出不应为空");
     }

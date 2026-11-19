@@ -42,7 +42,7 @@ import top.ruilink.inkwash.base.support.file.service.FileUploadService;
  * @since 0.5.1
  */
 @WebMvcTest(FileController.class)
-class FileControllerWebMvcTest extends WebMvcSliceSupport {
+class FileControllerWebMvcSpec extends WebMvcSliceSupport {
 
     @Autowired
     private MockMvc mockMvc;

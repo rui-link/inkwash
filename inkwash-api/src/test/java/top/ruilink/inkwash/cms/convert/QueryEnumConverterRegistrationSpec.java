@@ -34,7 +34,7 @@ import top.ruilink.inkwash.system.enums.UserStatus;
  */
 @SpringBootTest
 @DisplayName("MVC 转换服务中的查询参数枚举")
-class QueryEnumConverterRegistrationTest {
+class QueryEnumConverterRegistrationSpec {
 
     @Autowired
     @Qualifier("mvcConversionService")

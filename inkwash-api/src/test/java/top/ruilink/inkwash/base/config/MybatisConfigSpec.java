@@ -18,7 +18,7 @@ import top.ruilink.inkwash.system.domain.credential.Credential;
  */
 @SpringBootTest
 @DisplayName("MyBatis 代码化装配")
-class MybatisConfigTest {
+class MybatisConfigSpec {
 
     @Autowired
     private SqlSessionFactory sqlSessionFactory;
