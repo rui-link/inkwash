@@ -105,6 +105,42 @@ class QrTicketServiceTest {
         assertEquals(Duration.ofSeconds(QrTicketService.DEFAULT_TTL_SECONDS), cache.expiryOf(ticketKey(ticket)));
     }
 
+    @Test
+    @DisplayName("concurrent issue with same credential returns one ticket")
+    void concurrentIssue_SameCredential_Idempotent() throws Exception {
+        QrTicketService service = new QrTicketService(cache);
+        int threads = 8;
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ConcurrentLinkedQueue<String> issued = new java.util.concurrent.ConcurrentLinkedQueue<>();
+        java.util.List<Thread> workers = new java.util.ArrayList<>();
+
+        for (int i = 0; i < threads; i++) {
+            Thread t = new Thread(() -> {
+                ready.countDown();
+                try {
+                    start.await();
+                    issued.add(service.issue("qr-1", "access:refresh"));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            t.start();
+            workers.add(t);
+        }
+
+        org.junit.jupiter.api.Assertions.assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        start.countDown();
+        for (Thread t : workers) {
+            t.join(10000);
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(workers.stream().anyMatch(Thread::isAlive));
+        org.junit.jupiter.api.Assertions.assertEquals(1, new java.util.HashSet<>(issued).size());
+        String ticket = issued.iterator().next();
+        assertNotNull(service.exchange(ticket));
+        assertNull(service.exchange(ticket));
+    }
+
     private static String ticketKey(String ticket) {
         return QrTicketService.TICKET_PREFIX + ticket;
     }

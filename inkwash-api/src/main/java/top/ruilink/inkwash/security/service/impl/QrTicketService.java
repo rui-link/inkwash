@@ -84,16 +84,30 @@ public class QrTicketService {
             if (existing != null) {
                 Ticket current = cacheService.get(TICKET_PREFIX + existing, Ticket.class);
                 if (current != null && !current.isExpired() && credential.equals(current.credential())) {
+                    cacheService.put(TICKET_PREFIX + existing, current, ttl);
+                    cacheService.put(issuedKey, existing, ttl);
                     return existing;
                 }
-                // Stale mapping (exchanged, expired, or rotated credential).
-                cacheService.evict(issuedKey);
-                cacheService.evict(TICKET_PREFIX + existing);
+                String claimed = cacheService.getAndDelete(issuedKey, String.class);
+                if (claimed != null && claimed.equals(existing)) {
+                    cacheService.evict(TICKET_PREFIX + claimed);
+                }
+                continue;
             }
             String ticket = randomTicket();
+            Ticket ticketValue = new Ticket(qrCodeId, credential, expiresAt());
+            cacheService.put(TICKET_PREFIX + ticket, ticketValue, ttl);
             if (cacheService.putIfAbsent(issuedKey, ticket, ttl)) {
-                cacheService.put(TICKET_PREFIX + ticket, new Ticket(qrCodeId, credential, expiresAt()), ttl);
                 return ticket;
+            }
+            cacheService.evict(TICKET_PREFIX + ticket);
+            String winner = cacheService.get(issuedKey, String.class);
+            if (winner != null) {
+                Ticket winnerTicket = cacheService.get(TICKET_PREFIX + winner, Ticket.class);
+                if (winnerTicket != null && !winnerTicket.isExpired()
+                    && credential.equals(winnerTicket.credential())) {
+                    return winner;
+                }
             }
         }
         throw new IllegalStateException("Unable to issue QR ticket for " + qrCodeId);
