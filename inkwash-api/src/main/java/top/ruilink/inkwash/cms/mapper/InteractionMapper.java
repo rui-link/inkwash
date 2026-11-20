@@ -63,6 +63,43 @@ public interface InteractionMapper {
         + "WHERE article_id = #{articleId} AND actor_id = #{actorId}")
     int update(Interaction interaction);
 
+    // Conditional state transitions. Each returns 1 only when the row's flag
+    // actually changed, so callers adjust the denormalised article counter only
+    // on a real transition — concurrent duplicate requests cannot double-count.
+    // NULL is treated as false for legacy rows.
+
+    @Update("UPDATE cms_interaction SET agree = TRUE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND (agree = FALSE OR agree IS NULL)")
+    int enableAgree(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET agree = FALSE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND agree = TRUE")
+    int disableAgree(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET favorite = TRUE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND (favorite = FALSE OR favorite IS NULL)")
+    int enableFavorite(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET favorite = FALSE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND favorite = TRUE")
+    int disableFavorite(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET share = TRUE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND (share = FALSE OR share IS NULL)")
+    int enableShare(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET share = FALSE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND share = TRUE")
+    int disableShare(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET averse = TRUE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND (averse = FALSE OR averse IS NULL)")
+    int enableAverse(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_interaction SET averse = FALSE "
+        + "WHERE article_id = #{articleId} AND actor_id = #{actorId} AND averse = TRUE")
+    int disableAverse(@Param("articleId") Long articleId, @Param("actorId") Long actorId);
+
     /**
      * Deletes an interaction record.
      */

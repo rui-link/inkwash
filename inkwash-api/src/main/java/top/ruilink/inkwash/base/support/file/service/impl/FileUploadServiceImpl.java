@@ -176,8 +176,11 @@ public class FileUploadServiceImpl implements FileUploadService {
         MediaFile entity = fileMapper.selectById(id);
         if (entity == null)
             return;
-        fileStorageService.delete(entity.getFileKey());
         fileMapper.deleteById(id);
+        // Physical storage cannot be rolled back. Delete only after the row
+        // deletion commits; otherwise a failed insert/update leaves a row that
+        // points at a missing file.
+        deleteStoredFileAfterCommit(entity.getFileKey());
         log.info("文件已删除, id={}, fileKey={}", id, entity.getFileKey());
     }
 
@@ -186,9 +189,27 @@ public class FileUploadServiceImpl implements FileUploadService {
     public void deleteByKey(String fileKey) {
         if (fileKey == null || fileKey.isEmpty())
             return;
-        fileStorageService.delete(fileKey);
         fileMapper.deleteByFileKey(fileKey);
+        deleteStoredFileAfterCommit(fileKey);
         log.info("按fileKey删除文件, fileKey={}", fileKey);
+    }
+
+    /**
+     * Removes the physical file once the surrounding transaction commits. When
+     * there is no active synchronization (direct, non-transactional calls) the
+     * DB row is already gone, so delete immediately.
+     */
+    private void deleteStoredFileAfterCommit(String fileKey) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteStoredFile(fileKey);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteStoredFile(fileKey);
+            }
+        });
     }
 
     /**

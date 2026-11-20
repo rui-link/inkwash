@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -102,51 +103,43 @@ class CommentInteractionServiceTest {
                 existing.setActorId(ACTOR_ID);
                 existing.setAgree(true);
                 when(commentInteractionMapper.selectByCommentAndUser(COMMENT_ID, ACTOR_ID)).thenReturn(existing);
+                when(commentInteractionMapper.agreeIfNotAgreed(COMMENT_ID, ACTOR_ID)).thenReturn(0);
 
                 commentService.agreeComment(COMMENT_ID);
                 commentService.agreeComment(COMMENT_ID);
 
+                verify(commentInteractionMapper, times(2)).agreeIfNotAgreed(COMMENT_ID, ACTOR_ID);
                 verify(commentMapper, never()).incrementAgreeCount(COMMENT_ID);
             }
         }
 
         @Test
-        @DisplayName("取消点赞应清除标志位并递减计数")
+        @DisplayName("取消点赞应走条件更新并在真正翻转时递减计数")
         void unAgreeClearsAndDecrements() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
-
-                CommentInteraction existing = new CommentInteraction();
-                existing.setCommentId(COMMENT_ID);
-                existing.setActorId(ACTOR_ID);
-                existing.setAgree(true);
-                when(commentInteractionMapper.selectByCommentAndUser(COMMENT_ID, ACTOR_ID)).thenReturn(existing);
+                when(commentInteractionMapper.unagreeIfAgreed(COMMENT_ID, ACTOR_ID)).thenReturn(1);
 
                 commentService.unagreeComment(COMMENT_ID);
 
-                ArgumentCaptor<CommentInteraction> captor = ArgumentCaptor.forClass(CommentInteraction.class);
-                verify(commentInteractionMapper).update(captor.capture());
-                assertFalse(captor.getValue().getAgree());
+                verify(commentInteractionMapper).unagreeIfAgreed(COMMENT_ID, ACTOR_ID);
+                verify(commentInteractionMapper, never()).update(any());
                 verify(commentMapper).decrementAgreeCount(COMMENT_ID);
             }
         }
 
         @Test
-        @DisplayName("未点赞时取消应无操作")
+        @DisplayName("未点赞时条件更新返回 0，取消应无操作")
         void unAgreeWithoutAgreeIsNoop() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
-
-                CommentInteraction existing = new CommentInteraction();
-                existing.setCommentId(COMMENT_ID);
-                existing.setActorId(ACTOR_ID);
-                existing.setAgree(false);
-                when(commentInteractionMapper.selectByCommentAndUser(COMMENT_ID, ACTOR_ID)).thenReturn(existing);
+                when(commentInteractionMapper.unagreeIfAgreed(COMMENT_ID, ACTOR_ID)).thenReturn(0);
 
                 commentService.unagreeComment(COMMENT_ID);
 
+                verify(commentInteractionMapper).unagreeIfAgreed(COMMENT_ID, ACTOR_ID);
                 verify(commentMapper, never()).decrementAgreeCount(COMMENT_ID);
                 verify(commentInteractionMapper, never()).update(any());
             }

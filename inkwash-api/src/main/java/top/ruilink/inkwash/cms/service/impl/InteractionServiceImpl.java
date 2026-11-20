@@ -76,8 +76,8 @@ public class InteractionServiceImpl implements InteractionService {
         if (!article.canReply()) {
             throw new BusinessException("error.article.like_not_allowed");
         }
-        toggleInteraction(article, Interaction::getAgree, Interaction::setAgree, articleMapper::incrementAgreeCount,
-            articleMapper::decrementAgreeCount);
+        toggleInteraction(article, Interaction::setAgree, interactionMapper::enableAgree,
+            articleMapper::incrementAgreeCount);
         log.info("点赞文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -85,7 +85,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Transactional(rollbackFor = Exception.class)
     public void unagreeArticle(Long articleId) {
         Article article = requireArticle(articleId);
-        toggleInteractionOff(article, Interaction::getAgree, Interaction::setAgree, articleMapper::decrementAgreeCount);
+        toggleInteractionOff(article, interactionMapper::disableAgree, articleMapper::decrementAgreeCount);
         log.info("取消点赞, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -96,8 +96,8 @@ public class InteractionServiceImpl implements InteractionService {
         if (!article.canReply()) {
             throw new BusinessException("error.article.favorite_not_allowed");
         }
-        toggleInteraction(article, Interaction::getFavorite, Interaction::setFavorite,
-            articleMapper::incrementFavoriteCount, articleMapper::decrementFavoriteCount);
+        toggleInteraction(article, Interaction::setFavorite, interactionMapper::enableFavorite,
+            articleMapper::incrementFavoriteCount);
         log.info("收藏文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -105,8 +105,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Transactional(rollbackFor = Exception.class)
     public void unfavoriteArticle(Long articleId) {
         Article article = requireArticle(articleId);
-        toggleInteractionOff(article, Interaction::getFavorite, Interaction::setFavorite,
-            articleMapper::decrementFavoriteCount);
+        toggleInteractionOff(article, interactionMapper::disableFavorite, articleMapper::decrementFavoriteCount);
         log.info("取消收藏, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -126,8 +125,8 @@ public class InteractionServiceImpl implements InteractionService {
     @Transactional(rollbackFor = Exception.class)
     public void shareArticle(Long articleId) {
         Article article = requireArticle(articleId);
-        toggleInteraction(article, Interaction::getShare, Interaction::setShare, articleMapper::incrementShareCount,
-            articleMapper::decrementShareCount);
+        toggleInteraction(article, Interaction::setShare, interactionMapper::enableShare,
+            articleMapper::incrementShareCount);
         log.info("分享文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -135,7 +134,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Transactional(rollbackFor = Exception.class)
     public void unshareArticle(Long articleId) {
         Article article = requireArticle(articleId);
-        toggleInteractionOff(article, Interaction::getShare, Interaction::setShare, articleMapper::decrementShareCount);
+        toggleInteractionOff(article, interactionMapper::disableShare, articleMapper::decrementShareCount);
         log.info("取消分享, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -165,8 +164,8 @@ public class InteractionServiceImpl implements InteractionService {
     @Transactional(rollbackFor = Exception.class)
     public void averseArticle(Long articleId) {
         Article article = requireArticle(articleId);
-        toggleInteraction(article, Interaction::getAverse, Interaction::setAverse, articleMapper::incrementAverseCount,
-            articleMapper::decrementAverseCount);
+        toggleInteraction(article, Interaction::setAverse, interactionMapper::enableAverse,
+            articleMapper::incrementAverseCount);
         log.info("反对文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -174,8 +173,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Transactional(rollbackFor = Exception.class)
     public void unaverseArticle(Long articleId) {
         Article article = requireArticle(articleId);
-        toggleInteractionOff(article, Interaction::getAverse, Interaction::setAverse,
-            articleMapper::decrementAverseCount);
+        toggleInteractionOff(article, interactionMapper::disableAverse, articleMapper::decrementAverseCount);
         log.info("取消反对, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
     }
 
@@ -214,57 +212,48 @@ public class InteractionServiceImpl implements InteractionService {
     }
 
     /**
-     * Generic toggle: turn an interaction field ON for the current user. Creates a
-     * new interaction if none exists, or updates the existing one.
+     * Turns an interaction flag ON for the current user. The counter moves only
+     * when the conditional UPDATE reports a real state change, so concurrent
+     * repeat requests cannot double-count.
      */
-    private void toggleInteraction(Article article, Function<Interaction, Boolean> getter,
-        BiConsumer<Interaction, Boolean> setter, Consumer<Long> onIncrement, Consumer<Long> onDecrement) {
+    private void toggleInteraction(Article article, BiConsumer<Interaction, Boolean> setter,
+        BiFunction<Long, Long, Integer> enable, Consumer<Long> onIncrement) {
         Long userId = SecurityUtil.getCurrentUserId();
         Interaction interaction = interactionMapper.selectByArticleAndUser(article.getId(), userId);
 
         if (interaction == null) {
-            interaction = new Interaction();
-            interaction.setArticleId(article.getId());
-            interaction.setActorId(userId);
-            interaction.setAgree(false);
-            interaction.setFavorite(false);
-            interaction.setShare(false);
-            interaction.setAverse(false);
-            // Stamped here, on the insert branch only. The update branch below must leave
-            // createTime untouched: it records the first interaction between the pair, and
-            // the "my favourites/likes" lists order by it (D-16).
-            interaction.setCreateTime(LocalDateTime.now());
-            setter.accept(interaction, true);
+            Interaction fresh = new Interaction();
+            fresh.setArticleId(article.getId());
+            fresh.setActorId(userId);
+            fresh.setAgree(false);
+            fresh.setFavorite(false);
+            fresh.setShare(false);
+            fresh.setAverse(false);
+            // create_time is stamped on insert only: it records the first
+            // interaction between the pair and orders the "my likes/favourites"
+            // lists (D-16). Conditional updates below never touch it.
+            fresh.setCreateTime(LocalDateTime.now());
+            setter.accept(fresh, true);
             try {
-                interactionMapper.insert(interaction);
-            } catch (DuplicateKeyException racedInsert) {
-                Interaction winner = interactionMapper.selectByArticleAndUser(article.getId(), userId);
-                if (winner != null && !Boolean.TRUE.equals(getter.apply(winner))) {
-                    setter.accept(winner, true);
-                    interactionMapper.update(winner);
-                    onIncrement.accept(article.getId());
-                }
+                interactionMapper.insert(fresh);
+                onIncrement.accept(article.getId());
                 return;
+            } catch (DuplicateKeyException racedInsert) {
+                // Another request inserted the row first; fall through to the
+                // conditional transition below.
             }
-            onIncrement.accept(article.getId());
-        } else if (!Boolean.TRUE.equals(getter.apply(interaction))) {
-            setter.accept(interaction, true);
-            interactionMapper.update(interaction);
+        }
+        if (enable.apply(article.getId(), userId) == 1) {
             onIncrement.accept(article.getId());
         }
     }
 
     /**
-     * Generic toggle: turn an interaction field OFF for the current user.
+     * Turns an interaction flag OFF only if it was ON; no read-modify-write.
      */
-    private void toggleInteractionOff(Article article, Function<Interaction, Boolean> getter,
-        BiConsumer<Interaction, Boolean> setter, Consumer<Long> onDecrement) {
-        Long userId = SecurityUtil.getCurrentUserId();
-        Interaction interaction = interactionMapper.selectByArticleAndUser(article.getId(), userId);
-
-        if (interaction != null && Boolean.TRUE.equals(getter.apply(interaction))) {
-            setter.accept(interaction, false);
-            interactionMapper.update(interaction);
+    private void toggleInteractionOff(Article article, BiFunction<Long, Long, Integer> disable,
+        Consumer<Long> onDecrement) {
+        if (disable.apply(article.getId(), SecurityUtil.getCurrentUserId()) == 1) {
             onDecrement.accept(article.getId());
         }
     }

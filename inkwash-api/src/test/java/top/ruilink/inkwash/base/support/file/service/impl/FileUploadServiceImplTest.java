@@ -40,6 +40,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.support.file.api.view.FileView;
+import top.ruilink.inkwash.base.support.file.domain.MediaFile;
 import top.ruilink.inkwash.base.support.file.mapper.FileMapper;
 import top.ruilink.inkwash.base.support.file.service.FileStorageService;
 
@@ -139,8 +140,83 @@ class FileUploadServiceImplTest {
         verify(fileStorageService, never()).delete(anyString());
     }
 
+    @Test
+    @DisplayName("删除文件：先删库记录，提交成功后才删物理文件")
+    void delete_DefersPhysicalDeletionUntilCommit() {
+        MediaFile entity = new MediaFile();
+        entity.setId(5L);
+        entity.setFileKey("2026-11/public/gone.png");
+        when(fileMapper.selectById(5L)).thenReturn(entity);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileUploadService.delete(5L);
+            verify(fileStorageService, never()).delete(anyString());
+            completeCommits();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(fileMapper).deleteById(5L);
+        verify(fileStorageService).delete("2026-11/public/gone.png");
+    }
+
+    @Test
+    @DisplayName("删除文件：事务回滚时保留物理文件，避免出现指向空文件的记录")
+    void delete_RollbackKeepsStoredFile() {
+        MediaFile entity = new MediaFile();
+        entity.setId(5L);
+        entity.setFileKey("2026-11/public/kept.png");
+        when(fileMapper.selectById(5L)).thenReturn(entity);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileUploadService.delete(5L);
+            completeSynchronizations(TransactionSynchronization.STATUS_ROLLED_BACK);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(fileStorageService, never()).delete(anyString());
+    }
+
+    @Test
+    @DisplayName("删除文件：数据库删除失败时不删物理文件")
+    void delete_DbFailureKeepsStoredFile() {
+        MediaFile entity = new MediaFile();
+        entity.setId(5L);
+        entity.setFileKey("2026-11/public/kept-too.png");
+        when(fileMapper.selectById(5L)).thenReturn(entity);
+        doThrow(new IllegalStateException("db down")).when(fileMapper).deleteById(5L);
+
+        assertThrows(IllegalStateException.class, () -> fileUploadService.delete(5L));
+
+        verify(fileStorageService, never()).delete(anyString());
+    }
+
+    @Test
+    @DisplayName("按 fileKey 删除同样推迟到提交之后")
+    void deleteByKey_DefersPhysicalDeletionUntilCommit() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileUploadService.deleteByKey("2026-11/public/keyed.png");
+            verify(fileStorageService, never()).delete(anyString());
+            completeCommits();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        verify(fileMapper).deleteByFileKey("2026-11/public/keyed.png");
+        verify(fileStorageService).delete("2026-11/public/keyed.png");
+    }
+
     private static void completeSynchronizations(int status) {
         TransactionSynchronizationManager.getSynchronizations()
             .forEach(synchronization -> synchronization.afterCompletion(status));
+    }
+
+    private static void completeCommits() {
+        TransactionSynchronizationManager.getSynchronizations()
+            .forEach(TransactionSynchronization::afterCommit);
     }
 }

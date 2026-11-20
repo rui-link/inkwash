@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -264,54 +265,44 @@ class InteractionServiceTest {
                 existing.setFavorite(false);
                 existing.setShare(true);
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.enableShare(ARTICLE_ID, USER_ID)).thenReturn(0);
 
                 interactionService.shareArticle(ARTICLE_ID);
                 interactionService.shareArticle(ARTICLE_ID);
 
+                verify(interactionMapper, times(2)).enableShare(ARTICLE_ID, USER_ID);
                 verify(articleMapper, never()).incrementShareCount(ARTICLE_ID);
                 verify(interactionMapper, never()).insert(any());
             }
         }
 
         @Test
-        @DisplayName("取消分享应清除分享位并递减计数")
+        @DisplayName("取消分享应走条件更新并在真正翻转时递减计数")
         void shouldClearFlagAndDecrement_whenUnshare() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setAgree(false);
-                existing.setFavorite(false);
-                existing.setShare(true);
-                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.disableShare(ARTICLE_ID, USER_ID)).thenReturn(1);
 
                 interactionService.unshareArticle(ARTICLE_ID);
 
-                ArgumentCaptor<Interaction> captor = ArgumentCaptor.forClass(Interaction.class);
-                verify(interactionMapper).update(captor.capture());
-                assertFalse(captor.getValue().getShare());
+                verify(interactionMapper).disableShare(ARTICLE_ID, USER_ID);
+                verify(interactionMapper, never()).update(any());
                 verify(articleMapper).decrementShareCount(ARTICLE_ID);
             }
         }
 
         @Test
-        @DisplayName("未分享时取消分享应为无操作")
+        @DisplayName("未分享时取消分享：条件更新返回 0，不递减计数")
         void shouldDoNothing_whenUnshareWithoutShare() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setShare(false);
-                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.disableShare(ARTICLE_ID, USER_ID)).thenReturn(0);
 
                 interactionService.unshareArticle(ARTICLE_ID);
 
+                verify(interactionMapper).disableShare(ARTICLE_ID, USER_ID);
                 verify(articleMapper, never()).decrementShareCount(ARTICLE_ID);
                 verify(interactionMapper, never()).update(any());
             }
@@ -362,67 +353,53 @@ class InteractionServiceTest {
         }
 
         @Test
-        @DisplayName("重复反对不应重复计数")
+        @DisplayName("重复反对：条件更新返回 0，不重复计数")
         void repeatedAverseDoesNotIncrementTwice() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setAverse(true);
-                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(new Interaction());
+                when(interactionMapper.enableAverse(ARTICLE_ID, USER_ID)).thenReturn(0);
 
                 interactionService.averseArticle(ARTICLE_ID);
                 interactionService.averseArticle(ARTICLE_ID);
 
+                verify(interactionMapper, times(2)).enableAverse(ARTICLE_ID, USER_ID);
                 verify(articleMapper, never()).incrementAverseCount(ARTICLE_ID);
             }
         }
 
         @Test
-        @DisplayName("取消反对应清除标志位并递减计数")
+        @DisplayName("取消反对应走条件更新并在真正翻转时递减计数")
         void unAverseClearsFlagAndDecrements() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setAverse(true);
-                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.disableAverse(ARTICLE_ID, USER_ID)).thenReturn(1);
 
                 interactionService.unaverseArticle(ARTICLE_ID);
 
-                ArgumentCaptor<Interaction> captor = ArgumentCaptor.forClass(Interaction.class);
-                verify(interactionMapper).update(captor.capture());
-                assertFalse(captor.getValue().getAverse());
+                verify(interactionMapper).disableAverse(ARTICLE_ID, USER_ID);
+                verify(interactionMapper, never()).update(any());
                 verify(articleMapper).decrementAverseCount(ARTICLE_ID);
             }
         }
 
         @Test
-        @DisplayName("反对与点赞互不影响")
+        @DisplayName("反对只翻转 averse 条件列，不触碰点赞位")
         void averseDoesNotDisturbAgree() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setAgree(true);
-                existing.setAverse(false);
-                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(new Interaction());
+                when(interactionMapper.enableAverse(ARTICLE_ID, USER_ID)).thenReturn(1);
 
                 interactionService.averseArticle(ARTICLE_ID);
 
-                ArgumentCaptor<Interaction> captor = ArgumentCaptor.forClass(Interaction.class);
-                verify(interactionMapper).update(captor.capture());
-                assertTrue(captor.getValue().getAgree(), "点赞位不应被反对操作改写");
-                assertTrue(captor.getValue().getAverse());
+                verify(interactionMapper).enableAverse(ARTICLE_ID, USER_ID);
+                verify(interactionMapper, never()).enableAgree(any(), any());
+                verify(interactionMapper, never()).update(any());
+                verify(articleMapper).incrementAverseCount(ARTICLE_ID);
             }
         }
     }
@@ -450,76 +427,57 @@ class InteractionServiceTest {
         }
 
         @Test
-        @DisplayName("开关互动不得刷新 create_time —— 它记录的是首次互动时间")
+        @DisplayName("开关互动只走单列条件更新，create_time 记录首次互动时间不被刷新")
         void togglingMustNotRefreshCreateTime() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                LocalDateTime firstInteraction = LocalDateTime.of(2026, 1, 1, 9, 0, 0);
                 Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setAgree(false);
-                existing.setFavorite(false);
-                existing.setShare(false);
-                existing.setAverse(false);
-                existing.setCreateTime(firstInteraction);
+                existing.setCreateTime(LocalDateTime.of(2026, 1, 1, 9, 0));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.enableFavorite(ARTICLE_ID, USER_ID)).thenReturn(1);
 
                 interactionService.favoriteArticle(ARTICLE_ID);
 
-                ArgumentCaptor<Interaction> captor = ArgumentCaptor.forClass(Interaction.class);
-                verify(interactionMapper).update(captor.capture());
-                assertEquals(firstInteraction, captor.getValue().getCreateTime(),
-                    "若在 update 时刷新 create_time，'最近互动'会退化为'最后被改动的标志位'");
+                verify(interactionMapper).enableFavorite(ARTICLE_ID, USER_ID);
+                verify(interactionMapper, never()).update(any());
+                verify(articleMapper).incrementFavoriteCount(ARTICLE_ID);
             }
         }
 
         @Test
-        @DisplayName("取消收藏同样不得改动 create_time")
+        @DisplayName("取消收藏同样只走条件更新，不改动 create_time")
         void untogglingMustNotTouchCreateTime() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                LocalDateTime firstInteraction = LocalDateTime.of(2026, 1, 1, 9, 0, 0);
-                Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setFavorite(true);
-                existing.setCreateTime(firstInteraction);
-                when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.disableFavorite(ARTICLE_ID, USER_ID)).thenReturn(1);
 
                 interactionService.unfavoriteArticle(ARTICLE_ID);
 
-                ArgumentCaptor<Interaction> captor = ArgumentCaptor.forClass(Interaction.class);
-                verify(interactionMapper).update(captor.capture());
-                assertEquals(firstInteraction, captor.getValue().getCreateTime());
+                verify(interactionMapper).disableFavorite(ARTICLE_ID, USER_ID);
+                verify(interactionMapper, never()).update(any());
+                verify(articleMapper).decrementFavoriteCount(ARTICLE_ID);
             }
         }
 
         @Test
-        @DisplayName("重新收藏沿用原 create_time —— 排序不因再次互动而置顶")
+        @DisplayName("重新收藏沿用原行：条件更新只翻转标志位，排序不因再次互动而置顶")
         void refavouritingKeepsOriginalTimestamp() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
-
-                LocalDateTime firstInteraction = LocalDateTime.of(2026, 1, 1, 9, 0, 0);
                 Interaction existing = new Interaction();
-                existing.setArticleId(ARTICLE_ID);
-                existing.setActorId(USER_ID);
-                existing.setFavorite(false);
-                existing.setCreateTime(firstInteraction);
+                existing.setCreateTime(LocalDateTime.of(2026, 1, 1, 9, 0));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(existing);
+                when(interactionMapper.enableFavorite(ARTICLE_ID, USER_ID)).thenReturn(1);
 
                 interactionService.favoriteArticle(ARTICLE_ID);
 
-                ArgumentCaptor<Interaction> captor = ArgumentCaptor.forClass(Interaction.class);
-                verify(interactionMapper).update(captor.capture());
-                assertEquals(firstInteraction, captor.getValue().getCreateTime(),
-                    "create_time 表示首次互动，因此取消后再收藏不会把文章移回列表顶部");
+                verify(interactionMapper).enableFavorite(ARTICLE_ID, USER_ID);
+                verify(interactionMapper, never()).insert(any());
+                verify(interactionMapper, never()).update(any());
+                verify(articleMapper).incrementFavoriteCount(ARTICLE_ID);
             }
         }
 
@@ -567,49 +525,39 @@ class InteractionServiceTest {
     @DisplayName("并发双击不落 500")
     class ConcurrentToggleTests {
 
-        private Interaction winner() {
-            Interaction winner = new Interaction();
-            winner.setId(9L);
-            winner.setArticleId(7L);
-            winner.setActorId(USER_ID);
-            winner.setAgree(false);
-            winner.setFavorite(false);
-            winner.setShare(false);
-            winner.setAverse(false);
-            return winner;
-        }
-
         @Test
-        @DisplayName("insert 撞唯一索引时认领既有行置 agree=true，计数正确且不抛 500")
+        @DisplayName("insert 撞唯一索引时由条件更新认领既有行，计数正确且不抛 500")
         void agreeArticle_InsertRaceDuplicateKey_ClaimsField() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(7L)).thenReturn(createArticle(7L));
-                when(interactionMapper.selectByArticleAndUser(7L, USER_ID)).thenReturn(null, winner());
+                when(interactionMapper.selectByArticleAndUser(7L, USER_ID)).thenReturn(null);
                 when(interactionMapper.insert(any(Interaction.class)))
                     .thenThrow(new DuplicateKeyException("unique article_id, actor_id"));
+                when(interactionMapper.enableAgree(7L, USER_ID)).thenReturn(1);
 
                 interactionService.agreeArticle(7L);
 
+                verify(interactionMapper).enableAgree(7L, USER_ID);
                 verify(articleMapper).incrementAgreeCount(7L);
                 verify(articleMapper, never()).decrementAgreeCount(any());
             }
         }
 
         @Test
-        @DisplayName("赢家已置 agree=true 时输家不再重复计数也不更新")
+        @DisplayName("赢家已置 agree=true 时条件更新返回 0，输家不再重复计数")
         void agreeArticle_InsertRace_WinnerAlreadyAgreed_NoDoubleCount() {
             try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
                 securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
-                Interaction agreed = winner();
-                agreed.setAgree(true);
                 when(articleMapper.selectById(7L)).thenReturn(createArticle(7L));
-                when(interactionMapper.selectByArticleAndUser(7L, USER_ID)).thenReturn(null, agreed);
+                when(interactionMapper.selectByArticleAndUser(7L, USER_ID)).thenReturn(null);
                 when(interactionMapper.insert(any(Interaction.class)))
                     .thenThrow(new DuplicateKeyException("unique article_id, actor_id"));
+                when(interactionMapper.enableAgree(7L, USER_ID)).thenReturn(0);
 
                 interactionService.agreeArticle(7L);
 
+                verify(interactionMapper).enableAgree(7L, USER_ID);
                 verify(articleMapper, never()).incrementAgreeCount(any());
                 verify(articleMapper, never()).decrementAgreeCount(any());
             }

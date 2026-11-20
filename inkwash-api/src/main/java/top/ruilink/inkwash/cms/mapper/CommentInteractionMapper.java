@@ -52,6 +52,19 @@ public interface CommentInteractionMapper {
         + "WHERE comment_id = #{commentId} AND actor_id = #{actorId}")
     int update(CommentInteraction interaction);
 
+    /**
+     * Flips the like from false (or NULL) to true only when it is not already
+     * true. Returns 1 iff the row changed, so the counter moves once per real
+     * transition even if two requests race.
+     */
+    @Update("UPDATE cms_comment_interaction SET agree = TRUE "
+        + "WHERE comment_id = #{commentId} AND actor_id = #{actorId} AND (agree = FALSE OR agree IS NULL)")
+    int agreeIfNotAgreed(@Param("commentId") Long commentId, @Param("actorId") Long actorId);
+
+    @Update("UPDATE cms_comment_interaction SET agree = FALSE "
+        + "WHERE comment_id = #{commentId} AND actor_id = #{actorId} AND agree = TRUE")
+    int unagreeIfAgreed(@Param("commentId") Long commentId, @Param("actorId") Long actorId);
+
     @Select("SELECT id, comment_id, actor_id, agree FROM cms_comment_interaction "
         + "WHERE comment_id = #{commentId} AND actor_id = #{actorId}")
     @Results(id = "commentInteractionResult", value = { @Result(property = "id", column = "id"),

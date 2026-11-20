@@ -383,44 +383,38 @@ class CommentServiceTest {
     @DisplayName("评论点赞并发兜底（P3-4）")
     class AgreeRaceTests {
 
-        private static top.ruilink.inkwash.cms.domain.CommentInteraction interaction(boolean agree) {
-            var i = new top.ruilink.inkwash.cms.domain.CommentInteraction();
-            i.setCommentId(5L);
-            i.setActorId(42L);
-            i.setAgree(agree);
-            return i;
-        }
-
         private void givenVisibleComment() {
             when(commentMapper.selectById(5L)).thenReturn(new Comment());
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("42", "n/a"));
         }
 
         @Test
-        @DisplayName("并发插入撞唯一键后回查并走更新分支")
-        void agreeComment_duplicateInsert_recoversAsUpdate() {
+        @DisplayName("并发插入撞唯一键后由条件更新认领，翻转时计数一次")
+        void agreeComment_duplicateInsert_recoversViaConditionalUpdate() {
             givenVisibleComment();
-            when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null, interaction(false));
+            when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null);
             when(commentInteractionMapper.insert(any()))
                 .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_comment_actor"));
+            when(commentInteractionMapper.agreeIfNotAgreed(5L, 42L)).thenReturn(1);
 
             commentService.agreeComment(5L);
 
-            verify(commentInteractionMapper).update(any());
+            verify(commentInteractionMapper).agreeIfNotAgreed(5L, 42L);
             verify(commentMapper).incrementAgreeCount(5L);
         }
 
         @Test
-        @DisplayName("并发插入撞唯一键但已点赞成功时不重复计数")
+        @DisplayName("并发插入撞唯一键但已点赞：条件更新返回 0，不重复计数")
         void agreeComment_duplicateInsertAlreadyAgreed_doesNotDoubleCount() {
             givenVisibleComment();
-            when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null, interaction(true));
+            when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null);
             when(commentInteractionMapper.insert(any()))
                 .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_comment_actor"));
+            when(commentInteractionMapper.agreeIfNotAgreed(5L, 42L)).thenReturn(0);
 
             commentService.agreeComment(5L);
 
-            verify(commentInteractionMapper, never()).update(any());
+            verify(commentInteractionMapper).agreeIfNotAgreed(5L, 42L);
             verify(commentMapper, never()).incrementAgreeCount(5L);
         }
     }

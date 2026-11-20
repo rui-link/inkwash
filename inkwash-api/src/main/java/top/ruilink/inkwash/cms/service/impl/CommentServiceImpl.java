@@ -290,28 +290,20 @@ public class CommentServiceImpl implements CommentService {
         CommentInteraction interaction = commentInteractionMapper.selectByCommentAndUser(commentId, actorId);
 
         if (interaction == null) {
-            interaction = new CommentInteraction();
-            interaction.setCommentId(commentId);
-            interaction.setActorId(actorId);
-            interaction.setAgree(true);
+            CommentInteraction fresh = new CommentInteraction();
+            fresh.setCommentId(commentId);
+            fresh.setActorId(actorId);
+            fresh.setAgree(true);
             try {
-                commentInteractionMapper.insert(interaction);
-            } catch (DuplicateKeyException raced) {
-                CommentInteraction existing = commentInteractionMapper.selectByCommentAndUser(commentId, actorId);
-                if (existing == null) {
-                    throw raced;
-                }
-                if (!Boolean.TRUE.equals(existing.getAgree())) {
-                    existing.setAgree(true);
-                    commentInteractionMapper.update(existing);
-                    commentMapper.incrementAgreeCount(commentId);
-                }
+                commentInteractionMapper.insert(fresh);
+                commentMapper.incrementAgreeCount(commentId);
                 return;
+            } catch (DuplicateKeyException raced) {
+                // Another request inserted the row first; let the conditional
+                // transition below decide whether the state actually changes.
             }
-            commentMapper.incrementAgreeCount(commentId);
-        } else if (!Boolean.TRUE.equals(interaction.getAgree())) {
-            interaction.setAgree(true);
-            commentInteractionMapper.update(interaction);
+        }
+        if (commentInteractionMapper.agreeIfNotAgreed(commentId, actorId) == 1) {
             commentMapper.incrementAgreeCount(commentId);
         }
     }
@@ -321,11 +313,8 @@ public class CommentServiceImpl implements CommentService {
     public void unagreeComment(Long commentId) {
         requireComment(commentId);
         Long actorId = SecurityUtil.getCurrentUserId();
-        CommentInteraction interaction = commentInteractionMapper.selectByCommentAndUser(commentId, actorId);
 
-        if (interaction != null && Boolean.TRUE.equals(interaction.getAgree())) {
-            interaction.setAgree(false);
-            commentInteractionMapper.update(interaction);
+        if (commentInteractionMapper.unagreeIfAgreed(commentId, actorId) == 1) {
             commentMapper.decrementAgreeCount(commentId);
         }
     }
