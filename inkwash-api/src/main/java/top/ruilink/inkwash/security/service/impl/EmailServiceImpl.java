@@ -18,7 +18,7 @@
 package top.ruilink.inkwash.security.service.impl;
 
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.ThreadLocalRandom;
+import java.security.SecureRandom;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.MailException;
@@ -53,6 +53,11 @@ import top.ruilink.inkwash.security.service.VerifyCodeStore;
 @Service
 public class EmailServiceImpl implements EmailService {
 
+    // Verification codes are security tokens: use a CSPRNG instead of the
+    // predictable ThreadLocalRandom so they cannot be recovered from a few
+    // observed codes.
+    private static final SecureRandom CODE_RANDOM = new SecureRandom();
+
     private final VerifyCodeStore store;
     private final CredentialConfig credentialConfig;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
@@ -68,7 +73,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public String sendCode(String email) {
-        String code = String.valueOf(ThreadLocalRandom.current().nextInt(100000, 1000000));
+        String code = String.valueOf(CODE_RANDOM.nextInt(900000) + 100000);
         store.save(email, code, credentialConfig.getEmailExpireMinutes());
         JavaMailSender sender = providedSender();
         if (sender == null) {

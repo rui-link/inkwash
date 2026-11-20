@@ -10,7 +10,9 @@ import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 
+import java.util.HashSet;
 import java.util.Properties;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -139,6 +141,21 @@ class EmailServiceImplTest {
         assertNotNull(code);
         assertEquals(6, code.length());
         assertTrue(emailService.verifyCode("dev@example.com", code), "未启用邮件时验证码仍应存在本地存储");
+    }
+
+    @Test
+    @DisplayName("sendCode - 验证码为 6 位数字，多次生成互不相同（不可预测性回归锁）")
+    void sendCode_codesAreSixDigitsAndDistinct() {
+        emailService = buildEmailService(null, false, "");
+        Set<String> codes = new HashSet<>();
+
+        for (int i = 0; i < 100; i++) {
+            String code = emailService.sendCode("user" + i + "@example.com");
+            assertEquals(6, code.length());
+            assertTrue(code.matches("\\d{6}"));
+            assertTrue(codes.add(code));
+        }
+        assertEquals(100, codes.size());
     }
 
     @Test

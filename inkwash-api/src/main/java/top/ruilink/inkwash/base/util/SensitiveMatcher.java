@@ -100,10 +100,12 @@ public final class SensitiveMatcher implements Serializable {
         for (int pid = 0; pid < patterns.size(); pid++) {
             String pattern = patterns.get(pid);
             int cur = 0;
+            boolean consumed = false;
             for (int i = 0; i < pattern.length(); i++) {
                 int c = indexOf(pattern.charAt(i), charToIndex);
                 if (c < 0)
                     continue;
+                consumed = true;
                 if (trie[cur][c] == 0) {
                     if (nodeCount == nodeCapacity) {
                         nodeCapacity *= 2;
@@ -122,7 +124,11 @@ public final class SensitiveMatcher implements Serializable {
             }
             while (nodeOutputs.size() < nodeCount)
                 nodeOutputs.add(new ArrayList<>());
-            nodeOutputs.get(cur).add(pid);
+            // A pattern made only of unsupported characters (e.g. "***") leaves
+            // cur at the root. Registering it there would make every text match.
+            if (consumed) {
+                nodeOutputs.get(cur).add(pid);
+            }
         }
 
         // Phase 2: Build failure links via BFS

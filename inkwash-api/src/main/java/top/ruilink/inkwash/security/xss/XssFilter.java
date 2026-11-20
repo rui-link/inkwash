@@ -162,8 +162,15 @@ public class XssFilter extends OncePerRequestFilter {
 
         @Override
         public ServletInputStream getInputStream() throws IOException {
+            String contentType = getContentType();
+            // Multipart uploads can be up to 100MB. They carry no JSON fields to
+            // sanitise, so pass the stream straight through instead of buffering
+            // the entire file in memory (and doubling it for the cached copy).
+            if (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/")) {
+                return super.getInputStream();
+            }
             if (cachedBody == null) {
-                boolean json = getContentType() != null && getContentType().toLowerCase().contains("json");
+                boolean json = contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).contains("json");
                 byte[] body = super.getInputStream().readAllBytes();
                 if (json && body.length > 0) {
                     String sanitized = sanitizeJsonBody(new String(body, StandardCharsets.UTF_8));

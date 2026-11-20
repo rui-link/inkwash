@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,8 +15,12 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 
 /**
  * XSS filter markdown and rich-text sanitizing with credential pass-through
@@ -28,6 +34,59 @@ class XssFilterTest {
     private static final String JSON_CONTENT_TYPE = "application/json";
 
     private XssFilter filter;
+
+    /** Counts reads so the test can prove the filter did not buffer the body. */
+    private static final class CountingStream extends ServletInputStream {
+        private final ByteArrayInputStream delegate;
+        private int reads;
+
+        CountingStream(byte[] data) {
+            this.delegate = new ByteArrayInputStream(data);
+        }
+
+        @Override
+        public int read() {
+            reads++;
+            return delegate.read();
+        }
+
+        @Override
+        public boolean isFinished() {
+            return delegate.available() == 0;
+        }
+
+        @Override
+        public boolean isReady() {
+            return true;
+        }
+
+        @Override
+        public void setReadListener(ReadListener listener) {
+        }
+
+        int reads() {
+            return reads;
+        }
+    }
+
+    private static final class MultipartRequest extends HttpServletRequestWrapper {
+        private final CountingStream stream;
+
+        MultipartRequest(HttpServletRequest delegate, byte[] body) {
+            super(delegate);
+            this.stream = new CountingStream(body);
+        }
+
+        @Override
+        public String getContentType() {
+            return "multipart/form-data; boundary=xyz";
+        }
+
+        @Override
+        public ServletInputStream getInputStream() {
+            return stream;
+        }
+    }
 
     private static final class ProbeChain implements FilterChain {
         byte[] body;
@@ -60,6 +119,29 @@ class XssFilterTest {
 
     private String bodyOf(ProbeChain chain) {
         return new String(chain.body, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("multipart 上传请求体不被过滤器预读缓存，原样透传给下游")
+    void multipartBody_passesThroughWithoutBuffering() throws Exception {
+        byte[] payload = ("--xyz\r\nContent-Disposition: form-data; name=\"file\"\r\n\r\n"
+            + "<script>keep raw in file</script>\r\n--xyz--").getBytes(StandardCharsets.UTF_8);
+        MockHttpServletRequest raw = new MockHttpServletRequest("POST", "/api/admin/file/upload");
+        raw.setContentType("multipart/form-data; boundary=xyz");
+        raw.setContent(payload);
+        MultipartRequest request = new MultipartRequest(raw, payload);
+        AtomicInteger readsBeforeChain = new AtomicInteger(-1);
+        AtomicInteger bytesSeenByChain = new AtomicInteger();
+
+        FilterChain chain = (req, res) -> {
+            readsBeforeChain.set(request.stream.reads());
+            bytesSeenByChain.set(req.getInputStream().readAllBytes().length);
+        };
+
+        filter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertEquals(0, readsBeforeChain.get(), "过滤器不应预先读取 multipart 请求体");
+        assertEquals(payload.length, bytesSeenByChain.get(), "请求体应原样交给下游");
     }
 
     @Test

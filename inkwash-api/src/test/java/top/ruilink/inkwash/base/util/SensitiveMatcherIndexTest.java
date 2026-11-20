@@ -18,6 +18,7 @@
 package top.ruilink.inkwash.base.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -94,6 +95,26 @@ class SensitiveMatcherIndexTest {
         assertEquals(0, matcher.size());
         assertTrue(matcher.findMatches("任意文本").isEmpty());
         assertThrows(IndexOutOfBoundsException.class, () -> matcher.wordAt(0));
+    }
+
+    @Test
+    @DisplayName("只含不支持字符的词（如 ***）不会让任意文本命中")
+    void unsupportedOnlyPattern_matchesNothing() {
+        SensitiveMatcher symbols = SensitiveMatcher.build(List.of("***"));
+
+        assertFalse(symbols.containsAny("hello"));
+        assertTrue(symbols.findMatches("hello").isEmpty());
+        assertTrue(symbols.findMatches("***").isEmpty(), "符号本身也不应匹配");
+    }
+
+    @Test
+    @DisplayName("无效词不登记命中，但保留索引与有效词对齐")
+    void unsupportedPatternKeepsIndexAlignment() {
+        SensitiveMatcher matcher = SensitiveMatcher.build(List.of("***", "abc", ""));
+
+        assertEquals(List.of(1), matcher.findMatches("hello abc"));
+        assertEquals("abc", matcher.wordAt(1));
+        assertFalse(matcher.containsAny("hello"));
     }
 
     @Test
