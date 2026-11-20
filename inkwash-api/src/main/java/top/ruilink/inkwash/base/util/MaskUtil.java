@@ -47,6 +47,21 @@ public final class MaskUtil {
     }
 
     /**
+     * Keeps only the first two octets of an IPv4 address; anything that is not
+     * two or more dot-separated parts is masked entirely.
+     */
+    public static String maskIp(String ip) {
+        if (ip == null || ip.isBlank()) {
+            return ip;
+        }
+        String[] parts = ip.split("\\.");
+        if (parts.length < 2) {
+            return "*";
+        }
+        return parts[0] + "." + parts[1] + ".*.*";
+    }
+
+    /**
      * Keeps the first character of the local part plus the domain.
      */
     public static String maskEmail(String email) {

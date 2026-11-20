@@ -62,4 +62,15 @@ class RateLimiterServiceTest {
 
         assertTrue(granted <= 10, () -> "并发下最多发放 10 个令牌，实际 " + granted);
     }
+
+    @Test
+    @DisplayName("高基数 key 下桶数量保持有界，不再无限增长")
+    void tryConsume_bucketsStayBounded() {
+        for (int i = 0; i < 10_050; i++) {
+            service.tryConsume("rl:probe:" + i, 10, 60);
+        }
+
+        assertTrue(service.liveBucketCount() <= 10_000,
+            () -> "桶数量应受上限约束，实际 " + service.liveBucketCount());
+    }
 }

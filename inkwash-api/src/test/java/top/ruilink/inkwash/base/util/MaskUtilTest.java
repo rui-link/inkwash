@@ -72,4 +72,13 @@ class MaskUtilTest {
         assertEquals("al***", MaskUtil.maskIdentity("alice"));
         assertNull(MaskUtil.maskIdentity(null));
     }
+
+    @Test
+    @DisplayName("IPv4 只保留前两段，短/非法输入整体打码")
+    void maskIp_KeepsFirstTwoOctets() {
+        assertEquals("192.168.*.*", MaskUtil.maskIp("192.168.1.10"));
+        assertEquals("10.0.*.*", MaskUtil.maskIp("10.0.0.1"));
+        assertEquals("*", MaskUtil.maskIp("bad"));
+        assertNull(MaskUtil.maskIp(null));
+    }
 }

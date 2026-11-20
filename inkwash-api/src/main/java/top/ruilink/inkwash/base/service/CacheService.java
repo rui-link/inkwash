@@ -27,6 +27,10 @@ import java.time.Duration;
  */
 public interface CacheService {
 
+    /**
+     * Writes with an explicit TTL. Every cache entry must expire; there is no
+     * no-TTL overload, so a caller cannot accidentally create a permanent key.
+     */
     void put(String key, Object value, Duration ttl);
 
     /**
@@ -36,8 +40,6 @@ public interface CacheService {
      */
     boolean putIfAbsent(String key, Object value, Duration ttl);
 
-    void put(String key, Object value);
-
     <T> T get(String key, Class<T> type);
 
     /**
@@ -46,7 +48,7 @@ public interface CacheService {
      */
     Object get(String key);
 
-    void evict(String key);
+    void delete(String key);
 
     /**
      * Atomically reads and removes a key, returning the value only to the caller
@@ -54,32 +56,32 @@ public interface CacheService {
      * native map's lock. Used for single-use artefacts such as QR login tickets,
      * where two concurrent redemptions must not both succeed.
      */
-    <T> T getAndDelete(String key, Class<T> type);
+    <T> T getAndRemove(String key, Class<T> type);
 
-    boolean hasKey(String key);
+    boolean containsKey(String key);
 
     void increment(String key, long delta);
 
     /**
      * Arms (or re-arms) a TTL for an existing or future key, so counter-style keys
-     * created outside {@link #put} stay bounded. Returns {@code false} in Redis
+     * created outside {@link #put(String, Object, Duration)} stay bounded. Returns {@code false} in Redis
      * when the key does not exist; the Caffeine back-end schedules eviction and
      * also applies to keys written afterwards.
      */
     boolean expire(String key, Duration ttl);
 
-    Long getIncrement(String key);
+    Long getLong(String key);
 
     /**
      * Atomically adds a member to the set stored under {@code key} and (re)arms
      * its TTL. Set semantics avoid the lost-update races of read-modify-write
      * list indexes: two concurrent writers both survive.
      */
-    void sAdd(String key, String value, Duration ttl);
+    void atomAdd(String key, String value, Duration ttl);
 
     /**
      * Returns a detached snapshot of the set stored under {@code key}; an
      * absent key yields an empty set.
      */
-    java.util.Set<String> sMembers(String key);
+    java.util.Set<String> atomMembers(String key);
 }

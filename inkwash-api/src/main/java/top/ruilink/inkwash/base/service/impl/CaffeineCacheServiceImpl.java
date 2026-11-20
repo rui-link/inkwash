@@ -80,12 +80,6 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void put(String key, Object value) {
-        cancelTtlEntry(key);
-        getCache().put(key, value);
-    }
-
-    @Override
     public boolean putIfAbsent(String key, Object value, Duration ttl) {
         // The map-level CAS is the single source of truth for the winner: the loser
         // returns false without rescheduling, so it can never extend the winner's
@@ -120,7 +114,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     private void evictIfEpochCurrent(String key, long epoch) {
         TtlEntry current = ttlEntries.get(key);
         if (current != null && current.epoch() == epoch) {
-            evict(key);
+            delete(key);
         }
     }
 
@@ -169,7 +163,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void evict(String key) {
+    public void delete(String key) {
         // cancelTtlEntry already evicts the key from generalTtl and cancels its
         // scheduled eviction; only the non-TTL cache still needs clearing.
         cancelTtlEntry(key);
@@ -177,7 +171,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public <T> T getAndDelete(String key, Class<T> type) {
+    public <T> T getAndRemove(String key, Class<T> type) {
         // Cancel the pending eviction first so the scheduler cannot race the
         // removal, then take the value out of the map that actually holds it.
         // ConcurrentMap.remove is the atomic claim: exactly one caller gets it.
@@ -193,7 +187,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public boolean hasKey(String key) {
+    public boolean containsKey(String key) {
         if (existsIn(getCache(), key)) {
             return true;
         }
@@ -270,7 +264,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public Long getIncrement(String key) {
+    public Long getLong(String key) {
         // Cache.get(String) yields a ValueWrapper, not the value; unwrap before the
         // type checks.
         Cache.ValueWrapper wrapper = getCache().get(key);
@@ -291,9 +285,9 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void sAdd(String key, String value, Duration ttl) {
+    public void atomAdd(String key, String value, Duration ttl) {
         // compute() gives a per-key atomic read-modify-write on the live map;
-        // the whole new set is published in one step so sMembers can never
+        // the whole new set is published in one step so atomMembers can never
         // observe a mid-mutation structure.
         nativeConcurrentMap(getTtlCache()).compute(key, (_, existing) -> {
             Set<String> set = new LinkedHashSet<>();
@@ -307,7 +301,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public java.util.Set<String> sMembers(String key) {
+    public java.util.Set<String> atomMembers(String key) {
         Object stored = nativeConcurrentMap(getTtlCache()).get(key);
         if (!(stored instanceof Set<?> set)) {
             return java.util.Set.of();

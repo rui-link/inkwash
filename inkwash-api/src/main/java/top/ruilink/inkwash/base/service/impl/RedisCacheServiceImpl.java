@@ -18,10 +18,13 @@
 package top.ruilink.inkwash.base.service.impl;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
 import tools.jackson.core.JacksonException;
@@ -42,6 +45,15 @@ import top.ruilink.inkwash.base.service.CacheService;
 @ConditionalOnProperty(name = "cache.type", havingValue = "redis")
 public class RedisCacheServiceImpl implements CacheService {
 
+    /**
+     * SADD and PEXPIRE in one round trip: a crash between the two commands can
+     * otherwise leave an index key with no TTL that never gets reclaimed.
+     */
+    private static final RedisScript<Long> ATOM_ADD_SCRIPT = new DefaultRedisScript<>(
+        "redis.call('SADD', KEYS[1], ARGV[1])\n"
+            + "redis.call('PEXPIRE', KEYS[1], ARGV[2])\n"
+            + "return 1", Long.class);
+
     private final StringRedisTemplate redisTemplate;
     private final JsonMapper objectMapper;
 
@@ -55,17 +67,6 @@ public class RedisCacheServiceImpl implements CacheService {
         try {
             String json = objectMapper.writeValueAsString(value);
             redisTemplate.opsForValue().set(key, json, ttl);
-        } catch (JacksonException e) {
-            log.error("缓存序列化失败, key={}", key, e);
-            throw new IllegalStateException("缓存序列化失败, key=" + key, e);
-        }
-    }
-
-    @Override
-    public void put(String key, Object value) {
-        try {
-            String json = objectMapper.writeValueAsString(value);
-            redisTemplate.opsForValue().set(key, json);
         } catch (JacksonException e) {
             log.error("缓存序列化失败, key={}", key, e);
             throw new IllegalStateException("缓存序列化失败, key=" + key, e);
@@ -112,12 +113,12 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void evict(String key) {
+    public void delete(String key) {
         redisTemplate.delete(key);
     }
 
     @Override
-    public <T> T getAndDelete(String key, Class<T> type) {
+    public <T> T getAndRemove(String key, Class<T> type) {
         String json = redisTemplate.opsForValue().getAndDelete(key);
         if (json == null) {
             return null;
@@ -131,7 +132,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public boolean hasKey(String key) {
+    public boolean containsKey(String key) {
         return Boolean.TRUE.equals(redisTemplate.hasKey(key));
     }
 
@@ -146,7 +147,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public Long getIncrement(String key) {
+    public Long getLong(String key) {
         String val = redisTemplate.opsForValue().get(key);
         if (val == null)
             return null;
@@ -158,15 +159,15 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void sAdd(String key, String value, Duration ttl) {
-        redisTemplate.opsForSet().add(key, value);
-        // re-arm on every add: the family stays alive for refreshTtl since the
+    public void atomAdd(String key, String value, Duration ttl) {
+        // Re-arm on every add: the family stays alive for refreshTtl since the
         // latest login, mirroring the Caffeine back-end's eviction reschedule.
-        redisTemplate.expire(key, ttl);
+        // The script makes add + TTL one indivisible operation.
+        redisTemplate.execute(ATOM_ADD_SCRIPT, List.of(key), value, String.valueOf(Math.max(1L, ttl.toMillis())));
     }
 
     @Override
-    public java.util.Set<String> sMembers(String key) {
+    public java.util.Set<String> atomMembers(String key) {
         Set<String> members = redisTemplate.opsForSet().members(key);
         return members == null ? java.util.Set.of() : members;
     }

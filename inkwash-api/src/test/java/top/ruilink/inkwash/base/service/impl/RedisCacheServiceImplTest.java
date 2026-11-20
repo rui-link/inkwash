@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -25,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -63,14 +66,6 @@ class RedisCacheServiceImplTest {
 
         assertThrows(IllegalStateException.class, () -> service.put("k", "v", Duration.ofSeconds(10)));
         verify(redisTemplate, never()).opsForValue();
-    }
-
-    @Test
-    @DisplayName("无 TTL 的 put 序列化失败同样抛异常")
-    void putNoTtl_serializationFailure_throws() {
-        when(objectMapper.writeValueAsString(any())).thenThrow(serializeFailure());
-
-        assertThrows(IllegalStateException.class, () -> service.put("k", "v"));
     }
 
     @Test
@@ -148,30 +143,30 @@ class RedisCacheServiceImplTest {
     }
 
     @Test
-    @DisplayName("sAdd 走 SADD 并续期 TTL")
-    void sAdd_usesSetOperations_andExpires() {
-        org.springframework.data.redis.core.SetOperations<String, String> setOps =
-            org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
-        when(redisTemplate.opsForSet()).thenReturn(setOps);
+    @DisplayName("atomAdd 用单条 Lua 同时写集合与 TTL，不再两步分离")
+    void atomAdd_usesAtomicScript() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), anyString(), anyString())).thenReturn(1L);
 
-        service.sAdd("jwt:user-fams:1", "fam-1", Duration.ofHours(1));
+        service.atomAdd("jwt:user-fams:1", "fam-1", Duration.ofHours(1));
 
-        verify(setOps).add("jwt:user-fams:1", "fam-1");
-        verify(redisTemplate).expire("jwt:user-fams:1", Duration.ofHours(1));
+        verify(redisTemplate).execute(any(RedisScript.class), eq(List.of("jwt:user-fams:1")), eq("fam-1"),
+            eq("3600000"));
+        verify(redisTemplate, never()).opsForSet();
+        verify(redisTemplate, never()).expire(anyString(), any(Duration.class));
     }
 
     @Test
-    @DisplayName("sMembers 返回 Redis 集合，空/缺失返回空集")
-    void sMembers_returnsMembers_orEmpty() {
+    @DisplayName("atomMembers 返回 Redis 集合，空/缺失返回空集")
+    void atomMembers_returnatomMembers_orEmpty() {
         org.springframework.data.redis.core.SetOperations<String, String> setOps =
             org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
         when(redisTemplate.opsForSet()).thenReturn(setOps);
         when(setOps.members("jwt:user-fams:1")).thenReturn(java.util.Set.of("fam-1", "fam-2"));
 
-        assertEquals(java.util.Set.of("fam-1", "fam-2"), service.sMembers("jwt:user-fams:1"));
+        assertEquals(java.util.Set.of("fam-1", "fam-2"), service.atomMembers("jwt:user-fams:1"));
 
         when(setOps.members("jwt:missing")).thenReturn(null);
-        assertTrue(service.sMembers("jwt:missing").isEmpty());
+        assertTrue(service.atomMembers("jwt:missing").isEmpty());
     }
 
     @Test
@@ -187,25 +182,25 @@ class RedisCacheServiceImplTest {
     }
 
     @Test
-    @DisplayName("getAndDelete 走 GETDEL 并反序列化为目标类型")
-    void getAndDelete_usesGetDelAndDeserializes() {
+    @DisplayName("getAndRemove 走 GETDEL 并反序列化为目标类型")
+    void getAndRemove_usesGetDelAndDeserializes() {
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         when(template.opsForValue()).thenReturn(ops);
         when(ops.getAndDelete("auth:qr:ticket:t1")).thenReturn("\"payload\"");
 
         String value = new RedisCacheServiceImpl(template, JsonMapper.builder().build())
-            .getAndDelete("auth:qr:ticket:t1", String.class);
+            .getAndRemove("auth:qr:ticket:t1", String.class);
 
         assertEquals("payload", value);
     }
 
     @Test
-    @DisplayName("getAndDelete 键不存在返回 null")
-    void getAndDelete_missing_returnsNull() {
+    @DisplayName("getAndRemove 键不存在返回 null")
+    void getAndRemove_missing_returnsNull() {
         when(redisTemplate.opsForValue()).thenReturn(ops);
         when(ops.getAndDelete("k")).thenReturn(null);
 
-        assertNull(service.getAndDelete("k", String.class));
+        assertNull(service.getAndRemove("k", String.class));
     }
 
     @Test

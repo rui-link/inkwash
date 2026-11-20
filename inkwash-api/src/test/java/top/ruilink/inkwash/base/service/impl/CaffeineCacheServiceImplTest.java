@@ -36,30 +36,30 @@ class CaffeineCacheServiceImplTest {
     }
 
     @Test
-    void hasKey_OnPlainCache_WhenPresent_ReturnsTrue() {
-        service.put("plain-key", "value");
+    void containsKey_OnPlainCache_WhenPresent_ReturnsTrue() {
+        cacheManager.getCache("general").put("plain-key", "value");
 
-        assertTrue(service.hasKey("plain-key"));
+        assertTrue(service.containsKey("plain-key"));
     }
 
     @Test
-    void hasKey_OnTtlCache_WhenPresent_ReturnsTrue() {
+    void containsKey_OnTtlCache_WhenPresent_ReturnsTrue() {
         service.put("ttl-key", "value", Duration.ofMinutes(1));
 
-        assertTrue(service.hasKey("ttl-key"));
+        assertTrue(service.containsKey("ttl-key"));
     }
 
     @Test
-    void hasKey_WhenAbsent_ReturnsFalse() {
-        assertFalse(service.hasKey("missing-key"));
+    void containsKey_WhenAbsent_ReturnsFalse() {
+        assertFalse(service.containsKey("missing-key"));
     }
 
     @Test
-    void hasKey_ChecksWithoutMutatingOrCreatingEntries() {
+    void containsKey_ChecksWithoutMutatingOrCreatingEntries() {
         service.put("ttl-key", "value", Duration.ofMinutes(1));
 
-        assertTrue(service.hasKey("ttl-key"));
-        assertFalse(service.hasKey("missing-key"));
+        assertTrue(service.containsKey("ttl-key"));
+        assertFalse(service.containsKey("missing-key"));
         assertEquals(0, nativeCacheSize("general"));
         assertEquals(1, nativeCacheSize("generalTtl"));
         assertEquals("value", service.get("ttl-key"));
@@ -69,7 +69,7 @@ class CaffeineCacheServiceImplTest {
     void putIfAbsent_WhenAbsent_InsertsAndReturnsTrue() {
         assertTrue(service.putIfAbsent("cas-key", "first", Duration.ofMinutes(1)));
 
-        assertTrue(service.hasKey("cas-key"));
+        assertTrue(service.containsKey("cas-key"));
         assertEquals("first", service.get("cas-key"));
     }
 
@@ -98,7 +98,7 @@ class CaffeineCacheServiceImplTest {
     void expire_OwnsEvictionRegardlessOfWhichCacheHoldsTheKey() throws Exception {
         // Counter-style keys live in the non-TTL general cache; expire() must still
         // schedule their eviction so attacker-supplied counters cannot live forever.
-        service.put("counter-key", 1L);
+        service.increment("counter-key", 1L);
         assertNull(service.deadlineOf("counter-key"));
 
         service.expire("counter-key", Duration.ofMillis(300));
@@ -106,15 +106,15 @@ class CaffeineCacheServiceImplTest {
 
         Thread.sleep(700);
 
-        assertFalse(service.hasKey("counter-key"));
+        assertFalse(service.containsKey("counter-key"));
         assertNull(service.get("counter-key"));
     }
 
     @Test
     void expire_NoDeadlineWithoutCall() throws Exception {
-        service.put("plain-key", "value");
+        cacheManager.getCache("general").put("plain-key", "value");
         Thread.sleep(200);
-        assertTrue(service.hasKey("plain-key"));
+        assertTrue(service.containsKey("plain-key"));
         assertNull(service.deadlineOf("plain-key"));
     }
 
@@ -122,12 +122,12 @@ class CaffeineCacheServiceImplTest {
     void putWithTtl_valueExpiresAfterTtl() throws Exception {
         service.put("expiring-key", "value", Duration.ofMillis(200));
 
-        assertTrue(service.hasKey("expiring-key"));
+        assertTrue(service.containsKey("expiring-key"));
         assertEquals("value", service.get("expiring-key"));
 
         Thread.sleep(700);
 
-        assertFalse(service.hasKey("expiring-key"));
+        assertFalse(service.containsKey("expiring-key"));
         assertNull(service.get("expiring-key"));
     }
 
@@ -137,18 +137,6 @@ class CaffeineCacheServiceImplTest {
 
         awaitSize("generalTtl", 1, 1000);
         awaitSize("generalTtl", 0, 3000);
-    }
-
-    @Test
-    void putWithoutTtl_usesGeneralCacheWideDefault() throws Exception {
-        service.put("plain-key", "value");
-
-        Thread.sleep(300);
-
-        assertTrue(service.hasKey("plain-key"));
-        assertEquals("value", service.get("plain-key"));
-        assertEquals(1, nativeCacheSize("general"));
-        assertEquals(0, nativeCacheSize("generalTtl"));
     }
 
     @Test
@@ -171,7 +159,7 @@ class CaffeineCacheServiceImplTest {
 
         Thread.sleep(400);
 
-        assertTrue(service.hasKey("key"));
+        assertTrue(service.containsKey("key"));
         assertEquals("value2", service.get("key"));
     }
 
@@ -180,30 +168,30 @@ class CaffeineCacheServiceImplTest {
         service.increment("counter", 2L);
         service.increment("counter", 3L);
 
-        assertEquals(5L, service.getIncrement("counter"));
+        assertEquals(5L, service.getLong("counter"));
     }
 
     @Test
     void increment_addsToExistingIntegerValue() {
-        service.put("counter", 7);
+        service.increment("counter", 7);
 
         service.increment("counter", 5L);
 
-        assertEquals(12L, service.getIncrement("counter"));
+        assertEquals(12L, service.getLong("counter"));
     }
 
     @Test
     void increment_replacesNonNumericValue() {
-        service.put("counter", "not-a-number");
+        cacheManager.getCache("general").put("counter", "not-a-number");
 
         service.increment("counter", 4L);
 
-        assertEquals(4L, service.getIncrement("counter"));
+        assertEquals(4L, service.getLong("counter"));
     }
 
     @Test
-    @DisplayName("50 线程并发 sAdd 同一 key：sMembers 不丢任何成员")
-    void sAdd_concurrentWrites_allMembersSurvive() throws Exception {
+    @DisplayName("50 线程并发 atomAdd 同一 key：atomMembers 不丢任何成员")
+    void atomAdd_concurrentWrites_allMembersSurvive() throws Exception {
         String key = "jwt:user-fams:42";
         int threads = 50;
         var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
@@ -215,7 +203,7 @@ class CaffeineCacheServiceImplTest {
             futures.add(pool.submit(() -> {
                 try {
                     latch.await();
-                    service.sAdd(key, member, Duration.ofMinutes(10));
+                    service.atomAdd(key, member, Duration.ofMinutes(10));
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
@@ -227,38 +215,38 @@ class CaffeineCacheServiceImplTest {
         }
         pool.shutdownNow();
 
-        var members = service.sMembers(key);
-        assertEquals(threads, members.size(), () -> "并发 sAdd 不应丢成员，实际: " + members);
+        var members = service.atomMembers(key);
+        assertEquals(threads, members.size(), () -> "并发 atomAdd 不应丢成员，实际: " + members);
         for (int i = 0; i < threads; i++) {
             assertTrue(members.contains("fam-" + i));
         }
     }
 
     @Test
-    @DisplayName("sMembers 返回快照，修改返回值不影响缓存")
-    void sMembers_returnsDetachedSnapshot() {
+    @DisplayName("atomMembers 返回快照，修改返回值不影响缓存")
+    void atomMembers_returnsDetachedSnapshot() {
         String key = "jwt:active-jti:7";
-        service.sAdd(key, "jti-1", Duration.ofMinutes(5));
+        service.atomAdd(key, "jti-1", Duration.ofMinutes(5));
 
-        var members = service.sMembers(key);
+        var members = service.atomMembers(key);
         members.add("pollution");
 
-        assertFalse(service.sMembers(key).contains("pollution"));
+        assertFalse(service.atomMembers(key).contains("pollution"));
     }
 
     @Test
-    @DisplayName("getAndDelete 原子取出并删除，第二次调用拿不到")
-    void getAndDelete_claimsValueOnce() {
+    @DisplayName("getAndRemove 原子取出并删除，第二次调用拿不到")
+    void getAndRemove_claimsValueOnce() {
         service.put("ticket-key", "ticket-value", Duration.ofMinutes(1));
 
-        assertEquals("ticket-value", service.getAndDelete("ticket-key", String.class));
-        assertFalse(service.hasKey("ticket-key"));
-        assertNull(service.getAndDelete("ticket-key", String.class));
+        assertEquals("ticket-value", service.getAndRemove("ticket-key", String.class));
+        assertFalse(service.containsKey("ticket-key"));
+        assertNull(service.getAndRemove("ticket-key", String.class));
     }
 
     @Test
-    @DisplayName("50 线程并发 getAndDelete 同一 key：只有一个线程拿到值")
-    void getAndDelete_concurrentClaim_onlyOneWinner() throws Exception {
+    @DisplayName("50 线程并发 getAndRemove 同一 key：只有一个线程拿到值")
+    void getAndRemove_concurrentClaim_onlyOneWinner() throws Exception {
         int threads = 50;
         service.put("ticket-key", "single-use", Duration.ofMinutes(1));
         var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
@@ -270,7 +258,7 @@ class CaffeineCacheServiceImplTest {
             futures.add(pool.submit(() -> {
                 try {
                     latch.await();
-                    if (service.getAndDelete("ticket-key", String.class) != null) {
+                    if (service.getAndRemove("ticket-key", String.class) != null) {
                         winners.incrementAndGet();
                     }
                 } catch (InterruptedException e) {

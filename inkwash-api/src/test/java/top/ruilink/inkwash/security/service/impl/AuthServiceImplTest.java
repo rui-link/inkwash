@@ -48,6 +48,8 @@ import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.config.AuthCookieConfig;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
+import top.ruilink.inkwash.security.ratelimit.RateLimitProperties;
+import top.ruilink.inkwash.security.ratelimit.RateLimiterService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.TokenService;
 import top.ruilink.inkwash.security.service.login.LoginStrategyFactory;
@@ -93,7 +95,7 @@ class AuthServiceImplTest {
         AuthCookieService cookieService = new AuthCookieService(new AuthCookieConfig(), new JwtTokenConfig());
         return new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService, eventPublisher,
             userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
-            new RegisterProperties());
+            new RegisterProperties(), new RateLimiterService(), new RateLimitProperties());
     }
 
     @Nested

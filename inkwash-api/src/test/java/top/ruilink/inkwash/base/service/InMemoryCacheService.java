@@ -61,11 +61,6 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public void put(String key, Object value) {
-        store.put(key, new Entry(value, -1L));
-    }
-
-    @Override
     public <T> T get(String key, Class<T> type) {
         Entry entry = liveEntry(key);
         return entry != null && type.isInstance(entry.value()) ? type.cast(entry.value()) : null;
@@ -78,12 +73,12 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public void evict(String key) {
+    public void delete(String key) {
         store.remove(key);
     }
 
     @Override
-    public <T> T getAndDelete(String key, Class<T> type) {
+    public <T> T getAndRemove(String key, Class<T> type) {
         Entry removed = store.remove(key);
         if (removed == null || removed.isExpired(System.nanoTime())) {
             return null;
@@ -92,7 +87,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public boolean hasKey(String key) {
+    public boolean containsKey(String key) {
         return liveEntry(key) != null;
     }
 
@@ -114,13 +109,13 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public Long getIncrement(String key) {
+    public Long getLong(String key) {
         Entry entry = liveEntry(key);
         return entry != null && entry.value() instanceof Number number ? number.longValue() : null;
     }
 
     @Override
-    public void sAdd(String key, String value, Duration ttl) {
+    public void atomAdd(String key, String value, Duration ttl) {
         store.compute(key, (_, existing) -> {
             Set<String> members = new LinkedHashSet<>();
             if (existing != null && existing.value() instanceof Set<?> current) {
@@ -132,7 +127,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public Set<String> sMembers(String key) {
+    public Set<String> atomMembers(String key) {
         Entry entry = liveEntry(key);
         if (entry == null || !(entry.value() instanceof Set<?> members)) {
             return Set.of();

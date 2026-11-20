@@ -37,6 +37,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import top.ruilink.inkwash.security.csrf.OriginCheckCsrfFilter;
 import top.ruilink.inkwash.security.handler.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.jwt.JwtAuthenticationFilter;
+import top.ruilink.inkwash.security.ratelimit.AuthRateLimitFilter;
 import top.ruilink.inkwash.security.service.impl.OAuth2UserServiceImpl;
 import top.ruilink.inkwash.base.util.LocaleUtil;
 
@@ -52,15 +53,17 @@ import top.ruilink.inkwash.base.util.LocaleUtil;
 public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final OriginCheckCsrfFilter originCheckCsrfFilter;
+    private final AuthRateLimitFilter authRateLimitFilter;
     private final CorsConfigurationSource corsConfigurationSource;
     private final OAuth2UserServiceImpl customOAuth2UserService;
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, OriginCheckCsrfFilter originCheckCsrfFilter,
-        CorsConfigurationSource corsConfigurationSource, OAuth2UserServiceImpl customOAuth2UserService,
-        OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler) {
+        AuthRateLimitFilter authRateLimitFilter, CorsConfigurationSource corsConfigurationSource,
+        OAuth2UserServiceImpl customOAuth2UserService, OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.originCheckCsrfFilter = originCheckCsrfFilter;
+        this.authRateLimitFilter = authRateLimitFilter;
         this.corsConfigurationSource = corsConfigurationSource;
         this.customOAuth2UserService = customOAuth2UserService;
         this.oAuth2LoginSuccessHandler = oAuth2LoginSuccessHandler;
@@ -111,7 +114,8 @@ public class SecurityConfig {
                 // OAuth2 callback page posting a message to the parent window
                 .requestMatchers(HttpMethod.GET, "/api/auth/oauth2/token").permitAll().anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(originCheckCsrfFilter, JwtAuthenticationFilter.class);
+            .addFilterBefore(originCheckCsrfFilter, JwtAuthenticationFilter.class)
+            .addFilterBefore(authRateLimitFilter, OriginCheckCsrfFilter.class);
         return http.build();
     }
 
