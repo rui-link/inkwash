@@ -94,17 +94,18 @@ export function checkQrCode(params) {
 }
 
 /**
- * 订阅二维码登录状态推送（SSE，绕过 axios）
+ * 订阅二维码登录状态推送（SSE，绕过 axios）。
+ * 订阅令牌由生成二维码接口写入 HttpOnly Cookie，不进入 URL，
+ * 避免被网关访问日志记录；withCredentials 让浏览器自动带上该 Cookie。
  *
  * @param {string} qrCodeId 二维码ID
- * @param {string} sseToken 生成二维码接口下发的订阅令牌，仅桌面端持有，用于绑定 SSE 连接
  * @param {{ onConfirmed?: (data: {status: string, ticket?: string}) => void, onExpired?: (data: {status: string}) => void, onError?: () => void }} handlers
  * @returns {EventSource}
  */
-export function createQrEventSource(qrCodeId, sseToken, handlers = {}) {
+export function createQrEventSource(qrCodeId, handlers = {}) {
   const baseURL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
-  const url = `${baseURL}/auth/qr/sse?qrCodeId=${encodeURIComponent(qrCodeId)}&sseToken=${encodeURIComponent(sseToken || '')}`;
-  const eventSource = new EventSource(url);
+  const url = `${baseURL}/auth/qr/sse?qrCodeId=${encodeURIComponent(qrCodeId)}`;
+  const eventSource = new EventSource(url, { withCredentials: true });
 
   eventSource.addEventListener('qr', (event) => {
     let data;

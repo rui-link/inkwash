@@ -201,7 +201,6 @@ const { countdown: smsCountdown, start: startSmsCountdown } = useCountdown();
 
 const qrImage = ref('');
 const qrKey = ref('');
-const qrSseToken = ref('');
 const qrStatusText = ref(t('login.qrStatus'));
 let qrEventSource = null;
 let qrRefreshTimer = null;
@@ -321,11 +320,10 @@ const refreshQrCode = async () => {
     const res = await getQrCode('web', window.location.origin);
     qrImage.value = res.captchaImage || res.image || res.data?.captchaImage || '';
     qrKey.value = res.captchaId || res.id || res.data?.captchaId || '';
-    qrSseToken.value = res.sseToken || res.data?.sseToken || '';
     qrStatusText.value = qrImage.value ? t('login.qrStatus') : t('login.qrFailed');
     if (qrImage.value && qrKey.value) {
       autoRefreshCount = 0;
-      qrEventSource = createQrEventSource(qrKey.value, qrSseToken.value, {
+      qrEventSource = createQrEventSource(qrKey.value, {
         onConfirmed: handleQrConfirmed,
         onExpired: handleQrExpired,
       });
@@ -341,10 +339,7 @@ async function handleQrRefresh() {
     return;
   }
   try {
-    const res = await checkQrStatus({
-      qrCodeId: qrKey.value,
-      sseToken: qrSseToken.value,
-    });
+    const res = await checkQrStatus({ qrCodeId: qrKey.value });
     if (res.status === 'CONFIRMED') {
       qrStatusText.value = t('login.qrSuccess');
       await qrLogin(res.ticket);

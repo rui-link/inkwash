@@ -166,14 +166,19 @@ public class AuthController {
 
     @GetMapping("/qr/code")
     public ResponseEntity<CaptchaView> generateQrCode(@RequestParam(defaultValue = "web") String client,
-        @RequestParam(required = false) String origin) {
+        @RequestParam(required = false) String origin, HttpServletResponse response) {
         CaptchaView qrCodeView = authService.generateQrCode(client, origin);
+        // The subscription token travels in an HttpOnly cookie, never in the SSE
+        // URL where the gateway access log would capture it. Keep the field in
+        // the JSON body for non-browser clients that still pass it explicitly.
+        cookieService.writeQrSseCookie(response, qrCodeView.getCaptchaId(), qrCodeView.getSseToken());
         return ResponseEntity.ok(qrCodeView);
     }
 
     @GetMapping("/qr/check")
     public ResponseEntity<QrCodeStatusView> checkQrCodeStatus(@RequestParam String qrCodeId,
-        @RequestParam(required = false) String sseToken) {
+        @RequestParam(required = false) String sseToken, HttpServletRequest request) {
+        sseToken = resolveSseToken(request, qrCodeId, sseToken);
         String credential = authService.getQrToken(qrCodeId);
         if (credential != null && authService.verifyQrSseToken(qrCodeId, sseToken)) {
             return ResponseEntity.ok(QrCodeStatusView.confirmed(qrTicketService.issue(qrCodeId, credential)));
@@ -213,8 +218,17 @@ public class AuthController {
     }
 
     @GetMapping(value = "/qr/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter qrSse(@RequestParam String qrCodeId, @RequestParam(required = false) String sseToken) {
-        return authService.subscribeQrCode(qrCodeId, sseToken);
+    public SseEmitter qrSse(@RequestParam String qrCodeId, @RequestParam(required = false) String sseToken,
+        HttpServletRequest request) {
+        return authService.subscribeQrCode(qrCodeId, resolveSseToken(request, qrCodeId, sseToken));
+    }
+
+    /**
+     * Prefers an explicit token (legacy programmatic clients) and otherwise falls
+     * back to the HttpOnly cookie set when the QR code was generated.
+     */
+    private String resolveSseToken(HttpServletRequest request, String qrCodeId, String sseToken) {
+        return StringUtils.hasText(sseToken) ? sseToken : cookieService.readQrSseCookie(request, qrCodeId);
     }
 
     @GetMapping("/oauth2/token")

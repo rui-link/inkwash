@@ -26,6 +26,8 @@ vi.mock('@/components/SvgIcon/index.vue', () => ({
   default: { name: 'SvgIcon', template: '<span />' },
 }));
 
+import { checkQrStatus, createQrEventSource, getQrCode } from '@inkwash/share';
+
 import Login from '@/views/Login.vue';
 
 beforeEach(() => {
@@ -161,5 +163,29 @@ describe('web OAuth postMessage origin 校验 (site#8)', () => {
     await wrapper.findAll('.oauth-icon-btn')[0].trigger('click');
     await dispatchMessage({ origin: window.location.origin, source: { close: vi.fn() } });
     expect(bootstrapMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('web 扫码登录凭据不进入请求参数', () => {
+  it('SSE 与轮询只传 qrCodeId，订阅令牌交给 HttpOnly Cookie', async () => {
+    getQrCode.mockResolvedValue({ captchaImage: 'data:image/png;base64,qr', captchaId: 'qr-1' });
+    checkQrStatus.mockResolvedValue({ status: 'PENDING' });
+    const wrapper = await mountLogin();
+
+    await wrapper.find('.qr-container .submit-btn').trigger('click');
+    await flushPromises();
+
+    expect(createQrEventSource).toHaveBeenCalledTimes(1);
+    const [qrCodeId, handlers] = createQrEventSource.mock.calls[0];
+    expect(qrCodeId).toBe('qr-1');
+    expect(handlers).toEqual(
+      expect.objectContaining({ onConfirmed: expect.any(Function), onExpired: expect.any(Function) }),
+    );
+    expect(handlers).not.toHaveProperty('sseToken');
+
+    await wrapper.find('.qr-wrapper button').trigger('click');
+    await flushPromises();
+
+    expect(checkQrStatus).toHaveBeenCalledWith({ qrCodeId: 'qr-1' });
   });
 });

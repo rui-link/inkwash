@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +38,14 @@ import top.ruilink.inkwash.security.config.AuthCookieConfig;
  */
 @Service
 public class AuthCookieService {
+    /**
+     * QR SSE subscription tokens are delivered through an HttpOnly cookie instead
+     * of the query string so the gateway access log can never record the secret.
+     * The cookie is named per QR id so two login tabs stay independent.
+     */
+    private static final String QR_SSE_COOKIE_PREFIX = "qr_sse_";
+    private static final String QR_SSE_COOKIE_PATH = "/api/auth/qr";
+
     private final AuthCookieConfig properties;
     private final JwtTokenConfig jwtConfig;
 
@@ -89,6 +98,28 @@ public class AuthCookieService {
     /** Reads the refresh token cookie, possibly null */
     public String readRefreshToken(HttpServletRequest request) {
         return readCookie(request, properties.getRefreshCookie());
+    }
+
+    /**
+     * Binds the QR subscription token to the browser that generated the code.
+     * Session-scoped, HttpOnly and limited to /api/auth/qr; the value never reaches
+     * JavaScript or a URL (and therefore the gateway access log).
+     */
+    public void writeQrSseCookie(HttpServletResponse response, String qrCodeId, String sseToken) {
+        if (!properties.isEnabled() || !StringUtils.hasText(qrCodeId) || !StringUtils.hasText(sseToken)) {
+            return;
+        }
+        response.addHeader("Set-Cookie", ResponseCookie.from(QR_SSE_COOKIE_PREFIX + qrCodeId, sseToken)
+            .path(QR_SSE_COOKIE_PATH).httpOnly(true).sameSite(properties.getSameSite())
+            .secure(properties.isSecure()).build().toString());
+    }
+
+    /** Reads the subscription token for a specific QR code, possibly null. */
+    public String readQrSseCookie(HttpServletRequest request, String qrCodeId) {
+        if (!StringUtils.hasText(qrCodeId)) {
+            return null;
+        }
+        return readCookie(request, QR_SSE_COOKIE_PREFIX + qrCodeId);
     }
 
     private String readCookie(HttpServletRequest request, String name) {

@@ -1,15 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../../src/http/index.js', () => ({
   default: { get: vi.fn(), post: vi.fn() },
 }));
 
-import { refreshToken, getMe, qrLogin } from '../../src/api/auth.js';
+import { createQrEventSource, refreshToken, getMe, qrLogin } from '../../src/api/auth.js';
 import http from '../../src/http/index.js';
 
 describe('auth API cookie contract', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('refreshToken posts without a body token when omitted (cookie session)', () => {
@@ -44,5 +48,23 @@ describe('auth API cookie contract', () => {
     expect(http.post).toHaveBeenCalledWith('/auth/qr/login', {
       ticket: 'ticket1',
     });
+  });
+
+  it('createQrEventSource sends no token in the URL and enables credentials', () => {
+    const emitter = { addEventListener: vi.fn(), readyState: 0 };
+    const EventSourceMock = vi.fn(function MockEventSource() {
+      return emitter;
+    });
+    EventSourceMock.CLOSED = 2;
+    vi.stubGlobal('EventSource', EventSourceMock);
+
+    const result = createQrEventSource('qr-1', { onConfirmed: vi.fn() });
+
+    expect(result).toBe(emitter);
+    const [url, options] = EventSourceMock.mock.calls[0];
+    expect(url).toBe('/api/auth/qr/sse?qrCodeId=qr-1');
+    expect(url).not.toContain('sseToken');
+    expect(options).toEqual({ withCredentials: true });
+    expect(emitter.addEventListener).toHaveBeenCalledWith('qr', expect.any(Function));
   });
 });
