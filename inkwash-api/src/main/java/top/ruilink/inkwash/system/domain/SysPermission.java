@@ -21,7 +21,7 @@ import org.springframework.util.StringUtils;
 
 import lombok.Getter;
 import lombok.Setter;
-import top.ruilink.inkwash.base.CharConsts;
+import top.ruilink.inkwash.base.consts.CharConsts;
 import top.ruilink.inkwash.base.domain.BaseEntity;
 import top.ruilink.inkwash.base.enums.BaseStatus;
 import top.ruilink.inkwash.system.enums.MenuType;

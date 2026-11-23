@@ -15,7 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.system.mapper.NoticeMapper;
 import top.ruilink.inkwash.system.service.impl.NoticeServiceImpl;
 

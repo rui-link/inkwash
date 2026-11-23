@@ -41,7 +41,7 @@ import top.ruilink.inkwash.system.api.param.NoticeReadParam;
 import top.ruilink.inkwash.system.api.query.NoticeQuery;
 import top.ruilink.inkwash.system.api.view.NoticeView;
 import top.ruilink.inkwash.base.annotation.OperateTrace;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.domain.SysNotice;
 import top.ruilink.inkwash.system.service.NoticeService;
 

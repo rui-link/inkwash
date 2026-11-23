@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.base.config;
+package top.ruilink.inkwash.base.web;
 
 import java.util.Arrays;
 import java.util.Set;
@@ -26,7 +26,6 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.util.ClientInfoUtil;
 
 /**
  * Client information configuration supplying the trusted proxy allowlist as a

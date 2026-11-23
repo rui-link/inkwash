@@ -18,6 +18,7 @@
 package top.ruilink.inkwash.system.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -31,6 +32,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -48,9 +53,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.TokenRevocationProvider;
 import top.ruilink.inkwash.base.support.mail.MailSenderPort;
-import top.ruilink.inkwash.base.util.CryptoUtil;
-import top.ruilink.inkwash.security.service.TokenService;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.system.api.view.ResetPasswordView;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysUser;
@@ -82,7 +87,7 @@ class PasswordResetServiceImplTest {
     private MailSenderPort mailSenderPort;
 
     @Mock
-    private TokenService tokenService;
+    private TokenRevocationProvider tokenRevocationProvider;
 
     @Mock
     private TransactionTemplate transactionTemplate;
@@ -139,7 +144,7 @@ class PasswordResetServiceImplTest {
         assertTrue(view.isEmailSent(), "发送成功时 emailSent 应为 true");
         assertEquals("alice@example.com", view.getEmail(), "视图应告知发送目标邮箱");
         verify(mailSenderPort).send(eq("alice@example.com"), anyString(), anyString());
-        verify(tokenService).revokeAllForUser(1L);
+        verify(tokenRevocationProvider).revokeAllForUser(1L);
     }
 
     @Test
@@ -170,7 +175,7 @@ class PasswordResetServiceImplTest {
         verify(accountMapper).update(passwordAccount);
         verify(accountMapper, never()).create(any(SysAccount.class));
         assertTrue(view.isEmailSent());
-        verify(tokenService).revokeAllForUser(1L);
+        verify(tokenRevocationProvider).revokeAllForUser(1L);
     }
 
     @Test
@@ -199,7 +204,7 @@ class PasswordResetServiceImplTest {
         assertEquals("error.user.no_email", ex.getMessageKey());
         verify(accountMapper, never()).create(any(SysAccount.class));
         verify(accountMapper, never()).update(any(SysAccount.class));
-        verify(tokenService, never()).revokeAllForUser(1L);
+        verify(tokenRevocationProvider, never()).revokeAllForUser(1L);
     }
 
     @Test
@@ -213,7 +218,7 @@ class PasswordResetServiceImplTest {
         verify(mailSenderPort, never()).send(anyString(), anyString(), anyString());
         verify(accountMapper, never()).create(any(SysAccount.class));
         verify(accountMapper, never()).update(any(SysAccount.class));
-        verify(tokenService, never()).revokeAllForUser(3L);
+        verify(tokenRevocationProvider, never()).revokeAllForUser(3L);
     }
 
     @Test
@@ -225,7 +230,7 @@ class PasswordResetServiceImplTest {
 
         assertThrows(IllegalStateException.class, () -> passwordResetService.resetPassword(1L));
 
-        verify(tokenService, never()).revokeAllForUser(1L);
+        verify(tokenRevocationProvider, never()).revokeAllForUser(1L);
     }
 
     @Test
@@ -247,5 +252,15 @@ class PasswordResetServiceImplTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> passwordResetService.resetPassword(4L));
 
         assertEquals("error.user.deleted", ex.getMessageKey());
+    }
+
+    @Test
+    @DisplayName("PasswordResetServiceImpl 源码不得引用任何 security 类型（含 FQN 绕过）")
+    void passwordResetSource_hasNoSecurityReference() throws IOException {
+        Path source = Path.of("src/main/java/top/ruilink/inkwash/system/service/impl/PasswordResetServiceImpl.java");
+        String src = Files.readString(source, StandardCharsets.UTF_8);
+
+        assertFalse(src.contains("top.ruilink.inkwash.security"),
+            "system 不得引用 security 类型；令牌吊销必须经 base.provider.TokenRevocationProvider 开口");
     }
 }

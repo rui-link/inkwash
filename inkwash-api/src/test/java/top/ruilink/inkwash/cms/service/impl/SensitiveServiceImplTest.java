@@ -28,8 +28,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import top.ruilink.inkwash.base.domain.PageResult;
-import top.ruilink.inkwash.base.util.SensitiveMatcher;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.support.sensitive.SensitiveMatcher;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.api.query.SensitiveQuery;
 import top.ruilink.inkwash.cms.api.view.SensitiveView;
 import top.ruilink.inkwash.cms.domain.Sensitive;
@@ -124,7 +124,7 @@ class SensitiveServiceImplTest {
                 .getAnnotation(org.springframework.cache.annotation.CacheEvict.class);
 
             assertNotNull(evict, m.getName() + " 必须 @CacheEvict，否则词表改动后缓存不失效");
-            assertArrayEquals(new String[] { top.ruilink.inkwash.base.CacheConsts.SENSITIVE_WORDS_CACHE },
+            assertArrayEquals(new String[] { top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE },
                 evict.value(), m.getName() + " 必须清理同一个缓存名");
             assertTrue(evict.allEntries(), m.getName() + " 必须 allEntries = true：词表与匹配器同属一个缓存，不逐键清理");
         }
@@ -140,8 +140,8 @@ class SensitiveServiceImplTest {
 
         assertNotNull(words);
         assertNotNull(matcher);
-        assertEquals(top.ruilink.inkwash.base.CacheConsts.SENSITIVE_WORDS_CACHE, words.value()[0]);
-        assertEquals(top.ruilink.inkwash.base.CacheConsts.SENSITIVE_WORDS_CACHE, matcher.value()[0],
+        assertEquals(top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE, words.value()[0]);
+        assertEquals(top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE, matcher.value()[0],
             "两者必须同属一个缓存，否则 TTL 与失效路径会再次分叉（ISS-027）");
     }
 

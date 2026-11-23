@@ -39,7 +39,7 @@ import top.ruilink.inkwash.base.support.file.mapper.FileMapper;
 import top.ruilink.inkwash.base.support.file.api.query.FileQuery;
 import top.ruilink.inkwash.base.support.file.service.FileStorageService;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.base.support.file.util.MimeTypeValidator;
 import top.ruilink.inkwash.base.util.PageUtil;
 

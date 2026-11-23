@@ -19,7 +19,7 @@ package top.ruilink.inkwash.cms.service.impl;
 
 import org.springframework.data.domain.PageImpl;
 import top.ruilink.inkwash.base.util.PageUtil;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

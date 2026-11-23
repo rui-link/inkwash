@@ -46,7 +46,7 @@ import cn.hutool.captcha.LineCaptcha;
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.consts.AuthConsts;
 import top.ruilink.inkwash.base.service.CacheService;
-import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.config.CredentialConfig;
 import top.ruilink.inkwash.security.config.QrLoginConfig;
@@ -148,7 +148,7 @@ public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
         }
         boolean verified = entry.code().equalsIgnoreCase(inputCode);
         if (verified) {
-            CaptchaEntry claimed = cacheService.getAndDelete(key, CaptchaEntry.class);
+            CaptchaEntry claimed = cacheService.getAndRemove(key, CaptchaEntry.class);
             if (claimed != null && claimed.code().equalsIgnoreCase(inputCode)) {
                 log.debug("图形验证码验证成功, captchaId={}", captchaId);
                 return true;
@@ -261,7 +261,7 @@ public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
 
     @Override
     public boolean isQrCodeValid(String qrCodeId) {
-        return cacheService.hasKey(qrKey(qrCodeId));
+        return cacheService.containsKey(qrKey(qrCodeId));
     }
 
     @Override

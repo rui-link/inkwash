@@ -23,7 +23,7 @@ import java.util.Objects;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import top.ruilink.inkwash.base.CharConsts;
+import top.ruilink.inkwash.base.consts.CharConsts;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysUser;

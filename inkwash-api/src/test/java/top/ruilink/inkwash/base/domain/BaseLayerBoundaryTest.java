@@ -30,7 +30,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Guards the layer boundary required by design doc S1 (ISS-048).
@@ -79,10 +79,10 @@ class BaseLayerBoundaryTest {
     @Test
     @DisplayName("跨层取当前用户的唯一入口是 CurrentUserProvider")
     void currentUserIsReachedThroughTheAbstraction() throws IOException {
-        Path provider = BASE.resolve("util/CurrentUserProvider.java");
+        Path provider = BASE.resolve("provider/CurrentUserProvider.java");
         assertTrue(Files.exists(provider), "base 侧必须有 CurrentUserProvider 抽象，否则调用方会退回直接依赖 security");
 
-        Path installer = Path.of("src/main/java/top/ruilink/inkwash/security/config/CurrentUserProviderInstaller.java");
+        Path installer = Path.of("src/main/java/top/ruilink/inkwash/security/adapter/CurrentUserProviderInstaller.java");
         assertTrue(Files.exists(installer), "security 侧必须有装配类，否则运行期拿不到当前用户");
 
         String installerSrc = Files.readString(installer, StandardCharsets.UTF_8);

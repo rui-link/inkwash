@@ -42,8 +42,8 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.cache.annotation.CacheEvict;
 
-import top.ruilink.inkwash.base.CacheConsts;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.consts.CacheConsts;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.system.api.param.GroupParam;
 import top.ruilink.inkwash.system.api.view.GroupView;
 import top.ruilink.inkwash.system.domain.SysGroup;

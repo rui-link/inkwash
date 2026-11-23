@@ -35,7 +35,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.CharConsts;
+import top.ruilink.inkwash.base.consts.CharConsts;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.security.api.param.LoginParam;

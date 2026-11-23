@@ -31,8 +31,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.advice.ProblemDetailWriter;
-import top.ruilink.inkwash.base.util.LocaleUtil;
-import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
 
 import tools.jackson.databind.json.JsonMapper;
 

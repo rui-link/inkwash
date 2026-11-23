@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static top.ruilink.inkwash.base.CacheConsts.MENU_TREE_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.ROLE_PERMISSIONS_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.SENSITIVE_WORDS_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.USER_PERMISSIONS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.MENU_TREE_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.ROLE_PERMISSIONS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.USER_PERMISSIONS_CACHE;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;

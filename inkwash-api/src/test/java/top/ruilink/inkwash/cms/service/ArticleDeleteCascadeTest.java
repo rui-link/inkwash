@@ -23,7 +23,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.enums.ArticleStatus;
 import top.ruilink.inkwash.cms.mapper.ArticleMapper;

@@ -15,13 +15,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.security.config;
+package top.ruilink.inkwash.security.adapter;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.security.util.SecurityUtil;
 
 /**

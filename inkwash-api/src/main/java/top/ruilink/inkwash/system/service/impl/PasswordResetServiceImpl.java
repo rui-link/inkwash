@@ -27,9 +27,10 @@ import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.TokenRevocationProvider;
 import top.ruilink.inkwash.base.support.mail.MailSenderPort;
-import top.ruilink.inkwash.base.util.CryptoUtil;
-import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.system.api.view.ResetPasswordView;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysIdentity;
@@ -65,7 +66,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final AccountMapper accountMapper;
     private final IdentityService identityService;
     private final MailSenderPort mailSenderPort;
-    private final top.ruilink.inkwash.security.service.TokenService tokenService;
+    private final TokenRevocationProvider tokenRevocationProvider;
     /**
      * 写库段落的事务边界由它显式划定：发信必须在事务之外，因此整个方法不能挂
      * {@code @Transactional}。
@@ -73,13 +74,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final TransactionTemplate transactionTemplate;
 
     public PasswordResetServiceImpl(UserMapper userMapper, AccountMapper accountMapper, IdentityService identityService,
-        MailSenderPort mailSenderPort, top.ruilink.inkwash.security.service.TokenService tokenService,
+        MailSenderPort mailSenderPort, TokenRevocationProvider tokenRevocationProvider,
         TransactionTemplate transactionTemplate) {
         this.userMapper = userMapper;
         this.accountMapper = accountMapper;
         this.identityService = identityService;
         this.mailSenderPort = mailSenderPort;
-        this.tokenService = tokenService;
+        this.tokenRevocationProvider = tokenRevocationProvider;
         this.transactionTemplate = transactionTemplate;
     }
 
@@ -115,7 +116,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
         // 旧密码可能仍在其它设备生效：全量吊销该用户的所有登录令牌（P2-8）。
         // 放在提交之后——回滚时不应让旧会话先失效。
-        tokenService.revokeAllForUser(userId);
+        tokenRevocationProvider.revokeAllForUser(userId);
 
         log.info("重置密码成功, userId={}, email={}", userId, MaskUtil.maskEmail(user.getEmail()));
 

@@ -65,7 +65,7 @@ class MonitorLayerBoundaryTest {
     @Test
     @DisplayName("monitor 的当前用户访问经 CurrentUserProvider 抽象")
     void monitorReachesCurrentUserThroughTheAbstraction() {
-        Path provider = Path.of("src/main/java/top/ruilink/inkwash/base/util/CurrentUserProvider.java");
+        Path provider = Path.of("src/main/java/top/ruilink/inkwash/base/provider/CurrentUserProvider.java");
         assertTrue(Files.exists(provider), "base 必须提供 CurrentUserProvider，monitor 侧才可替换 SecurityUtil");
     }
 }

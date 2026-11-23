@@ -37,7 +37,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import top.ruilink.inkwash.base.enums.AuthType;
-import top.ruilink.inkwash.base.util.ClientInfoUtil;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.base.event.LoginEvent;
 import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.service.OAuth2LoginService;

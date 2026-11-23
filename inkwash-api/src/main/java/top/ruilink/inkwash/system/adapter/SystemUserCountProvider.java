@@ -15,11 +15,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.system.service.impl;
+package top.ruilink.inkwash.system.adapter;
 
 import org.springframework.stereotype.Component;
 
-import top.ruilink.inkwash.base.port.UserCountProvider;
+import top.ruilink.inkwash.base.provider.UserCountProvider;
 import top.ruilink.inkwash.system.mapper.UserMapper;
 
 /**

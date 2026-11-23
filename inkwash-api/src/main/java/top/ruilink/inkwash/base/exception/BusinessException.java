@@ -19,7 +19,7 @@ package top.ruilink.inkwash.base.exception;
 
 import org.springframework.http.HttpStatus;
 
-import top.ruilink.inkwash.base.util.LocaleUtil;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
  * Base class for business exceptions.

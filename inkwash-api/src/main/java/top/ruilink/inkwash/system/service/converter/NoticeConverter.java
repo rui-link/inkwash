@@ -24,7 +24,7 @@ import top.ruilink.inkwash.system.api.view.NoticeView;
 import top.ruilink.inkwash.system.domain.SysNotice;
 import top.ruilink.inkwash.system.enums.NoticeStatus;
 import top.ruilink.inkwash.system.enums.NoticeType;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Notice entity to view and notice param to entity converter.

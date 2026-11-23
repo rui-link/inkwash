@@ -17,7 +17,7 @@
  */
 package top.ruilink.inkwash.cms.service.impl;
 
-import static top.ruilink.inkwash.base.CacheConsts.SENSITIVE_WORDS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +26,8 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageImpl;
 import top.ruilink.inkwash.base.util.PageUtil;
-import top.ruilink.inkwash.base.util.SortValidator;
-import top.ruilink.inkwash.base.util.SensitiveMatcher;
+import top.ruilink.inkwash.base.web.SortValidator;
+import top.ruilink.inkwash.base.support.sensitive.SensitiveMatcher;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

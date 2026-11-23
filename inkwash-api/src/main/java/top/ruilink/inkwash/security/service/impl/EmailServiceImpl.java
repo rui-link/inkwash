@@ -30,7 +30,7 @@ import org.springframework.util.StringUtils;
 
 import jakarta.mail.MessagingException;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.security.config.CredentialConfig;
 import top.ruilink.inkwash.security.config.MailProperties;
 import top.ruilink.inkwash.security.service.EmailService;

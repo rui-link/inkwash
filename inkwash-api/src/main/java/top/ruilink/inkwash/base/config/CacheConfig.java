@@ -17,12 +17,12 @@
  */
 package top.ruilink.inkwash.base.config;
 
-import static top.ruilink.inkwash.base.CacheConsts.GENERAL_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.GENERAL_TTL_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.MENU_TREE_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.ROLE_PERMISSIONS_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.SENSITIVE_WORDS_CACHE;
-import static top.ruilink.inkwash.base.CacheConsts.USER_PERMISSIONS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_TTL_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.MENU_TREE_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.ROLE_PERMISSIONS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.USER_PERMISSIONS_CACHE;
 
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -57,7 +57,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
  *
  * <p>
  * The per-cache names all come from
- * {@link top.ruilink.inkwash.base.CacheConsts} so the Caffeine and Redis
+ * {@link top.ruilink.inkwash.base.consts.CacheConsts} so the Caffeine and Redis
  * branches cannot drift apart: they are declared side by side in the same
  * block, and a name used as a bare literal in only one branch would make
  * {@code @Cacheable} resolve against a differently-named cache depending on

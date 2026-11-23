@@ -24,7 +24,7 @@ import org.springframework.test.context.jdbc.Sql;
 import top.ruilink.inkwash.base.config.MybatisConfig;
 import top.ruilink.inkwash.base.domain.StatisticEntry;
 import top.ruilink.inkwash.base.enums.StatisticUnit;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.api.query.ArticleQuery;
 import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.domain.ArticleTally;

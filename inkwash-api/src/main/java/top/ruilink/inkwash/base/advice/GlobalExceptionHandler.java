@@ -41,7 +41,7 @@ import top.ruilink.inkwash.base.exception.AuthException;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.exception.ConflictException;
 import top.ruilink.inkwash.base.exception.NotFoundException;
-import top.ruilink.inkwash.base.util.LocaleUtil;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
  * Global exception handler producing problem detail responses.

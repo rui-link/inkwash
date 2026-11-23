@@ -30,7 +30,7 @@ import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.credential.PasswordCredential;
-import top.ruilink.inkwash.base.util.CryptoUtil;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.system.service.AccountService;
 import top.ruilink.inkwash.system.service.IdentityService;
 import top.ruilink.inkwash.system.service.UserService;

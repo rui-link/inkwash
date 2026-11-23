@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import top.ruilink.inkwash.system.api.param.PreferenceParam;
 import top.ruilink.inkwash.system.api.view.PreferenceView;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.domain.SysPreference;
 import top.ruilink.inkwash.system.mapper.PreferenceMapper;
 import top.ruilink.inkwash.system.service.PreferenceService;

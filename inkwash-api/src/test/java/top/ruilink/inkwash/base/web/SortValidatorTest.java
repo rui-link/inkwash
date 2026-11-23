@@ -1,4 +1,4 @@
-package top.ruilink.inkwash.base.util;
+package top.ruilink.inkwash.base.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

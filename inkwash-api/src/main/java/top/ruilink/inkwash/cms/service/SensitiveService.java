@@ -20,7 +20,7 @@ package top.ruilink.inkwash.cms.service;
 import java.util.List;
 
 import top.ruilink.inkwash.base.domain.PageResult;
-import top.ruilink.inkwash.base.util.SensitiveMatcher;
+import top.ruilink.inkwash.base.support.sensitive.SensitiveMatcher;
 import top.ruilink.inkwash.cms.api.param.SensitiveParam;
 import top.ruilink.inkwash.cms.api.query.SensitiveQuery;
 import top.ruilink.inkwash.cms.api.view.SensitiveView;

@@ -37,7 +37,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.base.util.CryptoUtil;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
 import top.ruilink.inkwash.security.config.CredentialConfig;
 import top.ruilink.inkwash.security.service.CaptchaService;

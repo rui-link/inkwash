@@ -26,7 +26,7 @@ import java.lang.annotation.Target;
 import com.fasterxml.jackson.annotation.JacksonAnnotationsInside;
 import tools.jackson.databind.annotation.JsonSerialize;
 
-import top.ruilink.inkwash.base.util.DataMaskSerializer;
+import top.ruilink.inkwash.base.support.mask.DataMaskSerializer;
 
 /**
  * Annotation marking fields for sensitive value masking.

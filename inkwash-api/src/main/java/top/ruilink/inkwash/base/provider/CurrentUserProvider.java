@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.base.util;
+package top.ruilink.inkwash.base.provider;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -34,7 +34,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
  * <p>
  * The direction is now inverted: {@code base} declares this abstraction, and
  * the {@code security} layer installs an implementation at startup. This
- * mirrors how {@link LocaleUtil} is wired — a static holder fed by a Spring
+ * mirrors how {@link top.ruilink.inkwash.base.support.i18n.LocaleUtil} is wired — a static holder fed by a Spring
  * bean from the owning module.
  *
  * <p>

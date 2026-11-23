@@ -66,7 +66,7 @@ class CategoryLevelTest {
     @Mock
     private ArticleMapper articleMapper;
     @Mock
-    private top.ruilink.inkwash.base.util.SortValidator sortValidator;
+    private top.ruilink.inkwash.base.web.SortValidator sortValidator;
 
     @InjectMocks
     private CategoryServiceImpl categoryService;

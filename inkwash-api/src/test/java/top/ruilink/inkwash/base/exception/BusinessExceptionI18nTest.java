@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
-import top.ruilink.inkwash.base.util.LocaleUtil;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
  * Locks the {@code messageKey} contract introduced by ISS-018 / ISS-041 /

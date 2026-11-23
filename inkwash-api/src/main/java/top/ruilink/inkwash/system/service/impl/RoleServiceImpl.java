@@ -23,7 +23,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.PageImpl;
 import top.ruilink.inkwash.base.util.PageUtil;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +33,7 @@ import org.springframework.util.StringUtils;
 
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.base.CacheConsts;
+import top.ruilink.inkwash.base.consts.CacheConsts;
 import top.ruilink.inkwash.system.api.param.RoleParam;
 import top.ruilink.inkwash.system.api.query.RoleQuery;
 import top.ruilink.inkwash.system.api.view.RoleView;

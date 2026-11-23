@@ -30,11 +30,11 @@ import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.CharConsts;
+import top.ruilink.inkwash.base.consts.CharConsts;
 import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.service.CacheService;
-import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.security.adapter.SysUserDetailsService;
 import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
@@ -120,13 +120,13 @@ public class TokenServiceImpl implements TokenService {
             throw new BusinessException("error.auth.refresh_malformed");
         }
 
-        if (cacheService.hasKey("jwt:revoked:" + fam)) {
+        if (cacheService.containsKey("jwt:revoked:" + fam)) {
             throw new BusinessException("error.auth.token_expired");
         }
         if (!cacheService.putIfAbsent("jwt:consumed:" + jti, fam, refreshTokenTtl())) {
             cacheService.put("jwt:revoked:" + fam, true, refreshTokenTtl());
             revokeFamilyAccessJtis(fam);
-            cacheService.evict("jwt:consumed:" + jti);
+            cacheService.delete("jwt:consumed:" + jti);
             log.warn("检测到刷新令牌重用，已撤销令牌家族 fam={}", fam);
             throw new BusinessException("error.auth.token_reuse_detected");
         }
@@ -211,12 +211,12 @@ public class TokenServiceImpl implements TokenService {
     public boolean isTokenRevoked(String token) {
         if (token == null)
             return false;
-        if (cacheService.hasKey("jwt:blacklist:" + token)) {
+        if (cacheService.containsKey("jwt:blacklist:" + token)) {
             return true;
         }
         try {
             String jti = jwtTokenProvider.parseToken(token).get("jti", String.class);
-            if (jti != null && cacheService.hasKey("jwt:revoked-jti:" + jti)) {
+            if (jti != null && cacheService.containsKey("jwt:revoked-jti:" + jti)) {
                 return true;
             }
         } catch (Exception e) {
@@ -234,11 +234,11 @@ public class TokenServiceImpl implements TokenService {
             return;
         try {
             int revoked = 0;
-            for (String fam : cacheService.sMembers("jwt:user-fams:" + userId)) {
+            for (String fam : cacheService.atomMembers("jwt:user-fams:" + userId)) {
                 cacheService.put("jwt:revoked:" + fam, true, refreshTokenTtl());
                 revoked++;
             }
-            for (String jti : cacheService.sMembers("jwt:active-jti:" + userId)) {
+            for (String jti : cacheService.atomMembers("jwt:active-jti:" + userId)) {
                 cacheService.put("jwt:revoked-jti:" + jti, true, accessTokenTtl());
                 revoked++;
             }
@@ -255,7 +255,7 @@ public class TokenServiceImpl implements TokenService {
     public boolean isAccessJtiRevoked(Long userId, String jti) {
         if (jti == null)
             return false;
-        boolean revoked = cacheService.hasKey("jwt:revoked-jti:" + jti);
+        boolean revoked = cacheService.containsKey("jwt:revoked-jti:" + jti);
         if (revoked) {
             log.info("命中按用户吊销的 access jti, userId={}, jti={}", userId, jti);
         }
@@ -269,7 +269,7 @@ public class TokenServiceImpl implements TokenService {
      * can walk the full index.
      */
     private void registerIndex(String key, String id, Duration ttl) {
-        cacheService.sAdd(key, id, ttl);
+        cacheService.atomAdd(key, id, ttl);
     }
 
     private void registerFamily(Long userId, String fam) {
@@ -281,11 +281,11 @@ public class TokenServiceImpl implements TokenService {
     }
 
     private void registerFamilyAccessJti(String fam, String jti) {
-        cacheService.sAdd("jwt:fam-access-jtis:" + fam, jti, refreshTokenTtl());
+        cacheService.atomAdd("jwt:fam-access-jtis:" + fam, jti, refreshTokenTtl());
     }
 
     private void revokeFamilyAccessJtis(String fam) {
-        for (String jti : cacheService.sMembers("jwt:fam-access-jtis:" + fam)) {
+        for (String jti : cacheService.atomMembers("jwt:fam-access-jtis:" + fam)) {
             cacheService.put("jwt:revoked-jti:" + jti, true, accessTokenTtl());
         }
     }

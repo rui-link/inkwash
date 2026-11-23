@@ -39,11 +39,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.multipart.MultipartFile;
 import top.ruilink.inkwash.base.annotation.OperateTrace;
-import top.ruilink.inkwash.base.util.ClientInfoUtil;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.monitor.domain.Journal;
 import top.ruilink.inkwash.monitor.service.JournalService;
 import top.ruilink.inkwash.monitor.support.AuditLossMetrics;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Operation trace recording aspect.

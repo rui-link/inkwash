@@ -27,21 +27,21 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.util.StringUtils;
 import top.ruilink.inkwash.base.util.PageUtil;
 import top.ruilink.inkwash.system.config.RegisterProperties;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.CacheConsts;
+import top.ruilink.inkwash.base.consts.CacheConsts;
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.BaseStatus;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.enums.IdentityVerifier;
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.base.util.CryptoUtil;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.api.param.UserParam;
 import top.ruilink.inkwash.system.api.query.UserQuery;
 import top.ruilink.inkwash.system.api.view.ResetPasswordView;

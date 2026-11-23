@@ -18,7 +18,7 @@
 package top.ruilink.inkwash.system.domain.credential;
 
 import top.ruilink.inkwash.base.enums.AuthType;
-import top.ruilink.inkwash.base.util.CryptoUtil;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 
 /**
  * Password credential record verifying plaintext against stored hash.

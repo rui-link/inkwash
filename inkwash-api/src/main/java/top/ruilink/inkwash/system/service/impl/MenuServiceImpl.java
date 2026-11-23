@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageImpl;
 import top.ruilink.inkwash.base.util.PageUtil;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -34,11 +34,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
-import static top.ruilink.inkwash.base.CacheConsts.MENU_TREE_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.MENU_TREE_CACHE;
 
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.api.param.MenuParam;
 import top.ruilink.inkwash.system.api.query.MenuQuery;
 import top.ruilink.inkwash.system.api.view.MenuTreeView;

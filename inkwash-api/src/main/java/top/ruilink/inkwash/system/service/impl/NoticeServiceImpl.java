@@ -23,7 +23,7 @@ import java.util.Set;
 
 import org.springframework.data.domain.PageImpl;
 import top.ruilink.inkwash.base.util.PageUtil;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +39,7 @@ import top.ruilink.inkwash.system.enums.NoticeStatus;
 import top.ruilink.inkwash.system.mapper.NoticeMapper;
 import top.ruilink.inkwash.system.service.NoticeService;
 import top.ruilink.inkwash.system.service.converter.NoticeConverter;
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Announcement and per-user message service implementation.

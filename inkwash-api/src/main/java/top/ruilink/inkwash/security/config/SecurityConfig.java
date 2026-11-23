@@ -39,7 +39,7 @@ import top.ruilink.inkwash.security.handler.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.jwt.JwtAuthenticationFilter;
 import top.ruilink.inkwash.security.ratelimit.AuthRateLimitFilter;
 import top.ruilink.inkwash.security.service.impl.OAuth2UserServiceImpl;
-import top.ruilink.inkwash.base.util.LocaleUtil;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
  * HTTP security filter chain configuration.

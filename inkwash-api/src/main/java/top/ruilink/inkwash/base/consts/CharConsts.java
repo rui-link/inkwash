@@ -15,20 +15,21 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.base.port;
+package top.ruilink.inkwash.base.consts;
 
 /**
- * Read-only user count port, declared by {@code base} so upper modules can ask
- * for the registered-user total without importing {@code system}'s mapper
- * layer.
+ * Global character and symbol constants.
  *
  * @author Dyllon
  * @since 0.5.1
  */
-public interface UserCountProvider {
+public interface CharConsts {
 
-    /**
-     * @return the number of non-deleted registered users
-     */
-    long countUsers();
+    String COLON = ":";
+
+    String COMMA = ",";
+
+    String UNDERLINE = "_";
+
+    String HORIZONTAL = "-";
 }

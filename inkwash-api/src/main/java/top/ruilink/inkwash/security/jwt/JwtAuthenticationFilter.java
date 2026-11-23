@@ -31,7 +31,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.util.LocaleUtil;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 import top.ruilink.inkwash.security.adapter.SysUserDetailsService;
 import top.ruilink.inkwash.security.service.TokenService;
 

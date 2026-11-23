@@ -45,10 +45,13 @@ import org.junit.jupiter.params.provider.CsvSource;
  * packages.
  *
  * <p>
- * {@code security}'s {@code TokenService} via a fully qualified name (an fully
- * qualified name (an import-statement ban alone would miss it) and
- * {@code security.adapter} registers components reading {@code system} domains
- * — both accepted by the plan as adapter-layer documentation items.
+ * The former {@code system} → {@code security} edge through a fully qualified
+ * {@code TokenService} reference (which an import-statement ban alone would
+ * miss) has been removed: {@code PasswordResetServiceImpl} now revokes via
+ * {@code base.provider.TokenRevocationProvider}, implemented in
+ * {@code security.adapter}. {@code security.adapter} registering components
+ * reading {@code system} domains remains an accepted adapter-layer
+ * documentation item.
  *
  * @author Dyllon
  * @since 0.5.1

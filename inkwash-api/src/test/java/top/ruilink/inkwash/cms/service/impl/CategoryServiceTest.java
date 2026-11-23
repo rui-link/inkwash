@@ -16,7 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.api.param.CategoryParam;
 import top.ruilink.inkwash.cms.domain.Category;
 import top.ruilink.inkwash.cms.mapper.ArticleMapper;

@@ -41,7 +41,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
-import top.ruilink.inkwash.base.util.SortValidator;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.domain.ArticleTally;
 import top.ruilink.inkwash.cms.enums.ArticleStatus;

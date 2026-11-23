@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.base.util;
+package top.ruilink.inkwash.base.support.mask;
 
 import java.lang.reflect.Method;
 
@@ -26,6 +26,7 @@ import tools.jackson.databind.ValueSerializer;
 
 import top.ruilink.inkwash.base.annotation.DataMask;
 import top.ruilink.inkwash.base.annotation.DataMask.MaskType;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Jackson serializer masking sensitive string fields during output.

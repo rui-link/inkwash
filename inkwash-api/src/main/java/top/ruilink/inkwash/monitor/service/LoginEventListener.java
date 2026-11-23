@@ -23,7 +23,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.util.ClientInfoUtil;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.base.event.LoginEvent;
 import top.ruilink.inkwash.base.event.LogoutEvent;
 import top.ruilink.inkwash.monitor.domain.LoginInfo;

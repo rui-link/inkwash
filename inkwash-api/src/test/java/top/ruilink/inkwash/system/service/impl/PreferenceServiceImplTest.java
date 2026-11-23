@@ -22,7 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import tools.jackson.databind.json.JsonMapper;
 
-import top.ruilink.inkwash.base.util.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.api.param.PreferenceParam;
 import top.ruilink.inkwash.system.api.view.PreferenceView;
 import top.ruilink.inkwash.system.domain.SysPreference;

@@ -29,10 +29,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.CharConsts;
+import top.ruilink.inkwash.base.consts.CharConsts;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
-import top.ruilink.inkwash.base.util.MaskUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysIdentity;
 import top.ruilink.inkwash.system.domain.SysPermission;

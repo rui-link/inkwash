@@ -110,6 +110,51 @@ class PackageLayoutTest {
         }
     }
 
+    @Test
+    @DisplayName("base/util 只保留无状态纯函数工具")
+    void utilPackage_containsOnlyPureFunctionUtils() throws IOException {
+        Path utilDir = MAIN_ROOT.resolve("base").resolve("util");
+        assertTrue(Files.isDirectory(utilDir), "base/util 目录应存在");
+
+        List<String> pureUtils = List.of("EnumUtil.java", "PageUtil.java", "SlugUtil.java");
+
+        List<String> actual = javaFilesIn(utilDir).stream().map(p -> p.getFileName().toString()).sorted().toList();
+        List<String> offenders = actual.stream().filter(name -> !pureUtils.contains(name)).toList();
+
+        assertTrue(offenders.isEmpty(),
+            "base/util 只应保留无状态纯函数工具（PageUtil/SlugUtil/EnumUtil），以下文件应迁出：" + offenders);
+        assertTrue(actual.containsAll(pureUtils), "base/util 应保留全部纯函数工具：" + pureUtils);
+    }
+
+    @Test
+    @DisplayName("base/util 不得出现 Spring 装配注解")
+    void utilPackage_hasNoSpringStereotypes() throws IOException {
+        Path utilDir = MAIN_ROOT.resolve("base").resolve("util");
+        assertTrue(Files.isDirectory(utilDir), "base/util 目录应存在");
+
+        List<String> offenders = new ArrayList<>();
+        for (Path file : javaFilesIn(utilDir)) {
+            String source = Files.readString(file, StandardCharsets.UTF_8);
+            if (source.contains("@Component") || source.contains("@Service")) {
+                offenders.add(file.getFileName().toString());
+            }
+        }
+        assertTrue(offenders.isEmpty(),
+            "base/util 只放无状态纯函数，不得出现 @Component / @Service（见 system-design.md §2.1）：" + offenders);
+    }
+
+    @Test
+    @DisplayName("base 目录重排后的目标文件均存在")
+    void baseRelocation_targetFilesExist() throws IOException {
+        List<String> expected = List.of("base/consts/CacheConsts", "base/consts/CharConsts",
+            "base/config/DatabaseInitializer", "base/support/mask/MaskUtil", "base/support/mask/DataMaskSerializer",
+            "base/support/crypto/CryptoUtil", "base/support/i18n/LocaleUtil", "base/support/sensitive/SensitiveMatcher",
+            "base/web/SortValidator", "base/web/ClientInfoUtil", "base/web/ClientInfoConfig");
+        for (String fqn : expected) {
+            assertTrue(Files.isRegularFile(MAIN_ROOT.resolve(fqn + ".java")), fqn + ".java 应存在");
+        }
+    }
+
     private static boolean isTypeHandler(Class<?> type) {
         return org.apache.ibatis.type.BaseTypeHandler.class.isAssignableFrom(type);
     }
