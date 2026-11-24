@@ -28,18 +28,18 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 import top.ruilink.inkwash.base.support.file.config.FileStorageProperties;
 import top.ruilink.inkwash.security.adapter.SysUserDetailsService;
-import top.ruilink.inkwash.security.config.AuthCookieConfig;
 import top.ruilink.inkwash.security.config.CorsConfig;
 import top.ruilink.inkwash.security.config.SecurityConfig;
-import top.ruilink.inkwash.security.csrf.OriginCheckCsrfFilter;
-import top.ruilink.inkwash.security.handler.OAuth2LoginSuccessHandler;
+import top.ruilink.inkwash.security.guard.AuthCookieProperties;
+import top.ruilink.inkwash.security.guard.OriginCheckCsrfFilter;
+import top.ruilink.inkwash.security.guard.RateLimitProperties;
+import top.ruilink.inkwash.security.guard.RateLimiterService;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.license.LicenseInterceptor;
-import top.ruilink.inkwash.security.ratelimit.RateLimitProperties;
-import top.ruilink.inkwash.security.ratelimit.RateLimiterService;
+import top.ruilink.inkwash.security.oauth2.OAuth2LoginSuccessHandler;
+import top.ruilink.inkwash.security.oauth2.OAuth2UserAdapter;
 import top.ruilink.inkwash.security.service.TokenService;
-import top.ruilink.inkwash.security.service.impl.OAuth2UserServiceImpl;
 
 /**
  * Shared slice-test wiring: the real security chain, the servlet-layer filters
@@ -76,7 +76,7 @@ public abstract class WebMvcSliceSupport {
     protected CorsConfig corsConfig;
 
     @MockitoBean
-    protected AuthCookieConfig authCookieConfig;
+    protected AuthCookieProperties authCookieConfig;
 
     @MockitoBean
     protected RateLimiterService rateLimiterService;
@@ -91,7 +91,7 @@ public abstract class WebMvcSliceSupport {
     protected CorsConfigurationSource corsConfigurationSource;
 
     @MockitoBean
-    protected OAuth2UserServiceImpl oauth2UserService;
+    protected OAuth2UserAdapter oauth2UserService;
 
     @MockitoBean
     protected OAuth2LoginSuccessHandler oauth2LoginSuccessHandler;
@@ -119,7 +119,7 @@ public abstract class WebMvcSliceSupport {
          * {@code @Configuration} and therefore outside the MVC slice.
          */
         @Bean
-        OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieConfig authCookieConfig) {
+        OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties authCookieConfig) {
             return new OriginCheckCsrfFilter(corsConfig, authCookieConfig);
         }
     }

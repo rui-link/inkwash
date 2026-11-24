@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import top.ruilink.inkwash.base.consts.AuthConsts;
 import top.ruilink.inkwash.base.service.InMemoryCacheService;
-import top.ruilink.inkwash.security.config.CredentialConfig;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
 
 /**
  * Login failure counting, account lockout, and concurrent attempt unit tests.
@@ -29,13 +29,13 @@ class LoginAttemptServiceImplTest {
     private static final int MAX_ERROR_TIMES = 3;
     private static final int LOCK_MINUTES = 10;
 
-    private CredentialConfig credentialConfig;
+    private CredentialProperties credentialConfig;
     private InMemoryCacheService cacheService;
     private LoginAttemptServiceImpl loginAttemptService;
 
     @BeforeEach
     void setUp() {
-        credentialConfig = new CredentialConfig();
+        credentialConfig = new CredentialProperties();
         credentialConfig.getPassword().setMaxErrorTimes(MAX_ERROR_TIMES);
         credentialConfig.getPassword().setLockMinutes(LOCK_MINUTES);
         cacheService = new InMemoryCacheService();

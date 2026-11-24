@@ -37,7 +37,7 @@ import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.mapper.InteractionMapper;
 import top.ruilink.inkwash.cms.service.impl.InteractionServiceImpl;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Interaction service unit tests for paged favorites, agrees, and commented

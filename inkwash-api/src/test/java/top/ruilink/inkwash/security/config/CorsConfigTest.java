@@ -9,7 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import top.ruilink.inkwash.security.config.CorsConfig;
-import top.ruilink.inkwash.security.config.CorsProperties;
+import top.ruilink.inkwash.security.guard.CorsProperties;
 
 /**
  * CORS allowed origin parsing and normalization unit tests.

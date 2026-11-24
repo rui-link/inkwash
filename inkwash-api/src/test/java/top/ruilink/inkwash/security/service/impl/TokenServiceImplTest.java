@@ -37,7 +37,7 @@ import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.security.adapter.SysUserDetailsService;
 import top.ruilink.inkwash.base.api.view.AccountView;
-import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
+import top.ruilink.inkwash.security.jwt.JwtProperties;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysUser;
@@ -56,7 +56,7 @@ class TokenServiceImplTest {
     private JwtTokenProvider jwtTokenProvider;
 
     @Mock
-    private JwtTokenConfig jwtConfig;
+    private JwtProperties jwtConfig;
 
     @Mock
     private SysUserDetailsService userDetailsService;

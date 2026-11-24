@@ -25,7 +25,7 @@ import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
-import top.ruilink.inkwash.security.config.CredentialConfig;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
 import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.system.domain.SysAccount;
@@ -47,7 +47,7 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
 
     private final CaptchaService captchaService;
     private final LoginAttemptService loginAttemptService;
-    private final CredentialConfig credentialConfig;
+    private final CredentialProperties credentialConfig;
 
     /**
      * Pre-computed password hash for the timing-equal dummy verify on unknown
@@ -58,7 +58,7 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
 
     public PasswordLoginStrategy(CaptchaService captchaService, LoginAttemptService loginAttemptService,
         AccountService accountService, UserService userService, IdentityService identityService,
-        CredentialConfig credentialConfig) {
+        CredentialProperties credentialConfig) {
         super(userService, accountService, identityService);
         this.captchaService = captchaService;
         this.loginAttemptService = loginAttemptService;

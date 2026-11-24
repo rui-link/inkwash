@@ -30,7 +30,7 @@ import top.ruilink.inkwash.cms.api.view.DashboardView;
 import top.ruilink.inkwash.cms.api.view.StatisticView;
 import top.ruilink.inkwash.cms.service.DashboardService;
 import top.ruilink.inkwash.cms.service.DashboardStatsService;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Dashboard statistics REST endpoints.

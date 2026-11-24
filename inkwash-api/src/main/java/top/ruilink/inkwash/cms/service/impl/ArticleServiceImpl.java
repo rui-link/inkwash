@@ -59,8 +59,8 @@ import top.ruilink.inkwash.cms.service.SensitiveService;
 import top.ruilink.inkwash.cms.service.converter.ArticleConverter;
 import top.ruilink.inkwash.cms.service.converter.CategoryConverter;
 import top.ruilink.inkwash.cms.service.converter.TermConverter;
-import top.ruilink.inkwash.security.util.SecurityUtil;
-import top.ruilink.inkwash.security.xss.XssUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.security.guard.XssUtil;
 import top.ruilink.inkwash.system.domain.SysUser;
 
 /**

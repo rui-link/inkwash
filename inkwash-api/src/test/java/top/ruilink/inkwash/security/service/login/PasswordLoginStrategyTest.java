@@ -39,7 +39,7 @@ import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
-import top.ruilink.inkwash.security.config.CredentialConfig;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
 import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.system.domain.SysAccount;
@@ -72,7 +72,7 @@ class PasswordLoginStrategyTest {
 
     private PasswordLoginStrategy strategy;
 
-    private final CredentialConfig credentialConfig = new CredentialConfig();
+    private final CredentialProperties credentialConfig = new CredentialProperties();
 
     @BeforeEach
     void setUp() throws Exception {

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-import top.ruilink.inkwash.security.config.AuthCookieConfig;
+import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 
 /**
  * Auth cookie attributes and browser-mode detection unit tests.
@@ -21,14 +21,14 @@ import top.ruilink.inkwash.security.config.AuthCookieConfig;
  */
 class AuthCookieServiceTest {
 
-    private AuthCookieConfig properties;
-    private JwtTokenConfig jwtConfig;
+    private AuthCookieProperties properties;
+    private JwtProperties jwtConfig;
     private AuthCookieService cookieService;
 
     @BeforeEach
     void setUp() {
-        properties = new AuthCookieConfig();
-        jwtConfig = new JwtTokenConfig();
+        properties = new AuthCookieProperties();
+        jwtConfig = new JwtProperties();
         jwtConfig.setAccessExpireTime(86_400_000L); // 24h in ms
         jwtConfig.setRefreshExpireTime(604_800_000L); // 7d in ms
         cookieService = new AuthCookieService(properties, jwtConfig);

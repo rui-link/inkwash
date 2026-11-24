@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.consts.AuthConsts;
-import top.ruilink.inkwash.security.config.CredentialConfig;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 
 /**
@@ -40,10 +40,10 @@ import top.ruilink.inkwash.security.service.LoginAttemptService;
 @Service
 public class LoginAttemptServiceImpl implements LoginAttemptService {
 
-    private final CredentialConfig credentialConfig;
+    private final CredentialProperties credentialConfig;
     private final CacheService cacheService;
 
-    public LoginAttemptServiceImpl(CredentialConfig credentialConfig, CacheService cacheService) {
+    public LoginAttemptServiceImpl(CredentialProperties credentialConfig, CacheService cacheService) {
         this.credentialConfig = credentialConfig;
         this.cacheService = cacheService;
     }

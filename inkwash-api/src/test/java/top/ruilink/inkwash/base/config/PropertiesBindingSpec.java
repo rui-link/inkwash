@@ -30,8 +30,8 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 import top.ruilink.inkwash.base.support.file.config.FileStorageProperties;
-import top.ruilink.inkwash.security.config.CorsProperties;
-import top.ruilink.inkwash.security.config.MailProperties;
+import top.ruilink.inkwash.base.support.mail.MailProperties;
+import top.ruilink.inkwash.security.guard.CorsProperties;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 
 /**

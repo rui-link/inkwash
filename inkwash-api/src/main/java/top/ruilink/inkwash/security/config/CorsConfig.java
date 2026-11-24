@@ -29,6 +29,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import lombok.extern.slf4j.Slf4j;
 
+import top.ruilink.inkwash.security.guard.CorsProperties;
+
 /**
  * Cross-origin request policy and origin allowlist.
  *

@@ -34,11 +34,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfigurationSource;
 
 import jakarta.servlet.http.HttpServletResponse;
-import top.ruilink.inkwash.security.csrf.OriginCheckCsrfFilter;
-import top.ruilink.inkwash.security.handler.OAuth2LoginSuccessHandler;
+import top.ruilink.inkwash.security.guard.AuthRateLimitFilter;
+import top.ruilink.inkwash.security.guard.OriginCheckCsrfFilter;
+import top.ruilink.inkwash.security.oauth2.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.jwt.JwtAuthenticationFilter;
-import top.ruilink.inkwash.security.ratelimit.AuthRateLimitFilter;
-import top.ruilink.inkwash.security.service.impl.OAuth2UserServiceImpl;
+import top.ruilink.inkwash.security.oauth2.OAuth2UserAdapter;
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
@@ -55,12 +55,12 @@ public class SecurityConfig {
     private final OriginCheckCsrfFilter originCheckCsrfFilter;
     private final AuthRateLimitFilter authRateLimitFilter;
     private final CorsConfigurationSource corsConfigurationSource;
-    private final OAuth2UserServiceImpl customOAuth2UserService;
+    private final OAuth2UserAdapter customOAuth2UserService;
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, OriginCheckCsrfFilter originCheckCsrfFilter,
         AuthRateLimitFilter authRateLimitFilter, CorsConfigurationSource corsConfigurationSource,
-        OAuth2UserServiceImpl customOAuth2UserService, OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler) {
+        OAuth2UserAdapter customOAuth2UserService, OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.originCheckCsrfFilter = originCheckCsrfFilter;
         this.authRateLimitFilter = authRateLimitFilter;

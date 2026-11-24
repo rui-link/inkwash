@@ -17,8 +17,6 @@
  */
 package top.ruilink.inkwash.security.service;
 
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 
 /**
@@ -148,28 +146,4 @@ public interface CaptchaService {
      * @return true when the token matches and the QR code is valid
      */
     boolean checkSseToken(String qrCodeId, String sseToken);
-
-    /**
-     * Subscribes to QR code login status pushes over SSE.
-     * <p>
-     * Only subscribers presenting the matching bound token may connect. An already
-     * confirmed code returns a CONFIRMED stream that ends immediately and an
-     * invalidated code an EXPIRED stream, otherwise the connection stays open until
-     * the QR code validity
-     *
-     * @param qrCodeId the QR code ID
-     * @param sseToken the subscription token issued when the QR code was generated
-     * @return the SSE emitter
-     */
-    SseEmitter subscribeQrCode(String qrCodeId, String sseToken);
-
-    /**
-     * Pushes the QR code confirmed event over SSE.
-     * <p>
-     * Takes effect only when the QR code is confirmed and a subscription exists,
-     * pushing CONFIRMED with the token to the subscriber and ending the connection.
-     *
-     * @param qrCodeId the QR code ID
-     */
-    void publishQrConfirmed(String qrCodeId);
 }

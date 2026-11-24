@@ -26,7 +26,7 @@ import org.springframework.util.StringUtils;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import top.ruilink.inkwash.security.config.AuthCookieConfig;
+import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 
 /**
  * HttpOnly cookie token read and write (H-FS-3). Browser clients, detected by
@@ -46,10 +46,10 @@ public class AuthCookieService {
     private static final String QR_SSE_COOKIE_PREFIX = "qr_sse_";
     private static final String QR_SSE_COOKIE_PATH = "/api/auth/qr";
 
-    private final AuthCookieConfig properties;
-    private final JwtTokenConfig jwtConfig;
+    private final AuthCookieProperties properties;
+    private final JwtProperties jwtConfig;
 
-    public AuthCookieService(AuthCookieConfig properties, JwtTokenConfig jwtConfig) {
+    public AuthCookieService(AuthCookieProperties properties, JwtProperties jwtConfig) {
         this.properties = properties;
         this.jwtConfig = jwtConfig;
     }

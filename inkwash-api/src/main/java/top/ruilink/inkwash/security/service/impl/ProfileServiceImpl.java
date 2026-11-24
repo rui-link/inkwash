@@ -48,7 +48,7 @@ import top.ruilink.inkwash.security.service.PasswordPolicyService;
 import top.ruilink.inkwash.security.service.ProfileService;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.system.api.view.PermissionView;
 import top.ruilink.inkwash.system.api.view.UserView;
 import top.ruilink.inkwash.system.domain.SysAccount;

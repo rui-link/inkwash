@@ -35,11 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.cors.CorsConfigurationSource;
 
-import top.ruilink.inkwash.security.csrf.OriginCheckCsrfFilter;
-import top.ruilink.inkwash.security.handler.OAuth2LoginSuccessHandler;
+import top.ruilink.inkwash.security.guard.OriginCheckCsrfFilter;
+import top.ruilink.inkwash.security.oauth2.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.jwt.JwtAuthenticationFilter;
-import top.ruilink.inkwash.security.ratelimit.AuthRateLimitFilter;
-import top.ruilink.inkwash.security.service.impl.OAuth2UserServiceImpl;
+import top.ruilink.inkwash.security.guard.AuthRateLimitFilter;
+import top.ruilink.inkwash.security.oauth2.OAuth2UserAdapter;
 
 /**
  * Only {@code /api/**} and {@code /actuator/**} had a filter chain; everything
@@ -93,8 +93,8 @@ class SecurityChainDefaultDenyTest {
         }
 
         @Bean
-        OAuth2UserServiceImpl oauth2UserServiceImpl() {
-            return mock(OAuth2UserServiceImpl.class);
+        OAuth2UserAdapter oauth2UserAdapter() {
+            return mock(OAuth2UserAdapter.class);
         }
 
         @Bean

@@ -41,7 +41,7 @@ import top.ruilink.inkwash.cms.domain.Sensitive;
 import top.ruilink.inkwash.cms.mapper.SensitiveMapper;
 import top.ruilink.inkwash.cms.service.SensitiveService;
 import top.ruilink.inkwash.cms.service.converter.SensitiveConverter;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Sensitive word dictionary and matching service implementation.

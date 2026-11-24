@@ -44,7 +44,7 @@ import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.mapper.InteractionMapper;
 import top.ruilink.inkwash.cms.service.ArticleViewResolver;
 import top.ruilink.inkwash.cms.service.InteractionService;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Article interaction service implementation.

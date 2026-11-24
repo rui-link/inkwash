@@ -31,6 +31,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
+import top.ruilink.inkwash.security.guard.CorsProperties;
+
 /**
  * Locks the "no wildcard in {@code cors.allowed-origin}" rule (ISS-062).
  *

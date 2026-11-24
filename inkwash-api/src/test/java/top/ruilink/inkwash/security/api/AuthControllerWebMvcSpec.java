@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import top.ruilink.inkwash.base.api.WebMvcSliceSupport;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.service.AuthService;
-import top.ruilink.inkwash.security.service.impl.QrTicketService;
+import top.ruilink.inkwash.security.adapter.QrTicketService;
 
 /**
  * Authentication endpoints through the production security chain: the anonymous

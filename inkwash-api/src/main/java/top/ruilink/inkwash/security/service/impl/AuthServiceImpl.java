@@ -55,14 +55,15 @@ import top.ruilink.inkwash.security.api.view.RegisterResultView;
 import top.ruilink.inkwash.security.service.AuthService;
 import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
+import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.service.login.LoginResult;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
-import top.ruilink.inkwash.security.ratelimit.RateLimitProperties;
-import top.ruilink.inkwash.security.ratelimit.RateLimiterService;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.guard.RateLimitProperties;
+import top.ruilink.inkwash.security.guard.RateLimiterService;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysIdentity;
@@ -96,8 +97,9 @@ public class AuthServiceImpl implements AuthService {
     private final top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory;
     private final AuthCookieService authCookieService;
     private final RegisterProperties registerProperties;
-    private final top.ruilink.inkwash.security.ratelimit.RateLimiterService rateLimiterService;
-    private final top.ruilink.inkwash.security.ratelimit.RateLimitProperties rateLimitProperties;
+    private final RateLimiterService rateLimiterService;
+    private final RateLimitProperties rateLimitProperties;
+    private final QrEventSink qrEventSink;
 
     public AuthServiceImpl(CaptchaService captchaService, LoginAttemptService loginAttemptService,
         TokenService tokenService, AccountService accountService, ApplicationEventPublisher eventPublisher,
@@ -105,8 +107,8 @@ public class AuthServiceImpl implements AuthService {
         top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService,
         top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory,
         AuthCookieService authCookieService, RegisterProperties registerProperties,
-        top.ruilink.inkwash.security.ratelimit.RateLimiterService rateLimiterService,
-        top.ruilink.inkwash.security.ratelimit.RateLimitProperties rateLimitProperties) {
+        RateLimiterService rateLimiterService, RateLimitProperties rateLimitProperties,
+        QrEventSink qrEventSink) {
         this.captchaService = captchaService;
         this.loginAttemptService = loginAttemptService;
         this.tokenService = tokenService;
@@ -120,6 +122,7 @@ public class AuthServiceImpl implements AuthService {
         this.registerProperties = registerProperties;
         this.rateLimiterService = rateLimiterService;
         this.rateLimitProperties = rateLimitProperties;
+        this.qrEventSink = qrEventSink;
     }
 
     // ========== Image captcha ==========
@@ -345,7 +348,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public SseEmitter subscribeQrCode(String qrCodeId, String sseToken) {
-        return captchaService.subscribeQrCode(qrCodeId, sseToken);
+        return qrEventSink.subscribeQrCode(qrCodeId, sseToken);
     }
 
     @Override
@@ -355,7 +358,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void publishQrConfirmed(String qrCodeId) {
-        captchaService.publishQrConfirmed(qrCodeId);
+        qrEventSink.publishQrConfirmed(qrCodeId);
     }
 
     @Override

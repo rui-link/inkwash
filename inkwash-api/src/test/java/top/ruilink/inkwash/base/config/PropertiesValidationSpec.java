@@ -42,9 +42,9 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 import top.ruilink.inkwash.monitor.config.InvokeInfoConfig;
-import top.ruilink.inkwash.security.config.CredentialConfig;
-import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
-import top.ruilink.inkwash.security.license.LicenseConfig;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
+import top.ruilink.inkwash.security.jwt.JwtProperties;
+import top.ruilink.inkwash.security.license.LicenseProperties;
 
 /**
  * Configuration properties must fail fast: an operator who typo-ed a limit or
@@ -61,8 +61,8 @@ class PropertiesValidationSpec {
     @Test
     @DisplayName("JWT 密钥短于 HS384 要求时被 @Size 拒绝")
     void jwtSecretShorterThanAlgorithmMinimumIsRejected() {
-        JwtTokenConfig config = new JwtTokenConfig();
-        config.setSecret("a".repeat(JwtTokenConfig.MIN_SECRET_BYTES - 1));
+        JwtProperties config = new JwtProperties();
+        config.setSecret("a".repeat(JwtProperties.MIN_SECRET_BYTES - 1));
 
         Set<String> paths = pathsOf(VALIDATOR.validate(config));
 
@@ -72,8 +72,8 @@ class PropertiesValidationSpec {
     @Test
     @DisplayName("JWT 密钥达到最小长度时通过校验")
     void jwtSecretAtMinimumLengthPasses() {
-        JwtTokenConfig config = new JwtTokenConfig();
-        config.setSecret("a".repeat(JwtTokenConfig.MIN_SECRET_BYTES));
+        JwtProperties config = new JwtProperties();
+        config.setSecret("a".repeat(JwtProperties.MIN_SECRET_BYTES));
 
         assertTrue(VALIDATOR.validate(config).isEmpty());
     }
@@ -81,7 +81,7 @@ class PropertiesValidationSpec {
     @Test
     @DisplayName("License 缓存 TTL 与排除路径不能为空")
     void licenseCacheTtlAndExcludedPathsAreValidated() {
-        LicenseConfig config = new LicenseConfig();
+        LicenseProperties config = new LicenseProperties();
         config.setCacheTtlMinutes(0L);
         config.setExcludedPaths(List.of());
 
@@ -94,7 +94,7 @@ class PropertiesValidationSpec {
     @Test
     @DisplayName("验证码与密码策略的分钟数、次数必须为正")
     void credentialLimitsArePositive() {
-        CredentialConfig config = new CredentialConfig();
+        CredentialProperties config = new CredentialProperties();
         config.setSmsExpireMinutes(0);
         config.setEmailExpireMinutes(-1);
         config.getPassword().setMaxErrorTimes(0);
@@ -180,7 +180,7 @@ class PropertiesValidationSpec {
     }
 
     @Configuration
-    @EnableConfigurationProperties(LicenseConfig.class)
+    @EnableConfigurationProperties(LicenseProperties.class)
     static class LicenseBinding {
     }
 }

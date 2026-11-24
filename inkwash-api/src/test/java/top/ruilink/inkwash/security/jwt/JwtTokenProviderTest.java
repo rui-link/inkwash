@@ -44,7 +44,7 @@ import top.ruilink.inkwash.system.domain.SysUser;
 class JwtTokenProviderTest {
 
     @Mock
-    private JwtTokenConfig jwtConfig;
+    private JwtProperties jwtConfig;
 
     @InjectMocks
     private JwtTokenProvider tokenProvider;

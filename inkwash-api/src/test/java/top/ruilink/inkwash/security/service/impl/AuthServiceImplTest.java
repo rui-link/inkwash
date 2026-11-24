@@ -45,12 +45,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.servlet.http.Cookie;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.api.view.AccountView;
-import top.ruilink.inkwash.security.config.AuthCookieConfig;
+import top.ruilink.inkwash.security.guard.AuthCookieProperties;
+import top.ruilink.inkwash.security.guard.RateLimitProperties;
+import top.ruilink.inkwash.security.guard.RateLimiterService;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
-import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
-import top.ruilink.inkwash.security.ratelimit.RateLimitProperties;
-import top.ruilink.inkwash.security.ratelimit.RateLimiterService;
+import top.ruilink.inkwash.security.jwt.JwtProperties;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
+import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
 import top.ruilink.inkwash.security.service.login.LoginStrategyFactory;
 import top.ruilink.inkwash.security.service.PasswordPolicyService;
@@ -90,12 +91,14 @@ class AuthServiceImplTest {
     private PasswordPolicyService passwordPolicyService;
     @Mock
     private LoginStrategyFactory loginStrategyFactory;
+    @Mock
+    private QrEventSink qrEventSinkAdapter;
 
     private AuthServiceImpl service() {
-        AuthCookieService cookieService = new AuthCookieService(new AuthCookieConfig(), new JwtTokenConfig());
+        AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), new JwtProperties());
         return new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService, eventPublisher,
             userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
-            new RegisterProperties(), new RateLimiterService(), new RateLimitProperties());
+            new RegisterProperties(), new RateLimiterService(), new RateLimitProperties(), qrEventSinkAdapter);
     }
 
     @Nested

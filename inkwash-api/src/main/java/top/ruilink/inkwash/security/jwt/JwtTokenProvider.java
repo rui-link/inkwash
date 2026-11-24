@@ -48,9 +48,9 @@ import top.ruilink.inkwash.security.adapter.SysUserDetails;
 @Slf4j
 @Component
 public class JwtTokenProvider {
-    private final JwtTokenConfig jwtConfig;
+    private final JwtProperties jwtConfig;
 
-    public JwtTokenProvider(JwtTokenConfig jwtConfig) {
+    public JwtTokenProvider(JwtProperties jwtConfig) {
         this.jwtConfig = jwtConfig;
     }
 
@@ -73,7 +73,7 @@ public class JwtTokenProvider {
             synchronized (this) {
                 if (cachedSecretKey == null) {
                     byte[] keyBytes = jwtConfig.getSecret().getBytes(StandardCharsets.UTF_8);
-                    cachedSecretKey = new SecretKeySpec(keyBytes, JwtTokenConfig.JWT_ALGORITHM);
+                    cachedSecretKey = new SecretKeySpec(keyBytes, JwtProperties.JWT_ALGORITHM);
                 }
             }
         }
@@ -165,7 +165,7 @@ public class JwtTokenProvider {
      * Parses the token to obtain its claims.
      *
      * The verification algorithm is derived from the key itself, which
-     * {@link #getSecretKey()} pins to {@link JwtTokenConfig#JWT_ALGORITHM}. JJWT
+     * {@link #getSecretKey()} pins to {@link JwtProperties#JWT_ALGORITHM}. JJWT
      * exposes no {@code verifyWith(key, alg)} overload, so the pinned key is what
      * enforces HS384 here.
      * 

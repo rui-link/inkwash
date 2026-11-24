@@ -22,7 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Feeds {@link CurrentUserProvider} from {@link SecurityUtil} at startup.

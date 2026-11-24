@@ -18,23 +18,17 @@
 package top.ruilink.inkwash.security.service.impl;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.client.j2se.MatrixToImageWriter;
@@ -48,11 +42,10 @@ import top.ruilink.inkwash.base.consts.AuthConsts;
 import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
-import top.ruilink.inkwash.security.config.CredentialConfig;
-import top.ruilink.inkwash.security.config.QrLoginConfig;
+import top.ruilink.inkwash.security.guard.OriginCheckService;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
+import top.ruilink.inkwash.security.oauth2.QrLoginProperties;
 import top.ruilink.inkwash.security.service.CaptchaService;
-import top.ruilink.inkwash.security.service.QrEventBroadcaster;
-import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
 
 /**
@@ -61,9 +54,8 @@ import top.ruilink.inkwash.security.service.VerifyCodeStore;
  * <p>
  * Image captchas and QR login state live in {@link CacheService}, so a code
  * issued by one instance validates on every instance (Redis in prod, Caffeine
- * in dev). Only the SSE emitters are node-local: the confirmation event is
- * broadcast through {@link QrEventBroadcaster} so whichever node holds the
- * browser connection performs the push.
+ * in dev). SSE delivery and Redis fan-out are handled by the
+ * {@code security.adapter} layer.
  * </p>
  *
  * @author Dyllon
@@ -71,31 +63,23 @@ import top.ruilink.inkwash.security.service.VerifyCodeStore;
  */
 @Slf4j
 @Service
-public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
+public class CaptchaServiceImpl implements CaptchaService {
 
-    private final CredentialConfig credentialConfig;
-    private final QrLoginConfig qrLoginConfig;
+    private final CredentialProperties credentialConfig;
+    private final QrLoginProperties qrLoginConfig;
+    private final OriginCheckService originCheckService;
     private final VerifyCodeStore verifyCodeStore;
-    private final QrTicketService qrTicketService;
     private final CacheService cacheService;
-    private final ObjectProvider<QrEventBroadcaster> qrEventBroadcaster;
-
-    /** QR code login SSE subscriptions mapping qrCodeId to SseEmitter */
-    private final Map<String, SseEmitter> qrEmitters = new ConcurrentHashMap<>();
-
-    private static final String QR_EVENT_NAME = "qr";
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    public CaptchaServiceImpl(CredentialConfig credentialConfig, QrLoginConfig qrLoginConfig,
-        VerifyCodeStore verifyCodeStore, QrTicketService qrTicketService, CacheService cacheService,
-        ObjectProvider<QrEventBroadcaster> qrEventBroadcaster) {
+    public CaptchaServiceImpl(CredentialProperties credentialConfig, QrLoginProperties qrLoginConfig,
+        OriginCheckService originCheckService, VerifyCodeStore verifyCodeStore, CacheService cacheService) {
         this.credentialConfig = credentialConfig;
         this.qrLoginConfig = qrLoginConfig;
+        this.originCheckService = originCheckService;
         this.verifyCodeStore = verifyCodeStore;
-        this.qrTicketService = qrTicketService;
         this.cacheService = cacheService;
-        this.qrEventBroadcaster = qrEventBroadcaster;
     }
 
     private int getCaptchaExpireMinutes() {
@@ -246,7 +230,7 @@ public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
             return qrLoginConfig.getWebUrl() + "?qrCodeId=" + qrCodeId;
         }
         if (StringUtils.hasText(origin) && (origin.startsWith("http://") || origin.startsWith("https://"))
-            && qrLoginConfig.isOriginAllowed(origin)) {
+            && originCheckService.isOriginAllowed(origin)) {
             String base = origin.replaceAll("/+$", "");
             return base + "/qr-login?qrCodeId=" + qrCodeId;
         }
@@ -314,108 +298,8 @@ public class CaptchaServiceImpl implements CaptchaService, QrEventSink {
         return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_CONFIRMED_SUFFIX, Long.class);
     }
 
-    @Override
-    public SseEmitter subscribeQrCode(String qrCodeId, String sseToken) {
-        long timeoutMillis = getQrExpireMinutes() * 60_000L + 30_000L;
-        SseEmitter emitter = createQrEmitter(timeoutMillis);
-        if (!checkSseToken(qrCodeId, sseToken)) {
-            if (!isQrCodeValid(qrCodeId)) {
-                sendAndComplete(emitter, qrEvent("EXPIRED", null));
-            } else {
-                emitter.complete();
-            }
-            return emitter;
-        }
-
-        emitter.onCompletion(() -> qrEmitters.remove(qrCodeId, emitter));
-        emitter.onError(_ -> qrEmitters.remove(qrCodeId, emitter));
-        emitter.onTimeout(() -> {
-            qrEmitters.remove(qrCodeId, emitter);
-            sendAndComplete(emitter, qrEvent("EXPIRED", null));
-        });
-
-        SseEmitter previous = qrEmitters.put(qrCodeId, emitter);
-        if (previous != null) {
-            previous.complete();
-        }
-
-        String credential = getQrToken(qrCodeId);
-        if (credential != null) {
-            sendAndComplete(emitter, qrEvent("CONFIRMED", qrTicketService.issue(qrCodeId, credential)));
-        } else if (!isQrCodeValid(qrCodeId)) {
-            sendAndComplete(emitter, qrEvent("EXPIRED", null));
-        }
-        return emitter;
-    }
-
-    @Override
-    public void publishQrConfirmed(String qrCodeId) {
-        String credential = getQrToken(qrCodeId);
-        if (credential == null) {
-            return;
-        }
-        QrEventBroadcaster broadcaster = qrEventBroadcaster.getIfAvailable();
-        if (broadcaster == null) {
-            deliverConfirmed(qrCodeId);
-            return;
-        }
-        try {
-            broadcaster.publishConfirmed(qrCodeId);
-        } catch (RuntimeException e) {
-            log.warn("二维码确认事件广播失败，回退到本实例投递, qrCodeId={}, error={}", qrCodeId, e.getMessage());
-            deliverConfirmed(qrCodeId);
-        }
-    }
-
-    /**
-     * Delivers the CONFIRMED event to a subscription held by this instance. Invoked
-     * locally in Caffeine mode and from the Redis subscription in cluster mode.
-     */
-    @Override
-    public void deliverConfirmed(String qrCodeId) {
-        SseEmitter emitter = qrEmitters.get(qrCodeId);
-        if (emitter == null || !qrEmitters.remove(qrCodeId, emitter)) {
-            return;
-        }
-        String credential = getQrToken(qrCodeId);
-        if (credential == null) {
-            emitter.complete();
-            return;
-        }
-        sendAndComplete(emitter, qrEvent("CONFIRMED", qrTicketService.issue(qrCodeId, credential)));
-    }
-
-    /** SSE event payload, carrying only the ticket and never the token (H-FS-3) */
-    Map<String, Object> qrPayload(String status, String ticket) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("status", status);
-        if (ticket != null) {
-            payload.put("ticket", ticket);
-        }
-        return payload;
-    }
-
-    /** Creates the SSE emitter, which tests can replace through a subclass */
-    SseEmitter createQrEmitter(long timeoutMillis) {
-        return new SseEmitter(timeoutMillis);
-    }
-
     private static String qrKey(String qrCodeId) {
         return AuthConsts.QR_CODE_PREFIX + qrCodeId;
-    }
-
-    private SseEmitter.SseEventBuilder qrEvent(String status, String token) {
-        return SseEmitter.event().name(QR_EVENT_NAME).data(qrPayload(status, token));
-    }
-
-    private void sendAndComplete(SseEmitter emitter, SseEmitter.SseEventBuilder event) {
-        try {
-            emitter.send(event);
-        } catch (IOException | IllegalStateException e) {
-            log.debug("二维码SSE推送失败, 连接可能已断开, {}", e.getMessage());
-        } finally {
-            emitter.complete();
-        }
     }
 
     private String generateRandomCode(int length) {

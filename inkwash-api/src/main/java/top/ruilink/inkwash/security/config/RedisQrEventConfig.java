@@ -24,7 +24,7 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 
-import top.ruilink.inkwash.security.service.impl.RedisQrEventBroadcaster;
+import top.ruilink.inkwash.security.adapter.RedisQrEventBroadcaster;
 
 /**
  * Subscribes every instance to the QR confirmation channel when the shared

@@ -1,11 +1,9 @@
 package top.ruilink.inkwash.security.service.impl;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
@@ -24,9 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
@@ -41,14 +36,15 @@ import tools.jackson.databind.json.JsonMapper;
 import top.ruilink.inkwash.base.consts.AuthConsts;
 import top.ruilink.inkwash.base.service.InMemoryCacheService;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
-import top.ruilink.inkwash.security.config.CredentialConfig;
-import top.ruilink.inkwash.security.config.QrLoginConfig;
-import top.ruilink.inkwash.security.service.QrEventBroadcaster;
+import top.ruilink.inkwash.security.guard.CorsProperties;
+import top.ruilink.inkwash.security.guard.OriginCheckService;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
+import top.ruilink.inkwash.security.oauth2.QrLoginProperties;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
 
 /**
- * QR login code generation, SSE token verification, and URL origin rules unit
- * tests.
+ * QR login code generation and URL origin rules unit tests. SSE delivery lives
+ * in {@code QrEventSinkAdapterTest}.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -64,41 +60,17 @@ class CaptchaServiceImplTest {
     @BeforeEach
     void setUp() {
         cache = new InMemoryCacheService();
-        service = newService(cache, noBroadcaster());
+        service = newService(cache);
     }
 
-    private CaptchaServiceImpl newService(InMemoryCacheService sharedCache,
-        ObjectProvider<QrEventBroadcaster> broadcaster) {
-        CredentialConfig credentialConfig = new CredentialConfig();
-        QrLoginConfig qrLoginConfig = new QrLoginConfig();
+    private CaptchaServiceImpl newService(InMemoryCacheService sharedCache) {
+        CredentialProperties credentialConfig = new CredentialProperties();
+        QrLoginProperties qrLoginConfig = new QrLoginProperties();
         qrLoginConfig.setWebUrl(WEB_URL);
         qrLoginConfig.setAllowedOrigins("http://192.168.1.10:3001");
-        return new CaptchaServiceImpl(credentialConfig, qrLoginConfig, new VerifyCodeStore(sharedCache),
-            new QrTicketService(sharedCache), sharedCache, broadcaster) {
-            @Override
-            SseEmitter createQrEmitter(long timeoutMillis) {
-                return new RecordingSseEmitter(timeoutMillis);
-            }
-        };
-    }
-
-    private static ObjectProvider<QrEventBroadcaster> noBroadcaster() {
-        return new DefaultListableBeanFactory().getBeanProvider(QrEventBroadcaster.class);
-    }
-
-    private static ObjectProvider<QrEventBroadcaster> providerOf(QrEventBroadcaster broadcaster) {
-        DefaultListableBeanFactory factory = new DefaultListableBeanFactory();
-        factory.registerSingleton("qrEventBroadcaster", broadcaster);
-        return factory.getBeanProvider(QrEventBroadcaster.class);
-    }
-
-    private static ObjectProvider<QrEventBroadcaster> failingBroadcaster() {
-        return providerOf(new QrEventBroadcaster() {
-            @Override
-            public void publishConfirmed(String qrCodeId) {
-                throw new IllegalStateException("redis down");
-            }
-        });
+        OriginCheckService originCheckService = new OriginCheckService(qrLoginConfig, new CorsProperties());
+        return new CaptchaServiceImpl(credentialConfig, qrLoginConfig, originCheckService,
+            new VerifyCodeStore(sharedCache), sharedCache);
     }
 
     private String buildQrLoginUrl(String client, String origin, String qrCodeId) throws Exception {
@@ -219,124 +191,6 @@ class CaptchaServiceImplTest {
     }
 
     @Test
-    @DisplayName("qrPayload confirmed carries status and ticket")
-    void qrPayload_Confirmed_CarriesStatusAndTicket() {
-        Map<String, Object> payload = service.qrPayload("CONFIRMED", "ticket-abc");
-
-        assertEquals("CONFIRMED", payload.get("status"));
-        assertEquals("ticket-abc", payload.get("ticket"));
-        assertNull(payload.get("token"));
-    }
-
-    @Test
-    @DisplayName("qrPayload expired carries status only")
-    void qrPayload_Expired_CarriesStatusOnly() {
-        Map<String, Object> payload = service.qrPayload("EXPIRED", null);
-
-        assertEquals("EXPIRED", payload.get("status"));
-        assertNull(payload.get("ticket"));
-    }
-
-    @Test
-    @DisplayName("publish without subscriber is a no-op")
-    void publish_WithoutSubscriber_NoOp() {
-        String id = service.generateQrCode("web", null).getCaptchaId();
-        service.setQrToken(id, "access:refresh");
-
-        assertDoesNotThrow(() -> service.publishQrConfirmed(id));
-    }
-
-    @Test
-    @DisplayName("subscribe for a valid qr keeps the emitter open")
-    void subscribe_ValidQr_KeepsEmitterOpen() {
-        CaptchaView view = service.generateQrCode("web", null);
-
-        RecordingSseEmitter emitter = (RecordingSseEmitter) service.subscribeQrCode(view.getCaptchaId(),
-            view.getSseToken());
-
-        assertTrue(emitter.sent.isEmpty());
-        assertFalse(emitter.completed);
-    }
-
-    @Test
-    @DisplayName("subscribe for an already confirmed qr sends CONFIRMED and completes")
-    void subscribe_AlreadyConfirmed_SendsEventAndCompletes() {
-        CaptchaView view = service.generateQrCode("web", null);
-        service.setQrToken(view.getCaptchaId(), "access:refresh");
-
-        RecordingSseEmitter emitter = (RecordingSseEmitter) service.subscribeQrCode(view.getCaptchaId(),
-            view.getSseToken());
-
-        assertTrue(emitter.completed);
-        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("CONFIRMED")));
-        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("ticket")));
-        assertTrue(emitter.sent.stream().noneMatch(o -> o.toString().contains("access:refresh")),
-            "CONFIRMED event must never carry the credential");
-    }
-
-    @Test
-    @DisplayName("subscribe for an unknown qr sends EXPIRED and completes")
-    void subscribe_UnknownQr_SendsExpiredAndCompletes() {
-        RecordingSseEmitter emitter = (RecordingSseEmitter) service.subscribeQrCode("no-such-id", "sse-token");
-
-        assertTrue(emitter.completed);
-        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("EXPIRED")));
-    }
-
-    @Test
-    @DisplayName("subscribe with a wrong sseToken never exposes a token")
-    void subscribe_WrongSseToken_DoesNotExposeToken() {
-        CaptchaView view = service.generateQrCode("web", null);
-        service.setQrToken(view.getCaptchaId(), "access:refresh");
-
-        RecordingSseEmitter emitter = (RecordingSseEmitter) service.subscribeQrCode(view.getCaptchaId(), "wrong-token");
-
-        assertTrue(emitter.completed);
-        assertTrue(emitter.sent.isEmpty());
-    }
-
-    @Test
-    @DisplayName("subscribe without an sseToken never exposes a token")
-    void subscribe_MissingSseToken_DoesNotExposeToken() {
-        CaptchaView view = service.generateQrCode("web", null);
-        service.setQrToken(view.getCaptchaId(), "access:refresh");
-
-        RecordingSseEmitter emitter = (RecordingSseEmitter) service.subscribeQrCode(view.getCaptchaId(), null);
-
-        assertTrue(emitter.completed);
-        assertTrue(emitter.sent.isEmpty());
-    }
-
-    @Test
-    @DisplayName("publish pushes CONFIRMED and completes a pending subscription")
-    void publish_CompletesPendingSubscription() {
-        CaptchaView view = service.generateQrCode("web", null);
-        String id = view.getCaptchaId();
-        RecordingSseEmitter emitter = (RecordingSseEmitter) service.subscribeQrCode(id, view.getSseToken());
-
-        service.setQrToken(id, "access:refresh");
-        service.publishQrConfirmed(id);
-
-        assertTrue(emitter.completed);
-        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("CONFIRMED")));
-        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("ticket")));
-        assertTrue(emitter.sent.stream().noneMatch(o -> o.toString().contains("access:refresh")),
-            "CONFIRMED event must never carry the credential");
-    }
-
-    @Test
-    @DisplayName("re-subscribe completes the previous emitter for the same id")
-    void resubscribe_CompletesPreviousEmitter() {
-        CaptchaView view = service.generateQrCode("web", null);
-        String id = view.getCaptchaId();
-        RecordingSseEmitter first = (RecordingSseEmitter) service.subscribeQrCode(id, view.getSseToken());
-
-        service.subscribeQrCode(id, view.getSseToken());
-
-        assertTrue(first.completed);
-    }
-
-    @Test
     @DisplayName("admin 客户端固定使用配置 webUrl，忽略上报来源")
     void adminClient_usesConfiguredWebUrl() throws Exception {
         assertEquals("http://localhost:3001/qr-login?qrCodeId=abc",
@@ -368,7 +222,7 @@ class CaptchaServiceImplTest {
     void captchaIssuedOnOneInstance_verifiesOnAnother() {
         cache.put(AuthConsts.CAPTCHA_PREFIX + "captcha-1", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
             Duration.ofMinutes(5));
-        CaptchaServiceImpl instanceB = newService(cache, noBroadcaster());
+        CaptchaServiceImpl instanceB = newService(cache);
 
         assertTrue(instanceB.verifyCaptcha("captcha-1", "abcd"));
         assertFalse(instanceB.verifyCaptcha("captcha-1", "abcd"), "验证码一次性消费");
@@ -377,8 +231,8 @@ class CaptchaServiceImplTest {
     @Test
     @DisplayName("实例 A 生成二维码并确认，实例 B 轮询到 confirmed（多实例验收）")
     void qrStateIssuedOnOneInstance_visibleOnAnother() {
-        CaptchaServiceImpl instanceA = newService(cache, noBroadcaster());
-        CaptchaServiceImpl instanceB = newService(cache, noBroadcaster());
+        CaptchaServiceImpl instanceA = newService(cache);
+        CaptchaServiceImpl instanceB = newService(cache);
         String qrCodeId = instanceA.generateQrCode("web", null).getCaptchaId();
 
         assertTrue(instanceB.isQrCodeValid(qrCodeId));
@@ -392,48 +246,11 @@ class CaptchaServiceImplTest {
     }
 
     @Test
-    @DisplayName("集群模式只广播确认事件，持有 SSE 的实例收到回调后才推送")
-    void publish_withBroadcaster_fansOutToHoldingInstance() {
-        RecordingBroadcaster broadcaster = new RecordingBroadcaster();
-        CaptchaServiceImpl clustered = newService(cache, providerOf(broadcaster));
-        CaptchaView view = clustered.generateQrCode("web", null);
-        RecordingSseEmitter emitter = (RecordingSseEmitter) clustered.subscribeQrCode(view.getCaptchaId(),
-            view.getSseToken());
-        clustered.setQrToken(view.getCaptchaId(), "access:refresh");
-
-        clustered.publishQrConfirmed(view.getCaptchaId());
-
-        assertEquals(List.of(view.getCaptchaId()), broadcaster.published);
-        assertFalse(emitter.completed, "发布节点只广播，不直接投递");
-
-        // Simulates the Redis subscription delivering back on this instance.
-        clustered.deliverConfirmed(view.getCaptchaId());
-
-        assertTrue(emitter.completed);
-        assertTrue(emitter.sent.stream().anyMatch(o -> o.toString().contains("CONFIRMED")));
-        assertTrue(emitter.sent.stream().noneMatch(o -> o.toString().contains("access:refresh")));
-    }
-
-    @Test
-    @DisplayName("广播失败时回退到本实例投递")
-    void publish_whenBroadcastFails_fallsBackToLocal() {
-        CaptchaServiceImpl clustered = newService(cache, failingBroadcaster());
-        CaptchaView view = clustered.generateQrCode("web", null);
-        RecordingSseEmitter emitter = (RecordingSseEmitter) clustered.subscribeQrCode(view.getCaptchaId(),
-            view.getSseToken());
-        clustered.setQrToken(view.getCaptchaId(), "access:refresh");
-
-        clustered.publishQrConfirmed(view.getCaptchaId());
-
-        assertTrue(emitter.completed);
-    }
-
-    @Test
     @DisplayName("concurrent correct captcha verification consumes code once")
     void concurrentCorrectVerifyCaptcha_ConsumesCodeExactlyOnce() throws Exception {
         cache.put(AuthConsts.CAPTCHA_PREFIX + "captcha-race", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
             Duration.ofMinutes(5));
-        CaptchaServiceImpl instanceB = newService(cache, noBroadcaster());
+        CaptchaServiceImpl instanceB = newService(cache);
 
         int threads = 8;
         java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
@@ -465,35 +282,5 @@ class CaptchaServiceImplTest {
         assertFalse(workers.stream().anyMatch(Thread::isAlive));
         assertEquals(1, successCount.get());
         assertFalse(instanceB.verifyCaptcha("captcha-race", "abcd"));
-    }
-
-    private static final class RecordingBroadcaster implements QrEventBroadcaster {
-
-        private final List<String> published = new ArrayList<>();
-
-        @Override
-        public void publishConfirmed(String qrCodeId) {
-            published.add(qrCodeId);
-        }
-    }
-
-    private static final class RecordingSseEmitter extends SseEmitter {
-
-        final List<Object> sent = new ArrayList<>();
-        boolean completed;
-
-        RecordingSseEmitter(long timeout) {
-            super(timeout);
-        }
-
-        @Override
-        public void send(SseEmitter.SseEventBuilder builder) {
-            builder.build().forEach(d -> sent.add(d.getData()));
-        }
-
-        @Override
-        public void complete() {
-            completed = true;
-        }
     }
 }

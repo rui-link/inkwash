@@ -37,7 +37,7 @@ import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.security.adapter.SysUserDetailsService;
-import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
+import top.ruilink.inkwash.security.jwt.JwtProperties;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.TokenService;
 
@@ -53,11 +53,11 @@ import top.ruilink.inkwash.security.service.TokenService;
 public class TokenServiceImpl implements TokenService {
 
     private final JwtTokenProvider jwtTokenProvider;
-    private final JwtTokenConfig jwtConfig;
+    private final JwtProperties jwtConfig;
     private final ObjectProvider<SysUserDetailsService> userDetailsService;
     private final CacheService cacheService;
 
-    public TokenServiceImpl(JwtTokenProvider jwtTokenProvider, JwtTokenConfig jwtConfig,
+    public TokenServiceImpl(JwtTokenProvider jwtTokenProvider, JwtProperties jwtConfig,
         ObjectProvider<SysUserDetailsService> userDetailsService, CacheService cacheService) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.jwtConfig = jwtConfig;

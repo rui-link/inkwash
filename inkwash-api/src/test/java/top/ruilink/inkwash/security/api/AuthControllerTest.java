@@ -48,12 +48,12 @@ import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.api.view.QrCodeStatusView;
 import top.ruilink.inkwash.security.api.view.QrLoginResultView;
 import top.ruilink.inkwash.security.api.view.RegisterResultView;
-import top.ruilink.inkwash.security.config.AuthCookieConfig;
+import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
-import top.ruilink.inkwash.security.jwt.JwtTokenConfig;
+import top.ruilink.inkwash.security.jwt.JwtProperties;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.AuthService;
-import top.ruilink.inkwash.security.service.impl.QrTicketService;
+import top.ruilink.inkwash.security.adapter.QrTicketService;
 import top.ruilink.inkwash.system.domain.SysUser;
 
 /**
@@ -82,8 +82,8 @@ class AuthControllerTest {
 
     @BeforeEach
     void setUp() {
-        AuthCookieConfig properties = new AuthCookieConfig();
-        JwtTokenConfig jwtConfig = new JwtTokenConfig();
+        AuthCookieProperties properties = new AuthCookieProperties();
+        JwtProperties jwtConfig = new JwtProperties();
         jwtConfig.setAccessExpireTime(86_400_000L);
         jwtConfig.setRefreshExpireTime(604_800_000L);
         cookieService = new AuthCookieService(properties, jwtConfig);

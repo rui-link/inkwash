@@ -28,7 +28,7 @@ import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CommentInteractionMapper;
 import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.service.impl.CommentServiceImpl;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.system.mapper.UserMapper;
 
 /**

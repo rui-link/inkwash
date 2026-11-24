@@ -52,8 +52,8 @@ import top.ruilink.inkwash.security.api.view.RegisterResultView;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.AuthService;
-import top.ruilink.inkwash.security.service.impl.QrTicketService;
-import top.ruilink.inkwash.security.util.SecurityUtil;
+import top.ruilink.inkwash.security.adapter.QrTicketService;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Unified authentication controller covering password, SMS and QR code login,

@@ -17,22 +17,14 @@
  */
 package top.ruilink.inkwash.security.service.impl;
 
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
-import jakarta.mail.MessagingException;
 import lombok.extern.slf4j.Slf4j;
+import top.ruilink.inkwash.base.support.mail.MailSenderProvider;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
-import top.ruilink.inkwash.security.config.CredentialConfig;
-import top.ruilink.inkwash.security.config.MailProperties;
+import top.ruilink.inkwash.security.jwt.CredentialProperties;
 import top.ruilink.inkwash.security.service.EmailService;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
 
@@ -40,11 +32,11 @@ import top.ruilink.inkwash.security.service.VerifyCodeStore;
  * Email verification code and general purpose mail service implementation.
  *
  * <p>
- * The mail channel is governed by {@code mail.enabled}, false by default,
- * together with the {@link JavaMailSender} auto-configured by Spring Boot,
- * which is only registered when {@code spring.mail.host} is set. While
- * disabled, mail is only logged and never really delivered, which keeps
- * development and test environments from connecting to an external SMTP server.
+ * Delivery is delegated to {@code base}'s {@link MailSenderProvider}, the single
+ * SMTP exit governed by {@code mail.enabled} (false by default). This class keeps
+ * only the verification-code lifecycle (generation, storage, validation); it no
+ * longer talks to {@code JavaMailSender} directly, so the kill switch cannot be
+ * bypassed.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -59,44 +51,34 @@ public class EmailServiceImpl implements EmailService {
     private static final SecureRandom CODE_RANDOM = new SecureRandom();
 
     private final VerifyCodeStore store;
-    private final CredentialConfig credentialConfig;
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
-    private final MailProperties mailProperties;
+    private final CredentialProperties credentialConfig;
+    private final MailSenderProvider mailSenderProvider;
 
-    public EmailServiceImpl(VerifyCodeStore store, CredentialConfig credentialConfig,
-        ObjectProvider<JavaMailSender> mailSenderProvider, MailProperties mailProperties) {
+    public EmailServiceImpl(VerifyCodeStore store, CredentialProperties credentialConfig,
+        MailSenderProvider mailSenderProvider) {
         this.store = store;
         this.credentialConfig = credentialConfig;
         this.mailSenderProvider = mailSenderProvider;
-        this.mailProperties = mailProperties;
     }
 
     @Override
     public String sendCode(String email) {
         String code = String.valueOf(CODE_RANDOM.nextInt(900000) + 100000);
         store.save(email, code, credentialConfig.getEmailExpireMinutes());
-        JavaMailSender sender = providedSender();
-        if (sender == null) {
-            // TODO: an email provider or local integration dependency, so codes are only
-            // stored locally.
-            log.info("邮箱验证码已生成但邮件未启用, email={}", MaskUtil.maskEmail(email));
+        String text = "您的验证码为：" + code + "，有效期" + credentialConfig.getEmailExpireMinutes() + "分钟，请勿向他人泄露。";
+        if (mailSenderProvider.send(email, "邮箱验证码", text)) {
+            log.info("邮箱验证码已发送, email={}", MaskUtil.maskEmail(email));
         } else {
-            String text = "您的验证码为：" + code + "，有效期" + credentialConfig.getEmailExpireMinutes() + "分钟，请勿向他人泄露。";
-            if (sendInternal(sender, email, "邮箱验证码", text)) {
-                log.info("邮箱验证码已发送, email={}", MaskUtil.maskEmail(email));
-            }
+            // The provider reports false when mail.enabled=false or no SMTP sender
+            // is configured; the code stays in local storage for development.
+            log.info("邮箱验证码已生成但邮件未启用, email={}", MaskUtil.maskEmail(email));
         }
         return code;
     }
 
     @Override
     public boolean sendMail(String to, String subject, String text) {
-        JavaMailSender sender = providedSender();
-        if (sender == null) {
-            log.warn("邮件未启用(mail.enabled=false 或 spring.mail.host 未配置)，无法投递: to={}, subject={}", to, subject);
-            return false;
-        }
-        return sendInternal(sender, to, subject, text);
+        return mailSenderProvider.send(to, subject, text);
     }
 
     @Override
@@ -107,41 +89,5 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void clearCode(String email) {
         store.clear(email);
-    }
-
-    /**
-     * Condition for the mail channel being enabled: mail.enabled is true and a
-     * usable JavaMailSender exists, which requires spring.mail.host.
-     */
-    private JavaMailSender providedSender() {
-        if (!mailProperties.isEnabled()) {
-            return null;
-        }
-        return mailSenderProvider.getIfAvailable();
-    }
-
-    private boolean sendInternal(JavaMailSender sender, String to, String subject, String text) {
-        try {
-            MimeMessageHelper helper = new MimeMessageHelper(sender.createMimeMessage(), StandardCharsets.UTF_8.name());
-            helper.setFrom(buildFrom(sender));
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(text);
-            sender.send(helper.getMimeMessage());
-            return true;
-        } catch (MessagingException | MailException e) {
-            log.warn("邮件发送失败, to={}, subject={}, err={}", to, subject, e.getMessage());
-            return false;
-        }
-    }
-
-    private String buildFrom(JavaMailSender sender) {
-        if (StringUtils.hasText(mailProperties.getFrom())) {
-            return mailProperties.getFrom();
-        }
-        if (sender instanceof JavaMailSenderImpl impl && StringUtils.hasText(impl.getUsername())) {
-            return impl.getUsername();
-        }
-        return "no-reply@localhost";
     }
 }
