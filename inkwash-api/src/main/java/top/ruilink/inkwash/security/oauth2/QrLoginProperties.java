@@ -36,7 +36,7 @@ import lombok.Data;
 @ConfigurationProperties(prefix = "auth.qr-login")
 public class QrLoginProperties {
     @NotBlank
-    private String webUrl = "http://localhost:3001/qr-login";
+    private String webUrl = "http://localhost:9089/qr-login";
 
     /**
      * Comma separated Origin allowlist for the QR confirmation page; when empty

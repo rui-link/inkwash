@@ -54,6 +54,6 @@ public class CredentialProperties {
         @Min(1)
         private int captchaTriggerTimes = 3;
         @Min(1)
-        private int captchaExpireMinutes = 5;
+        private int captchaExpireMinutes = 15;
     }
 }

@@ -94,11 +94,11 @@ class PropertiesBindingSpec {
     }
 
     @Test
-    @DisplayName("未配置时的默认值与改造前 @Value 默认值一致，避免升级即变行为")
+    @DisplayName("未配置时的默认值与 shipped application.yaml 一致，避免升级即变行为")
     void defaultsMatchPreviousValueAnnotations() {
         runner.run(context -> {
             CorsProperties cors = context.getBean(CorsProperties.class);
-            assertEquals("http://localhost:9089,http://localhost:3000", cors.getAllowedOrigin());
+            assertEquals("http://localhost:9089,http://localhost:9090,http://localhost:3000", cors.getAllowedOrigin());
             assertTrue(cors.isAllowCredentials());
             assertEquals(3600, cors.getMaxAge());
 
