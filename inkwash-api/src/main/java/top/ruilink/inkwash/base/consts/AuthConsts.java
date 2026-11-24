@@ -41,4 +41,12 @@ public interface AuthConsts {
     String LOGIN_ATTEMPT_PREFIX = "login:attempt:";
     // Login lock expiry prefix
     String LOGIN_LOCKTIME_PREFIX = "login:locktime:";
+
+    // OAuth2 contract shared by SecurityConfig, OAuth2Controller and application-oauth.yaml.
+    // The profile name must match spring.config.activate.on-profile in that YAML file;
+    // the redirect URI must match the YAML registration.redirect-uri; the matcher is the
+    // path Spring Security maps as the redirection endpoint.
+    String OAUTH_PROFILE = "oauth";
+    String OAUTH_REDIRECT_URI_TEMPLATE = "{baseUrl}/oauth2/callback/{registrationId}";
+    String OAUTH_CALLBACK_PATH_PATTERN = "/oauth2/callback/*";
 }

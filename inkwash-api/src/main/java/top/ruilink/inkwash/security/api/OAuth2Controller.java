@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import top.ruilink.inkwash.base.consts.AuthConsts;
+
 /**
  * OAuth2 provider status REST endpoints.
  *
@@ -45,9 +47,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 public class OAuth2Controller {
 
-    /** Profile that registers the OAuth2 clients and their filter chain. */
-    private static final String OAUTH_PROFILE = "oauth";
-
     private final Environment environment;
 
     public OAuth2Controller(Environment environment) {
@@ -56,7 +55,7 @@ public class OAuth2Controller {
 
     @GetMapping("/status")
     public ResponseEntity<Map<String, Object>> getOAuth2Status() {
-        boolean githubEnabled = Arrays.asList(environment.getActiveProfiles()).contains(OAUTH_PROFILE);
+        boolean githubEnabled = Arrays.asList(environment.getActiveProfiles()).contains(AuthConsts.OAUTH_PROFILE);
 
         return ResponseEntity
             .ok(Map.of("github", Map.of("enabled", githubEnabled), "alipay", Map.of("enabled", false)));

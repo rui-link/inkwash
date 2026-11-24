@@ -19,6 +19,7 @@ import top.ruilink.inkwash.security.guard.RateLimitProperties;
 import top.ruilink.inkwash.security.guard.RateLimiterService;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtProperties;
+import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.PasswordPolicyService;
@@ -62,10 +63,14 @@ class AuthServiceSmsRateLimitTest {
 
     @BeforeEach
     void setUp() {
-        AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), new JwtProperties());
+        JwtProperties jwtProperties = new JwtProperties();
+        jwtProperties.setHeader("Authorization");
+        jwtProperties.setTokenPrefix("Bearer");
+        AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
         service = new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService,
             eventPublisher, userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
-            new RegisterProperties(), new RateLimiterService(), new RateLimitProperties(), qrEventSinkAdapter);
+            new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
+            new RateLimitProperties(), qrEventSinkAdapter);
     }
 
     private SmsCodeParam param() {

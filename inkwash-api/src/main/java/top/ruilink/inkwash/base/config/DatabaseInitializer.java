@@ -30,6 +30,11 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Database initializer that applies the H2 schema in the dev environment only.
  *
+ * <p>
+ * Sole database initialization entry point: profile YAML must not declare
+ * {@code spring.sql.init.*}, which Spring Boot would apply independently of
+ * this runner (and before it).
+ *
  * @author Dyllon
  * @since 0.5.1
  */

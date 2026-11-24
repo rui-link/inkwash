@@ -50,6 +50,7 @@ import top.ruilink.inkwash.security.guard.RateLimitProperties;
 import top.ruilink.inkwash.security.guard.RateLimiterService;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtProperties;
+import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
@@ -95,10 +96,18 @@ class AuthServiceImplTest {
     private QrEventSink qrEventSinkAdapter;
 
     private AuthServiceImpl service() {
-        AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), new JwtProperties());
+        JwtProperties jwtProperties = new JwtProperties();
+        jwtProperties.setHeader("Authorization");
+        jwtProperties.setTokenPrefix("Bearer");
+        return service(jwtProperties);
+    }
+
+    private AuthServiceImpl service(JwtProperties jwtProperties) {
+        AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
         return new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService, eventPublisher,
             userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
-            new RegisterProperties(), new RateLimiterService(), new RateLimitProperties(), qrEventSinkAdapter);
+            new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
+            new RateLimitProperties(), qrEventSinkAdapter);
     }
 
     @Nested
@@ -127,6 +136,21 @@ class AuthServiceImplTest {
             assertDoesNotThrow(() -> service().logout(request));
 
             verify(tokenService).revokeToken("header-access-val");
+            verify(tokenService, never()).revokeFamily(anyString());
+        }
+
+        @Test
+        @DisplayName("logout honors the configured JWT header and token prefix")
+        void logout_CustomHeaderAndPrefix_RevokesParsedToken() {
+            JwtProperties jwtProperties = new JwtProperties();
+            jwtProperties.setHeader("X-Token");
+            jwtProperties.setTokenPrefix("Token");
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            request.addHeader("X-Token", "Token configured-access-val");
+
+            assertDoesNotThrow(() -> service(jwtProperties).logout(request));
+
+            verify(tokenService).revokeToken("configured-access-val");
             verify(tokenService, never()).revokeFamily(anyString());
         }
 

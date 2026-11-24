@@ -58,6 +58,7 @@ import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
 import top.ruilink.inkwash.security.jwt.AuthCookieService;
+import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.login.LoginResult;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
@@ -96,6 +97,7 @@ public class AuthServiceImpl implements AuthService {
     private final top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService;
     private final top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory;
     private final AuthCookieService authCookieService;
+    private final JwtTokenProvider tokenProvider;
     private final RegisterProperties registerProperties;
     private final RateLimiterService rateLimiterService;
     private final RateLimitProperties rateLimitProperties;
@@ -106,7 +108,7 @@ public class AuthServiceImpl implements AuthService {
         UserService userService, IdentityService identityService,
         top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService,
         top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory,
-        AuthCookieService authCookieService, RegisterProperties registerProperties,
+        AuthCookieService authCookieService, JwtTokenProvider tokenProvider, RegisterProperties registerProperties,
         RateLimiterService rateLimiterService, RateLimitProperties rateLimitProperties,
         QrEventSink qrEventSink) {
         this.captchaService = captchaService;
@@ -119,6 +121,7 @@ public class AuthServiceImpl implements AuthService {
         this.passwordPolicyService = passwordPolicyService;
         this.loginStrategyFactory = loginStrategyFactory;
         this.authCookieService = authCookieService;
+        this.tokenProvider = tokenProvider;
         this.registerProperties = registerProperties;
         this.rateLimiterService = rateLimiterService;
         this.rateLimitProperties = rateLimitProperties;
@@ -255,7 +258,7 @@ public class AuthServiceImpl implements AuthService {
     public void logout(HttpServletRequest request) {
         // Cookie-mode logouts carry the access token in the HttpOnly cookie and the
         // refresh token in its own cookie.
-        String token = extractToken(request);
+        String token = tokenProvider.extractTokenFromRequest(request);
         if (token == null) {
             token = authCookieService.readAccessToken(request);
         }
@@ -489,14 +492,6 @@ public class AuthServiceImpl implements AuthService {
     }
 
     // ========== Private methods ==========
-
-    private String extractToken(HttpServletRequest request) {
-        String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            return header.substring(7);
-        }
-        return null;
-    }
 
     private void recordLoginInfo(Object principal, LoginContext context, boolean success, String message) {
         try {

@@ -19,7 +19,10 @@ package top.ruilink.inkwash.base.support.file.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 /**
@@ -30,18 +33,22 @@ import lombok.Data;
  */
 @Data
 @Component
+@Validated
 @ConfigurationProperties(prefix = "file.storage")
 public class FileStorageProperties {
 
     /** Storage backend selector; only {@code local} is implemented. */
+    @NotBlank
     private String mode = "local";
 
+    @Valid
     private Local local = new Local();
 
     @Data
     public static class Local {
 
         /** Root directory that holds uploaded files. */
+        @NotBlank
         private String uploadPath = "./uploads";
 
         /** Public URL prefix; empty falls back to {@code /uploads/}. */

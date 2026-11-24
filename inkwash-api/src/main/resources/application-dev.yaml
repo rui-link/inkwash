@@ -9,10 +9,7 @@ cache:
 
 auth:
   jwt:
-    # dev 专用密钥（不在 JwtTokenConfig 黑名单内），仅供本地开发；历史公开默认值
-    # "inkwash-dev-jwt-secret-key-for-development-only-2026!!" 已列入黑名单并被拒绝。
-    # 生产环境必须通过 AUTH_JWT_SECRET 环境变量提供真实密钥。
-    # 长度 48 字节 → HS384，与生产要求一致。
+    # dev环境jwt专用密钥，仅供本地开发
     secret: ${AUTH_JWT_SECRET:inkwash-dev-only-secret-rotate-me-2026-abcdefg!!}
 
 spring:
@@ -32,10 +29,7 @@ spring:
       enabled: true
       path: /h2-console
 
-  # SQL初始化配置 (由 DatabaseInitializer 处理)
-  sql:
-    init:
-      mode: never
+  # 数据库初始化统一由 DatabaseInitializer 处理，不声明 Spring Boot 的 SQL 初始化键
 
 # 禁用OTLP metrics
 management:

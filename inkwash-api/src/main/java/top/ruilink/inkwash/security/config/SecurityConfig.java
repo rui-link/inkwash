@@ -39,6 +39,7 @@ import top.ruilink.inkwash.security.guard.OriginCheckCsrfFilter;
 import top.ruilink.inkwash.security.oauth2.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.jwt.JwtAuthenticationFilter;
 import top.ruilink.inkwash.security.oauth2.OAuth2UserAdapter;
+import top.ruilink.inkwash.base.consts.AuthConsts;
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
@@ -123,7 +124,7 @@ public class SecurityConfig {
      * OAuth2 login/callback chain.
      *
      * <p>
-     * Bound to the {@code oauth} profile. {@code oauth2Login()} requires a
+     * Bound to the {@link AuthConsts#OAUTH_PROFILE} profile. {@code oauth2Login()} requires a
      * {@code ClientRegistrationRepository}; with no
      * {@code spring.security.oauth2.client.registration.*} entry present — the
      * default, since OAuth credentials are opt-in via
@@ -134,12 +135,16 @@ public class SecurityConfig {
      * asked for.
      */
     @Bean
-    @Profile("oauth")
+    @Profile(AuthConsts.OAUTH_PROFILE)
     @Order(Ordered.LOWEST_PRECEDENCE - 50)
     public SecurityFilterChain oauth2ClientRedirectFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/oauth2/**", "/login/**", "/.well-known/**").csrf(csrf -> csrf.disable())
+        // The callback pattern is already covered by /oauth2/**; listing the shared
+        // contract explicitly keeps the redirection endpoint and permitAll chain in sync.
+        http.securityMatcher("/oauth2/**", AuthConsts.OAUTH_CALLBACK_PATH_PATTERN, "/login/**", "/.well-known/**")
+            .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-            .oauth2Login(oauth2 -> oauth2.redirectionEndpoint(endpoint -> endpoint.baseUri("/oauth2/callback/*"))
+            .oauth2Login(oauth2 -> oauth2
+                .redirectionEndpoint(endpoint -> endpoint.baseUri(AuthConsts.OAUTH_CALLBACK_PATH_PATTERN))
                 .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
                 .successHandler(oAuth2LoginSuccessHandler));
         return http.build();

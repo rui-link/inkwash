@@ -19,6 +19,7 @@ package top.ruilink.inkwash.system.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
 
 import lombok.Data;
 
@@ -30,6 +31,7 @@ import lombok.Data;
  */
 @Data
 @Component
+@Validated
 @ConfigurationProperties(prefix = "auth.register")
 public class RegisterProperties {
 
