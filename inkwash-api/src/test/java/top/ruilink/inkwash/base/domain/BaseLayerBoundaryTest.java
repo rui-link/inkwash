@@ -88,6 +88,10 @@ class BaseLayerBoundaryTest {
         String installerSrc = Files.readString(installer, StandardCharsets.UTF_8);
         assertTrue(installerSrc.contains("CurrentUserProvider.install("), "装配类必须调用 CurrentUserProvider.install(...)");
         assertTrue(installerSrc.contains("SecurityUtil::getCurrentUserIdOrNull"), "实现应委托给 SecurityUtil，保持唯一身份来源");
+        assertTrue(installerSrc.contains("CurrentUserProvider.installRequiredUserId(SecurityUtil::getCurrentUserId)"),
+            "严格取 id 的窄口也必须由 security 装配");
+        assertTrue(installerSrc.contains("CurrentUserProvider.installAuthority(SecurityUtil::hasAuthority)"),
+            "权限窄口也必须由 security 装配");
     }
 
     @Test

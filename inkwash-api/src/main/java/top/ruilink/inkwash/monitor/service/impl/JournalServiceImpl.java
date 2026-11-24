@@ -69,7 +69,7 @@ public class JournalServiceImpl implements JournalService {
      * calling request thread executes this insert inline. That is deliberate
      * back-pressure — it keeps the audit row rather than dropping it — but it means
      * a saturated pool also slows the endpoint down. Watch the executor's queue
-     * depth for that; see {@code InvokeInfoConfig}.
+     * depth for that; see {@code InvokeInfoProperties}.
      */
     @Async
     @Override

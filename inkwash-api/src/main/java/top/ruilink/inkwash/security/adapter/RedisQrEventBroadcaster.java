@@ -17,6 +17,8 @@
  */
 package top.ruilink.inkwash.security.adapter;
 
+import static top.ruilink.inkwash.base.consts.CacheConsts.CACHE_TYPE_PROPERTY;
+
 import java.nio.charset.StandardCharsets;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -45,7 +47,7 @@ import top.ruilink.inkwash.security.service.QrEventSink;
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "cache.type", havingValue = "redis")
+@ConditionalOnProperty(name = CACHE_TYPE_PROPERTY, havingValue = "redis")
 public class RedisQrEventBroadcaster implements QrEventBroadcaster, MessageListener {
 
     public static final String CHANNEL = "inkwash:qr:confirmed";

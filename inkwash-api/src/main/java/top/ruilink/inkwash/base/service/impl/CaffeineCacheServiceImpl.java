@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.base.service.impl;
 
+import static top.ruilink.inkwash.base.consts.CacheConsts.CACHE_TYPE_PROPERTY;
 import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_CACHE;
 import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_TTL_CACHE;
 
@@ -50,7 +51,7 @@ import top.ruilink.inkwash.base.service.CacheService;
  */
 @Slf4j
 @Service
-@ConditionalOnProperty(name = "cache.type", havingValue = "caffeine", matchIfMissing = true)
+@ConditionalOnProperty(name = CACHE_TYPE_PROPERTY, havingValue = "caffeine", matchIfMissing = true)
 public class CaffeineCacheServiceImpl implements CacheService {
 
     static final Duration DEFAULT_TTL = Duration.ofMinutes(10);

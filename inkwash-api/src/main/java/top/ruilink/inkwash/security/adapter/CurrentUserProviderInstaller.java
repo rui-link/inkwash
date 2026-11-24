@@ -41,6 +41,7 @@ public class CurrentUserProviderInstaller {
 
     public CurrentUserProviderInstaller() {
         CurrentUserProvider.install(SecurityUtil::getCurrentUserIdOrNull);
+        CurrentUserProvider.installRequiredUserId(SecurityUtil::getCurrentUserId);
         CurrentUserProvider.installUsername(() -> {
             // Anonymous sessions carry the reserved name "anonymousUser": report
             // null instead so callers treat it as signed-out, not as a username.
@@ -52,6 +53,18 @@ public class CurrentUserProviderInstaller {
             return "anonymousUser".equals(name) ? null : name;
         });
         CurrentUserProvider.installAdmin(SecurityUtil::isAdmin);
+        CurrentUserProvider.installEditor(SecurityUtil::isEditor);
         CurrentUserProvider.installAuthority(SecurityUtil::hasAuthority);
+        CurrentUserProvider.installNickname(() -> {
+            try {
+                String nickname = SecurityUtil.getCurrentUser().getNickname();
+                if (nickname != null && !nickname.isBlank()) {
+                    return nickname;
+                }
+            } catch (RuntimeException e) {
+                // fall back to the principal name below
+            }
+            return CurrentUserProvider.getCurrentUsername();
+        });
     }
 }

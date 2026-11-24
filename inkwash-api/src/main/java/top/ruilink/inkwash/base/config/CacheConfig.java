@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.base.config;
 
+import static top.ruilink.inkwash.base.consts.CacheConsts.CACHE_TYPE_PROPERTY;
 import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_CACHE;
 import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_TTL_CACHE;
 import static top.ruilink.inkwash.base.consts.CacheConsts.MENU_TREE_CACHE;
@@ -71,7 +72,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 public class CacheConfig {
 
     @Bean
-    @ConditionalOnProperty(name = "cache.type", havingValue = "caffeine", matchIfMissing = true)
+    @ConditionalOnProperty(name = CACHE_TYPE_PROPERTY, havingValue = "caffeine", matchIfMissing = true)
     public CacheManager caffeineCacheManager() {
         CaffeineCacheManager cacheManager = new CaffeineCacheManager();
         cacheManager.registerCustomCache(USER_PERMISSIONS_CACHE,
@@ -91,7 +92,7 @@ public class CacheConfig {
 
     @Bean
     @Primary
-    @ConditionalOnProperty(name = "cache.type", havingValue = "redis")
+    @ConditionalOnProperty(name = CACHE_TYPE_PROPERTY, havingValue = "redis")
     public CacheManager redisCacheManager(RedisConnectionFactory connectionFactory) {
         RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig().entryTtl(Duration.ofMinutes(30))
             .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))

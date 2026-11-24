@@ -25,6 +25,13 @@ package top.ruilink.inkwash.base.consts;
  */
 public interface CacheConsts {
 
+    /**
+     * The single spelling of the cache backend selector used by every
+     * {@code @ConditionalOnProperty} that switches Caffeine/Redis wiring.
+     * A typo in one of six copies silently selected the wrong backend.
+     */
+    String CACHE_TYPE_PROPERTY = "cache.type";
+
     String GENERAL_CACHE = "general";
 
     String GENERAL_TTL_CACHE = "generalTtl";

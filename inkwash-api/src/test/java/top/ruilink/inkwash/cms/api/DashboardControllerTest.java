@@ -20,6 +20,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import top.ruilink.inkwash.base.enums.StatisticRange;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
 import top.ruilink.inkwash.cms.api.view.DashboardView;
 import top.ruilink.inkwash.cms.api.view.StatisticView;
 import top.ruilink.inkwash.cms.service.DashboardStatsService;
@@ -41,6 +42,7 @@ class DashboardControllerTest {
 
     @BeforeEach
     void setUp() {
+        CurrentUserProviderTestSupport.installFromSecurityUtil();
         controller = new DashboardController(null, dashboardStatsService);
     }
 
@@ -72,6 +74,7 @@ class DashboardControllerTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        CurrentUserProviderTestSupport.reset();
     }
 
     @Test

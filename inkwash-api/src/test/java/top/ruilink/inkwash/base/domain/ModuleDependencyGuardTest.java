@@ -25,6 +25,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -61,12 +63,17 @@ class ModuleDependencyGuardTest {
 
     private static final Path SRC = Path.of("src/main/java/top/ruilink/inkwash");
 
+    /** Exact import lines that a module is explicitly allowed to keep. */
+    private static final Map<String, Set<String>> ALLOWED_IMPORTS = Map.of(
+        "cms", Set.of("import top.ruilink.inkwash.security.guard.XssUtil;"));
+
     @ParameterizedTest(name = "{0} 不得 import 禁止的上层/同级模块（应 0 处）")
     @CsvSource({
         // module | forbidden prefixes (project packages)
         "base, top.ruilink.inkwash.security;top.ruilink.inkwash.system;top.ruilink.inkwash.monitor;top.ruilink.inkwash.cms",
         "system, top.ruilink.inkwash.security",
         "monitor, top.ruilink.inkwash.security;top.ruilink.inkwash.system;top.ruilink.inkwash.cms",
+        "cms, top.ruilink.inkwash.security",
         "security, top.ruilink.inkwash.monitor;top.ruilink.inkwash.cms" })
     @DisplayName("lower modules must not import upper or sideways dependencies")
     void forbiddenImportIsAbsent(String module, String forbiddenJoined) throws IOException {
@@ -76,12 +83,17 @@ class ModuleDependencyGuardTest {
         Path root = SRC.resolve(module);
         assertTrue(Files.isDirectory(root), () -> "module source dir missing: " + root);
 
+        Set<String> allowed = ALLOWED_IMPORTS.getOrDefault(module, Set.of());
+
         try (Stream<Path> files = Files.walk(root)) {
             for (Path p : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                 String src = Files.readString(p, StandardCharsets.UTF_8);
                 for (String line : src.split("\r?\n")) {
                     String trimmed = line.trim();
                     if (!trimmed.startsWith("import ")) {
+                        continue;
+                    }
+                    if (allowed.contains(trimmed)) {
                         continue;
                     }
                     for (String pkg : forbidden) {

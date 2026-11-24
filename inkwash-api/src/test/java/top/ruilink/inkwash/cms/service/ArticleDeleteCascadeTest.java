@@ -100,11 +100,11 @@ class ArticleDeleteCascadeTest {
             when(articleMapper.selectById(ARTICLE_ID)).thenReturn(deletableArticle());
 
             try (
-                org.mockito.MockedStatic<top.ruilink.inkwash.security.adapter.SecurityUtil> securityUtil = org.mockito.Mockito
-                    .mockStatic(top.ruilink.inkwash.security.adapter.SecurityUtil.class)) {
-                securityUtil.when(top.ruilink.inkwash.security.adapter.SecurityUtil::getCurrentUserId)
+                org.mockito.MockedStatic<top.ruilink.inkwash.base.provider.CurrentUserProvider> currentUserProvider = org.mockito.Mockito
+                    .mockStatic(top.ruilink.inkwash.base.provider.CurrentUserProvider.class)) {
+                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::getCurrentUserId)
                     .thenReturn(AUTHOR_ID);
-                securityUtil.when(top.ruilink.inkwash.security.adapter.SecurityUtil::isAdmin).thenReturn(true);
+                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::isAdmin).thenReturn(true);
 
                 articleService.deleteArticle(ARTICLE_ID);
             }
@@ -122,11 +122,11 @@ class ArticleDeleteCascadeTest {
             when(articleMapper.selectById(ARTICLE_ID)).thenReturn(deletableArticle());
 
             try (
-                org.mockito.MockedStatic<top.ruilink.inkwash.security.adapter.SecurityUtil> securityUtil = org.mockito.Mockito
-                    .mockStatic(top.ruilink.inkwash.security.adapter.SecurityUtil.class)) {
-                securityUtil.when(top.ruilink.inkwash.security.adapter.SecurityUtil::getCurrentUserId)
+                org.mockito.MockedStatic<top.ruilink.inkwash.base.provider.CurrentUserProvider> currentUserProvider = org.mockito.Mockito
+                    .mockStatic(top.ruilink.inkwash.base.provider.CurrentUserProvider.class)) {
+                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::getCurrentUserId)
                     .thenReturn(AUTHOR_ID);
-                securityUtil.when(top.ruilink.inkwash.security.adapter.SecurityUtil::isAdmin).thenReturn(true);
+                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::isAdmin).thenReturn(true);
 
                 articleService.deleteArticle(ARTICLE_ID);
             }

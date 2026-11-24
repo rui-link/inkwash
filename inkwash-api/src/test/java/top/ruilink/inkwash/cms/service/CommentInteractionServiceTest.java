@@ -28,7 +28,7 @@ import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CommentInteractionMapper;
 import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.service.impl.CommentServiceImpl;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.mapper.UserMapper;
 
 /**
@@ -75,8 +75,8 @@ class CommentInteractionServiceTest {
         @Test
         @DisplayName("首次点赞应写入互动行并增加计数")
         void firstAgreeCreatesRowAndIncrements() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(ACTOR_ID);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
                 when(commentInteractionMapper.selectByCommentAndUser(COMMENT_ID, ACTOR_ID)).thenReturn(null);
 
@@ -94,8 +94,8 @@ class CommentInteractionServiceTest {
         @Test
         @DisplayName("重复点赞不应重复计数")
         void repeatedAgreeDoesNotIncrementTwice() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(ACTOR_ID);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
 
                 CommentInteraction existing = new CommentInteraction();
@@ -116,8 +116,8 @@ class CommentInteractionServiceTest {
         @Test
         @DisplayName("取消点赞应走条件更新并在真正翻转时递减计数")
         void unAgreeClearsAndDecrements() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(ACTOR_ID);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
                 when(commentInteractionMapper.unagreeIfAgreed(COMMENT_ID, ACTOR_ID)).thenReturn(1);
 
@@ -132,8 +132,8 @@ class CommentInteractionServiceTest {
         @Test
         @DisplayName("未点赞时条件更新返回 0，取消应无操作")
         void unAgreeWithoutAgreeIsNoop() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(ACTOR_ID);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
                 when(commentInteractionMapper.unagreeIfAgreed(COMMENT_ID, ACTOR_ID)).thenReturn(0);
 
@@ -163,8 +163,8 @@ class CommentInteractionServiceTest {
         @Test
         @DisplayName("匿名用户视为未点赞")
         void anonymousIsNotAgreed() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::isAuthenticated).thenReturn(false);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::isAuthenticated).thenReturn(false);
 
                 assertFalse(commentService.isCommentAgreed(COMMENT_ID));
                 verify(commentInteractionMapper, never()).selectByCommentAndUser(any(), any());
@@ -174,9 +174,9 @@ class CommentInteractionServiceTest {
         @Test
         @DisplayName("删除评论应连带清除所有用户的点赞行")
         void deletingCommentClearsAllLikes() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(ACTOR_ID);
-                securityUtil.when(SecurityUtil::isAdmin).thenReturn(true);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(ACTOR_ID);
+                currentUserProvider.when(CurrentUserProvider::isAdmin).thenReturn(true);
                 when(commentMapper.selectById(COMMENT_ID)).thenReturn(existingComment());
 
                 commentService.deleteComment(COMMENT_ID);

@@ -17,6 +17,8 @@
  */
 package top.ruilink.inkwash.base.service.impl;
 
+import static top.ruilink.inkwash.base.consts.CacheConsts.CACHE_TYPE_PROPERTY;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +44,7 @@ import top.ruilink.inkwash.base.service.CacheService;
  */
 @Slf4j
 @Service
-@ConditionalOnProperty(name = "cache.type", havingValue = "redis")
+@ConditionalOnProperty(name = CACHE_TYPE_PROPERTY, havingValue = "redis")
 public class RedisCacheServiceImpl implements CacheService {
 
     /**

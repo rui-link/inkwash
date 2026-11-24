@@ -48,7 +48,7 @@ import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.service.CommentService;
 import top.ruilink.inkwash.cms.service.SensitiveService;
 import top.ruilink.inkwash.cms.service.converter.ArticleConverter;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.domain.SysUser;
 import top.ruilink.inkwash.system.mapper.UserMapper;
 
@@ -93,7 +93,7 @@ public class CommentServiceImpl implements CommentService {
         // Comments are public user content
         sensitiveService.assertNoSensitiveWords(null, param.getContent());
 
-        Long currentUserId = SecurityUtil.getCurrentUserId();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
 
         validateParent(articleId, param.getParentId());
 
@@ -238,9 +238,9 @@ public class CommentServiceImpl implements CommentService {
             throw new BusinessException("error.comment.not_found");
         }
         // 只有评论作者本人或管理员可以删除，避免普通用户删除他人评论
-        Long currentUserId = SecurityUtil.getCurrentUserId();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
         boolean isAuthor = Objects.equals(comment.getCommenterId(), currentUserId);
-        if (!isAuthor && !SecurityUtil.isAdmin()) {
+        if (!isAuthor && !CurrentUserProvider.isAdmin()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.comment.not_deletable");
         }
 
@@ -286,7 +286,7 @@ public class CommentServiceImpl implements CommentService {
     @Transactional(rollbackFor = Exception.class)
     public void agreeComment(Long commentId) {
         requireComment(commentId);
-        Long actorId = SecurityUtil.getCurrentUserId();
+        Long actorId = CurrentUserProvider.getCurrentUserId();
         CommentInteraction interaction = commentInteractionMapper.selectByCommentAndUser(commentId, actorId);
 
         if (interaction == null) {
@@ -312,7 +312,7 @@ public class CommentServiceImpl implements CommentService {
     @Transactional(rollbackFor = Exception.class)
     public void unagreeComment(Long commentId) {
         requireComment(commentId);
-        Long actorId = SecurityUtil.getCurrentUserId();
+        Long actorId = CurrentUserProvider.getCurrentUserId();
 
         if (commentInteractionMapper.unagreeIfAgreed(commentId, actorId) == 1) {
             commentMapper.decrementAgreeCount(commentId);
@@ -322,11 +322,11 @@ public class CommentServiceImpl implements CommentService {
     @Override
     @Transactional(readOnly = true)
     public boolean isCommentAgreed(Long commentId) {
-        if (!SecurityUtil.isAuthenticated()) {
+        if (!CurrentUserProvider.isAuthenticated()) {
             return false;
         }
         CommentInteraction interaction = commentInteractionMapper.selectByCommentAndUser(commentId,
-            SecurityUtil.getCurrentUserId());
+            CurrentUserProvider.getCurrentUserId());
         return interaction != null && Boolean.TRUE.equals(interaction.getAgree());
     }
 

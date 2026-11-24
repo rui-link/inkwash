@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -37,7 +38,8 @@ import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.mapper.InteractionMapper;
 import top.ruilink.inkwash.cms.service.impl.InteractionServiceImpl;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
+import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
 
 /**
  * Interaction service unit tests for paged favorites, agrees, and commented
@@ -65,6 +67,7 @@ class InteractionServiceTest {
 
     @BeforeEach
     void setUp() {
+        CurrentUserProviderTestSupport.installFromSecurityUtil();
     }
 
     private Article createArticle(Long id) {
@@ -90,15 +93,21 @@ class InteractionServiceTest {
         return article;
     }
 
+    @AfterEach
+    void tearDown() {
+        CurrentUserProviderTestSupport.reset();
+    }
+
     @Nested
     @DisplayName("getFavorites")
+
     class GetFavoritesTests {
 
         @Test
         @DisplayName("should return empty page when user has no favorites")
         void shouldReturnEmptyPage_whenUserHasNoFavorites() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(interactionMapper.selectFavoriteArticleIdsPaged(eq(USER_ID), eq(10), eq(0)))
                     .thenReturn(Collections.emptyList());
 
@@ -113,8 +122,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("should return first page with correct total when user has favorites")
         void shouldReturnFirstPage_whenUserHasMultipleFavorites() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 List<Long> pageIds = List.of(30L, 20L, 10L, 8L, 5L, 3L, 2L, 1L);
                 when(interactionMapper.selectFavoriteArticleIdsPaged(eq(USER_ID), eq(10), eq(0))).thenReturn(pageIds);
                 when(interactionMapper.countFavorites(USER_ID)).thenReturn(25L);
@@ -143,8 +152,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("should return empty page when page exceeds total")
         void shouldReturnEmptyPage_whenPageExceedsTotal() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(interactionMapper.selectFavoriteArticleIdsPaged(eq(USER_ID), eq(10), eq(90)))
                     .thenReturn(Collections.emptyList());
 
@@ -158,9 +167,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("should filter out deleted articles")
         void shouldFilterDeletedArticles() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
-
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 List<Long> pageIds = List.of(10L, 20L, 30L);
                 when(interactionMapper.selectFavoriteArticleIdsPaged(eq(USER_ID), eq(10), eq(0))).thenReturn(pageIds);
                 when(interactionMapper.countFavorites(USER_ID)).thenReturn(3L);
@@ -190,13 +198,14 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("getAgrees")
+
     class GetAgreesTests {
 
         @Test
         @DisplayName("should return empty page when user has no agrees")
         void shouldReturnEmptyPage_whenUserHasNoAgrees() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(interactionMapper.selectAgreeArticleIdsPaged(eq(USER_ID), eq(10), eq(0)))
                     .thenReturn(Collections.emptyList());
 
@@ -210,13 +219,14 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("getCommentedArticles")
+
     class GetCommentedArticlesTests {
 
         @Test
         @DisplayName("should return empty page when user has no comments")
         void shouldReturnEmptyPage_whenUserHasNoComments() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(commentMapper.selectDistinctArticleIdsByCommenterPaged(eq(USER_ID), eq(10), eq(0)))
                     .thenReturn(Collections.emptyList());
 
@@ -230,6 +240,7 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("share / unshare")
+
     class ShareTests {
 
         private static final Long ARTICLE_ID = 200L;
@@ -237,8 +248,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("首次分享应写入互动行并增加计数")
         void shouldCreateInteractionAndIncrement_whenFirstShare() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(null);
 
@@ -254,8 +265,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("重复分享不应重复计数 —— ISS-011 的核心回归")
         void shouldNotIncrementAgain_whenAlreadyShared() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
 
                 Interaction existing = new Interaction();
@@ -279,8 +290,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("取消分享应走条件更新并在真正翻转时递减计数")
         void shouldClearFlagAndDecrement_whenUnshare() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.disableShare(ARTICLE_ID, USER_ID)).thenReturn(1);
 
@@ -295,8 +306,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("未分享时取消分享：条件更新返回 0，不递减计数")
         void shouldDoNothing_whenUnshareWithoutShare() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.disableShare(ARTICLE_ID, USER_ID)).thenReturn(0);
 
@@ -311,9 +322,9 @@ class InteractionServiceTest {
         @Test
         @DisplayName("isShared 应读取互动行的分享位")
         void shouldReadShareFlag() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::isAuthenticated).thenReturn(true);
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::isAuthenticated).thenReturn(true);
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
 
                 Interaction shared = new Interaction();
                 shared.setShare(true);
@@ -330,6 +341,7 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("反对 / averse —— ISS-009 / D-05")
+
     class AverseTests {
 
         private static final Long ARTICLE_ID = 300L;
@@ -337,8 +349,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("首次反对应写入互动行并增加计数")
         void firstAverseCreatesRowAndIncrements() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(null);
 
@@ -355,8 +367,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("重复反对：条件更新返回 0，不重复计数")
         void repeatedAverseDoesNotIncrementTwice() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(new Interaction());
                 when(interactionMapper.enableAverse(ARTICLE_ID, USER_ID)).thenReturn(0);
@@ -372,8 +384,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("取消反对应走条件更新并在真正翻转时递减计数")
         void unAverseClearsFlagAndDecrements() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.disableAverse(ARTICLE_ID, USER_ID)).thenReturn(1);
 
@@ -388,8 +400,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("反对只翻转 averse 条件列，不触碰点赞位")
         void averseDoesNotDisturbAgree() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(new Interaction());
                 when(interactionMapper.enableAverse(ARTICLE_ID, USER_ID)).thenReturn(1);
@@ -406,6 +418,7 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("互动时间列 —— D-16")
+
     class CreateTimeTests {
 
         private static final Long ARTICLE_ID = 300L;
@@ -413,8 +426,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("首次互动应写入 create_time")
         void firstInteractionStampsCreateTime() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.selectByArticleAndUser(ARTICLE_ID, USER_ID)).thenReturn(null);
 
@@ -429,8 +442,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("开关互动只走单列条件更新，create_time 记录首次互动时间不被刷新")
         void togglingMustNotRefreshCreateTime() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 Interaction existing = new Interaction();
                 existing.setCreateTime(LocalDateTime.of(2026, 1, 1, 9, 0));
@@ -448,8 +461,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("取消收藏同样只走条件更新，不改动 create_time")
         void untogglingMustNotTouchCreateTime() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 when(interactionMapper.disableFavorite(ARTICLE_ID, USER_ID)).thenReturn(1);
 
@@ -464,8 +477,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("重新收藏沿用原行：条件更新只翻转标志位，排序不因再次互动而置顶")
         void refavouritingKeepsOriginalTimestamp() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(ARTICLE_ID)).thenReturn(createArticle(ARTICLE_ID));
                 Interaction existing = new Interaction();
                 existing.setCreateTime(LocalDateTime.of(2026, 1, 1, 9, 0));
@@ -501,13 +514,14 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("我的反对列表 —— ISS-009 / D-05")
+
     class AverseListTests {
 
         @Test
         @DisplayName("应按 averse 标志位分页查询")
         void listsAversedArticles() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(interactionMapper.selectAverseArticleIdsPaged(eq(USER_ID), eq(10), eq(0)))
                     .thenReturn(Collections.emptyList());
 
@@ -523,13 +537,14 @@ class InteractionServiceTest {
 
     @Nested
     @DisplayName("并发双击不落 500")
+
     class ConcurrentToggleTests {
 
         @Test
         @DisplayName("insert 撞唯一索引时由条件更新认领既有行，计数正确且不抛 500")
         void agreeArticle_InsertRaceDuplicateKey_ClaimsField() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(7L)).thenReturn(createArticle(7L));
                 when(interactionMapper.selectByArticleAndUser(7L, USER_ID)).thenReturn(null);
                 when(interactionMapper.insert(any(Interaction.class)))
@@ -547,8 +562,8 @@ class InteractionServiceTest {
         @Test
         @DisplayName("赢家已置 agree=true 时条件更新返回 0，输家不再重复计数")
         void agreeArticle_InsertRace_WinnerAlreadyAgreed_NoDoubleCount() {
-            try (MockedStatic<SecurityUtil> securityUtil = mockStatic(SecurityUtil.class)) {
-                securityUtil.when(SecurityUtil::getCurrentUserId).thenReturn(USER_ID);
+            try (MockedStatic<CurrentUserProvider> currentUserProvider = mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(USER_ID);
                 when(articleMapper.selectById(7L)).thenReturn(createArticle(7L));
                 when(interactionMapper.selectByArticleAndUser(7L, USER_ID)).thenReturn(null);
                 when(interactionMapper.insert(any(Interaction.class)))

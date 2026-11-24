@@ -17,6 +17,8 @@
  */
 package top.ruilink.inkwash.security.config;
 
+import static top.ruilink.inkwash.base.consts.CacheConsts.CACHE_TYPE_PROPERTY;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,7 +36,7 @@ import top.ruilink.inkwash.security.adapter.RedisQrEventBroadcaster;
  * @since 0.5.1
  */
 @Configuration
-@ConditionalOnProperty(name = "cache.type", havingValue = "redis")
+@ConditionalOnProperty(name = CACHE_TYPE_PROPERTY, havingValue = "redis")
 public class RedisQrEventConfig {
 
     @Bean

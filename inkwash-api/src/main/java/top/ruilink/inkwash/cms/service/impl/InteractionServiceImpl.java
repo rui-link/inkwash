@@ -44,7 +44,7 @@ import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.mapper.InteractionMapper;
 import top.ruilink.inkwash.cms.service.ArticleViewResolver;
 import top.ruilink.inkwash.cms.service.InteractionService;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Article interaction service implementation.
@@ -78,7 +78,7 @@ public class InteractionServiceImpl implements InteractionService {
         }
         toggleInteraction(article, Interaction::setAgree, interactionMapper::enableAgree,
             articleMapper::incrementAgreeCount);
-        log.info("点赞文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("点赞文章, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -86,7 +86,7 @@ public class InteractionServiceImpl implements InteractionService {
     public void unagreeArticle(Long articleId) {
         Article article = requireArticle(articleId);
         toggleInteractionOff(article, interactionMapper::disableAgree, articleMapper::decrementAgreeCount);
-        log.info("取消点赞, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("取消点赞, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -98,7 +98,7 @@ public class InteractionServiceImpl implements InteractionService {
         }
         toggleInteraction(article, Interaction::setFavorite, interactionMapper::enableFavorite,
             articleMapper::incrementFavoriteCount);
-        log.info("收藏文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("收藏文章, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -106,7 +106,7 @@ public class InteractionServiceImpl implements InteractionService {
     public void unfavoriteArticle(Long articleId) {
         Article article = requireArticle(articleId);
         toggleInteractionOff(article, interactionMapper::disableFavorite, articleMapper::decrementFavoriteCount);
-        log.info("取消收藏, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("取消收藏, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -127,7 +127,7 @@ public class InteractionServiceImpl implements InteractionService {
         Article article = requireArticle(articleId);
         toggleInteraction(article, Interaction::setShare, interactionMapper::enableShare,
             articleMapper::incrementShareCount);
-        log.info("分享文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("分享文章, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -135,7 +135,7 @@ public class InteractionServiceImpl implements InteractionService {
     public void unshareArticle(Long articleId) {
         Article article = requireArticle(articleId);
         toggleInteractionOff(article, interactionMapper::disableShare, articleMapper::decrementShareCount);
-        log.info("取消分享, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("取消分享, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -147,7 +147,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<ArticleView> getFavorites(int page, int size) {
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         return pageFromIds((limit, offset) -> interactionMapper.selectFavoriteArticleIdsPaged(userId, limit, offset),
             () -> interactionMapper.countFavorites(userId), page, size);
     }
@@ -155,7 +155,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<ArticleView> getAgrees(int page, int size) {
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         return pageFromIds((limit, offset) -> interactionMapper.selectAgreeArticleIdsPaged(userId, limit, offset),
             () -> interactionMapper.countAgrees(userId), page, size);
     }
@@ -166,7 +166,7 @@ public class InteractionServiceImpl implements InteractionService {
         Article article = requireArticle(articleId);
         toggleInteraction(article, Interaction::setAverse, interactionMapper::enableAverse,
             articleMapper::incrementAverseCount);
-        log.info("反对文章, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("反对文章, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -174,7 +174,7 @@ public class InteractionServiceImpl implements InteractionService {
     public void unaverseArticle(Long articleId) {
         Article article = requireArticle(articleId);
         toggleInteractionOff(article, interactionMapper::disableAverse, articleMapper::decrementAverseCount);
-        log.info("取消反对, articleId={}, userId={}", articleId, SecurityUtil.getCurrentUserId());
+        log.info("取消反对, articleId={}, userId={}", articleId, CurrentUserProvider.getCurrentUserId());
     }
 
     @Override
@@ -186,7 +186,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<ArticleView> getAverses(int page, int size) {
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         return pageFromIds((limit, offset) -> interactionMapper.selectAverseArticleIdsPaged(userId, limit, offset),
             () -> interactionMapper.countAverses(userId), page, size);
     }
@@ -194,7 +194,7 @@ public class InteractionServiceImpl implements InteractionService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<ArticleView> getCommentedArticles(int page, int size) {
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         return pageFromIds(
             (limit, offset) -> commentMapper.selectDistinctArticleIdsByCommenterPaged(userId, limit, offset),
             () -> commentMapper.countDistinctArticlesByCommenter(userId), page, size);
@@ -218,7 +218,7 @@ public class InteractionServiceImpl implements InteractionService {
      */
     private void toggleInteraction(Article article, BiConsumer<Interaction, Boolean> setter,
         BiFunction<Long, Long, Integer> enable, Consumer<Long> onIncrement) {
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         Interaction interaction = interactionMapper.selectByArticleAndUser(article.getId(), userId);
 
         if (interaction == null) {
@@ -253,7 +253,7 @@ public class InteractionServiceImpl implements InteractionService {
      */
     private void toggleInteractionOff(Article article, BiFunction<Long, Long, Integer> disable,
         Consumer<Long> onDecrement) {
-        if (disable.apply(article.getId(), SecurityUtil.getCurrentUserId()) == 1) {
+        if (disable.apply(article.getId(), CurrentUserProvider.getCurrentUserId()) == 1) {
             onDecrement.accept(article.getId());
         }
     }
@@ -262,10 +262,10 @@ public class InteractionServiceImpl implements InteractionService {
      * Check if an interaction field is enabled for the current user.
      */
     private boolean isInteractionEnabled(Long articleId, Function<Interaction, Boolean> getter) {
-        if (!SecurityUtil.isAuthenticated()) {
+        if (!CurrentUserProvider.isAuthenticated()) {
             return false;
         }
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         Interaction interaction = interactionMapper.selectByArticleAndUser(articleId, userId);
         return interaction != null && Boolean.TRUE.equals(getter.apply(interaction));
     }

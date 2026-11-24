@@ -59,9 +59,8 @@ import top.ruilink.inkwash.cms.service.SensitiveService;
 import top.ruilink.inkwash.cms.service.converter.ArticleConverter;
 import top.ruilink.inkwash.cms.service.converter.CategoryConverter;
 import top.ruilink.inkwash.cms.service.converter.TermConverter;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.security.guard.XssUtil;
-import top.ruilink.inkwash.system.domain.SysUser;
 
 /**
  * Article management service implementation.
@@ -111,7 +110,7 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional(rollbackFor = Exception.class)
     public ArticleView createArticle(ArticleParam param) {
 
-        Long authorId = SecurityUtil.getCurrentUserId();
+        Long authorId = CurrentUserProvider.getCurrentUserId();
 
         param.setContent(XssUtil.sanitizeMarkdown(param.getContent()));
         if (param.getTitle() != null) {
@@ -137,7 +136,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        Long currentUserId = SecurityUtil.getCurrentUserId();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
 
         if (!article.canEdit(currentUserId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_editable");
@@ -166,8 +165,8 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        Long currentUserId = SecurityUtil.getCurrentUserId();
-        boolean isAdmin = SecurityUtil.isAdmin();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
+        boolean isAdmin = CurrentUserProvider.isAdmin();
 
         if (!article.canDelete(currentUserId, isAdmin)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_deletable");
@@ -248,7 +247,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        Long currentUserId = SecurityUtil.getCurrentUserId();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
 
         if (!article.getAuthorId().equals(currentUserId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_owner");
@@ -280,7 +279,7 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        Long currentUserId = SecurityUtil.getCurrentUserId();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
         if (!article.getAuthorId().equals(currentUserId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_owner");
         }
@@ -311,7 +310,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         // 自我审核防护：作者不得审核自己提交的文章（职责分离）
-        Long currentUserId = SecurityUtil.getCurrentUserId();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
         if (Objects.equals(article.getAuthorId(), currentUserId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_reviewable_self");
         }
@@ -344,7 +343,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         // 自我发布防护：作者不得发布自己提交的文章
-        if (Objects.equals(article.getAuthorId(), SecurityUtil.getCurrentUserId())) {
+        if (Objects.equals(article.getAuthorId(), CurrentUserProvider.getCurrentUserId())) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_publishable_self");
         }
 
@@ -366,8 +365,8 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        Long currentUserId = SecurityUtil.getCurrentUserId();
-        boolean isAdmin = SecurityUtil.isAdmin();
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
+        boolean isAdmin = CurrentUserProvider.isAdmin();
 
         int expected = article.getStatus().getCode();
         article.retract(currentUserId, isAdmin);
@@ -392,12 +391,12 @@ public class ArticleServiceImpl implements ArticleService {
         }
         Long currentUserId;
         try {
-            currentUserId = SecurityUtil.getCurrentUserId();
+            currentUserId = CurrentUserProvider.getCurrentUserId();
         } catch (BusinessException e) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_viewable");
         }
-        boolean isAdmin = SecurityUtil.isAdmin();
-        if (article.getAuthorId().equals(currentUserId) || isAdmin || SecurityUtil.hasAuthority("cms:article:review")) {
+        boolean isAdmin = CurrentUserProvider.isAdmin();
+        if (article.getAuthorId().equals(currentUserId) || isAdmin || CurrentUserProvider.hasAuthority("cms:article:review")) {
             return toView(article);
         }
         throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_viewable");
@@ -460,7 +459,7 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     @Transactional(readOnly = true)
     public PageResult<ArticleView> listUserArticles(int page, int size) {
-        Long userId = SecurityUtil.getCurrentUserId();
+        Long userId = CurrentUserProvider.getCurrentUserId();
         page = PageUtil.clampPage(page, PageUtil.MAX_PAGE);
         int offset = (int) PageUtil.offset(page, size);
         List<Article> articles = articleMapper.selectByAuthorId(userId, offset, size);
@@ -487,11 +486,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     private String currentNickname() {
         try {
-            SysUser user = SecurityUtil.getCurrentUser();
-            if (user.getNickname() != null && !user.getNickname().isBlank()) {
-                return user.getNickname();
-            }
-            return SecurityUtil.getCurrentUsername();
+            return CurrentUserProvider.getCurrentNickname();
         } catch (Exception e) {
             return null;
         }

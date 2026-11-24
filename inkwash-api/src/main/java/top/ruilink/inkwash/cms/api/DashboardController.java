@@ -30,7 +30,7 @@ import top.ruilink.inkwash.cms.api.view.DashboardView;
 import top.ruilink.inkwash.cms.api.view.StatisticView;
 import top.ruilink.inkwash.cms.service.DashboardService;
 import top.ruilink.inkwash.cms.service.DashboardStatsService;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Dashboard statistics REST endpoints.
@@ -53,13 +53,13 @@ public class DashboardController {
     @GetMapping
     @PreAuthorize("hasAuthority('cms:article:query')")
     public ResponseEntity<?> getDashboard() {
-        if (SecurityUtil.isAdmin()) {
+        if (CurrentUserProvider.isAdmin()) {
             return ResponseEntity.ok(dashboardService.getAdminDashboard());
         }
-        if (SecurityUtil.isEditor()) {
+        if (CurrentUserProvider.isEditor()) {
             return ResponseEntity.ok(dashboardService.getEditorDashboard());
         }
-        return ResponseEntity.ok(dashboardService.getUserDashboard(SecurityUtil.getCurrentUserId()));
+        return ResponseEntity.ok(dashboardService.getUserDashboard(CurrentUserProvider.getCurrentUserId()));
     }
 
     @GetMapping("/article-stats")
@@ -67,7 +67,7 @@ public class DashboardController {
     public ResponseEntity<List<StatisticView.ArticleStatItem>> getArticleStats(
         @RequestParam(value = "range", defaultValue = "last7d") String range) {
         return ResponseEntity.ok(
-            dashboardStatsService.getArticleStats(StatisticRange.fromValue(range), SecurityUtil.getCurrentUserId()));
+            dashboardStatsService.getArticleStats(StatisticRange.fromValue(range), CurrentUserProvider.getCurrentUserId()));
     }
 
     @GetMapping("/user-stats")
@@ -75,7 +75,7 @@ public class DashboardController {
     public ResponseEntity<List<StatisticView.UserStatItem>> getUserStats(
         @RequestParam(value = "range", defaultValue = "last7d") String range) {
         return ResponseEntity
-            .ok(dashboardStatsService.getUserStats(StatisticRange.fromValue(range), SecurityUtil.getCurrentUserId()));
+            .ok(dashboardStatsService.getUserStats(StatisticRange.fromValue(range), CurrentUserProvider.getCurrentUserId()));
     }
 
     @GetMapping("/category-stats")
@@ -83,13 +83,13 @@ public class DashboardController {
     public ResponseEntity<List<StatisticView.CategoryStatItem>> getCategoryStats(
         @RequestParam(value = "range", defaultValue = "last7d") String range) {
         return ResponseEntity.ok(
-            dashboardStatsService.getCategoryStats(StatisticRange.fromValue(range), SecurityUtil.getCurrentUserId()));
+            dashboardStatsService.getCategoryStats(StatisticRange.fromValue(range), CurrentUserProvider.getCurrentUserId()));
     }
 
     @GetMapping("/summary")
     @PreAuthorize("hasAuthority('cms:dashboard:query')")
     public ResponseEntity<DashboardView.DashboardSummary> getSummary() {
-        return ResponseEntity.ok(dashboardStatsService.getSummary(SecurityUtil.getCurrentUserId()));
+        return ResponseEntity.ok(dashboardStatsService.getSummary(CurrentUserProvider.getCurrentUserId()));
     }
 
     @GetMapping("/my-article-stats")
@@ -97,6 +97,6 @@ public class DashboardController {
     public ResponseEntity<StatisticView.MyArticleStats> getMyArticleStats(
         @RequestParam(value = "range", defaultValue = "thisMonth") String range) {
         return ResponseEntity.ok(
-            dashboardStatsService.getMyArticleStats(StatisticRange.fromValue(range), SecurityUtil.getCurrentUserId()));
+            dashboardStatsService.getMyArticleStats(StatisticRange.fromValue(range), CurrentUserProvider.getCurrentUserId()));
     }
 }

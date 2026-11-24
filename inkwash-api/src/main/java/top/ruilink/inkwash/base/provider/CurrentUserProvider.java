@@ -20,6 +20,8 @@ package top.ruilink.inkwash.base.provider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import top.ruilink.inkwash.base.exception.BusinessException;
+
 /**
  * Access to the identity of the caller, for platform code that must not depend
  * on {@code security}.
@@ -54,6 +56,12 @@ public final class CurrentUserProvider {
     private static volatile java.util.function.BooleanSupplier adminSupplier;
 
     private static volatile java.util.function.Predicate<String> authoritySupplier;
+
+    private static volatile java.util.function.Supplier<Long> requiredUserIdSupplier;
+
+    private static volatile java.util.function.BooleanSupplier editorSupplier;
+
+    private static volatile java.util.function.Supplier<String> nicknameSupplier;
 
     private CurrentUserProvider() {
     }
@@ -141,5 +149,63 @@ public final class CurrentUserProvider {
     public static boolean hasAuthority(String authority) {
         java.util.function.Predicate<String> tester = authoritySupplier;
         return tester != null && tester.test(authority);
+    }
+
+    /** {@code base} 必须显式安装，无 provider 时抛出 {@link BusinessException} */
+    public static void installRequiredUserId(java.util.function.Supplier<Long> supplier) {
+        requiredUserIdSupplier = supplier;
+    }
+
+    /**
+     * @return the current user id, always non-null when a required installer is active
+     * @throws BusinessException when no {@link #installRequiredUserId} supplier has been registered
+     */
+    public static Long getCurrentUserId() {
+        java.util.function.Supplier<Long> supplier = requiredUserIdSupplier;
+        if (supplier == null) {
+            throw new BusinessException("error.auth.current_user_unavailable");
+        }
+        return supplier.get();
+    }
+
+    /** {@code base} 必须显式安装，无 provider 时回退到匿名 */
+    public static void installEditor(java.util.function.BooleanSupplier supplier) {
+        editorSupplier = supplier;
+    }
+
+    /**
+     * @return {@code true} when the caller carries the editor role, {@code false}
+     *         when nobody is authenticated or no provider is installed
+     */
+    public static boolean isEditor() {
+        java.util.function.BooleanSupplier supplier = editorSupplier;
+        if (supplier == null) {
+            return false;
+        }
+        return supplier.getAsBoolean();
+    }
+
+    /** {@code base} 必须显式安装，无 provider 时回退到用户名 */
+    public static void installNickname(java.util.function.Supplier<String> supplier) {
+        nicknameSupplier = supplier;
+    }
+
+    /**
+     * @return the current user's nickname, or {@code CurrentUserProvider.getCurrentUsername()}
+     *         when no nickname installer is active
+     */
+    public static String getCurrentNickname() {
+        java.util.function.Supplier<String> supplier = nicknameSupplier;
+        if (supplier != null) {
+            try {
+                String nickname = supplier.get();
+                if (nickname != null) {
+                    return nickname;
+                }
+            } catch (RuntimeException e) {
+                // fall back to the principal name
+            }
+        }
+        return getCurrentUsername();
     }
 }

@@ -41,7 +41,7 @@ import top.ruilink.inkwash.cms.domain.Sensitive;
 import top.ruilink.inkwash.cms.mapper.SensitiveMapper;
 import top.ruilink.inkwash.cms.service.SensitiveService;
 import top.ruilink.inkwash.cms.service.converter.SensitiveConverter;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
  * Sensitive word dictionary and matching service implementation.
@@ -65,8 +65,8 @@ public class SensitiveServiceImpl implements SensitiveService {
     @CacheEvict(value = SENSITIVE_WORDS_CACHE, allEntries = true)
     public SensitiveView createSensitive(SensitiveParam param) {
         Sensitive entity = SensitiveConverter.toEntity(param);
-        entity.setCreator(SecurityUtil.getCurrentUserId());
-        entity.setUpdater(SecurityUtil.getCurrentUserId());
+        entity.setCreator(CurrentUserProvider.getCurrentUserId());
+        entity.setUpdater(CurrentUserProvider.getCurrentUserId());
         sensitiveMapper.insert(entity);
         return SensitiveConverter.toView(entity);
     }
@@ -80,7 +80,7 @@ public class SensitiveServiceImpl implements SensitiveService {
             throw new BusinessException("error.sensitive.not_found");
         }
         SensitiveConverter.updateEntity(entity, param);
-        entity.setUpdater(SecurityUtil.getCurrentUserId());
+        entity.setUpdater(CurrentUserProvider.getCurrentUserId());
         sensitiveMapper.update(entity);
         return SensitiveConverter.toView(entity);
     }

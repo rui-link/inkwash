@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
 import top.ruilink.inkwash.cms.api.param.CommentParam;
 import top.ruilink.inkwash.cms.api.view.CommentView;
 import top.ruilink.inkwash.cms.domain.Article;
@@ -90,9 +92,15 @@ class CommentServiceTest {
     @InjectMocks
     private CommentServiceImpl commentService;
 
+    @BeforeEach
+    void setUp() {
+        CurrentUserProviderTestSupport.installFromSecurityUtil();
+    }
+
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        CurrentUserProviderTestSupport.reset();
     }
 
     private static Article publishedArticle() {

@@ -40,6 +40,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
 import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.domain.Article;
@@ -90,6 +91,8 @@ class ArticleCoverDeletionTest {
         when(context.getAuthentication()).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(principal);
         SecurityContextHolder.setContext(context);
+
+        CurrentUserProviderTestSupport.installFromSecurityUtil();
     }
 
     private static SysUser mockUser() {
@@ -111,6 +114,7 @@ class ArticleCoverDeletionTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        CurrentUserProviderTestSupport.reset();
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.clearSynchronization();
         }

@@ -13,24 +13,23 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 package top.ruilink.inkwash.monitor.config;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.validation.annotation.Validated;
 
 /**
- * Async task executor configuration.
+ * Async task executor {@code @Bean} definition.
  *
- * <p>
- * Currently used only by the operation-journal write path.
+ * <p>Currently used only by the operation-journal write path.
  *
  * <p>
  * <b>Back-pressure note (ISS-042).</b> The rejection policy is
@@ -42,48 +41,34 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
  * executor's queue depth; the counter {@code inkwash.audit.loss} is the signal
  * for rows that were lost outright.
  *
+ * <p>
+ * This class is instantiated by Spring via component scan; the {@code @Bean}
+ * method {@link #asyncExecutor()} reads its configuration from the
+ * {@link InvokeInfoProperties} instance injected through the constructor.
+ *
  * @author Dyllon
  * @since 0.5.1
  */
 @Configuration
 @EnableAsync
-@ConfigurationProperties(prefix = "invoke")
+@Validated
 public class InvokeInfoConfig {
 
-    private int corePoolSize = 2;
-    private int maxPoolSize = 8;
-    private int queueCapacity = 1000;
+    private final InvokeInfoProperties properties;
 
-    public int getCorePoolSize() {
-        return corePoolSize;
-    }
-
-    public void setCorePoolSize(int corePoolSize) {
-        this.corePoolSize = corePoolSize;
-    }
-
-    public int getMaxPoolSize() {
-        return maxPoolSize;
-    }
-
-    public void setMaxPoolSize(int maxPoolSize) {
-        this.maxPoolSize = maxPoolSize;
-    }
-
-    public int getQueueCapacity() {
-        return queueCapacity;
-    }
-
-    public void setQueueCapacity(int queueCapacity) {
-        this.queueCapacity = queueCapacity;
+    /**
+     * @param properties never {@code null}, bound from YAML {@code invoke.*}
+     */
+    public InvokeInfoConfig(InvokeInfoProperties properties) {
+        this.properties = properties;
     }
 
     @Bean("taskExecutor")
     public Executor asyncExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(corePoolSize);
-        executor.setMaxPoolSize(maxPoolSize);
-        executor.setQueueCapacity(queueCapacity);
+        executor.setCorePoolSize(properties.getCorePoolSize());
+        executor.setMaxPoolSize(properties.getMaxPoolSize());
+        executor.setQueueCapacity(properties.getQueueCapacity());
         executor.setThreadNamePrefix("async-");
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
         executor.initialize();

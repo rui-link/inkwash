@@ -39,6 +39,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
 import top.ruilink.inkwash.cms.api.param.ArticleParam;
 import top.ruilink.inkwash.cms.api.view.ArticleView;
 import top.ruilink.inkwash.cms.domain.Article;
@@ -170,11 +171,14 @@ class ArticleServiceTest {
             view.setPublishTime(article.getPublishTime());
             return view;
         });
+
+        CurrentUserProviderTestSupport.installFromSecurityUtil();
     }
 
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        CurrentUserProviderTestSupport.reset();
     }
 
     @Nested

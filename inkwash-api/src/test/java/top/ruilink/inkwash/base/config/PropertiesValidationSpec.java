@@ -37,11 +37,12 @@ import jakarta.validation.Validator;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
-import top.ruilink.inkwash.monitor.config.InvokeInfoConfig;
+import top.ruilink.inkwash.monitor.config.InvokeInfoProperties;
 import top.ruilink.inkwash.security.jwt.CredentialProperties;
 import top.ruilink.inkwash.security.jwt.JwtProperties;
 import top.ruilink.inkwash.security.license.LicenseProperties;
@@ -115,7 +116,7 @@ class PropertiesValidationSpec {
     @Test
     @DisplayName("线程池容量非法时拒绝启动")
     void executorPoolSizesArePositive() {
-        InvokeInfoConfig config = new InvokeInfoConfig();
+        InvokeInfoProperties config = new InvokeInfoProperties();
         config.setCorePoolSize(0);
         config.setMaxPoolSize(0);
         config.setQueueCapacity(0);
@@ -160,6 +161,18 @@ class PropertiesValidationSpec {
                 .anyMatch(line -> line.trim().startsWith("public-key:")
                     && line.contains("${LICENSE_PUBLIC_KEY:") && !line.trim().endsWith(":}")),
             "application.yaml 必须保留带内置默认值的 license.public-key，同时允许环境变量覆盖");
+    }
+
+    @Test
+    @DisplayName("license.public-key 绑定到 LicenseProperties，与旧 @Value 入口合并")
+    void licensePublicKeyBindsIntoProperties() {
+        new ApplicationContextRunner().withUserConfiguration(LicenseBinding.class)
+            .withPropertyValues("license.public-key=test-public-key").run(context -> {
+                LicenseProperties properties = context.getBean(LicenseProperties.class);
+                assertEquals("test-public-key", new BeanWrapperImpl(properties).getPropertyValue("publicKey"),
+                    "license section 必须通过 LicenseProperties 单入口读取公钥");
+                assertEquals("test-public-key", properties.getPublicKey());
+            });
     }
 
     private static boolean declaresPublicKey(String line) {
