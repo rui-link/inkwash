@@ -112,42 +112,43 @@ class RedisCacheServiceImplTest {
     }
 
     @Test
-    @DisplayName("expire 委托 redisTemplate 设置 TTL")
-    void expire_whenKeyExpires_returnsTrue() {
+    @DisplayName("setTtl 委托 redisTemplate 设置 TTL")
+    void setTtl_whenKeyExpires_returnsTrue() {
         when(redisTemplate.expire("k", Duration.ofSeconds(10))).thenReturn(true);
 
-        assertTrue(service.expire("k", Duration.ofSeconds(10)));
+        assertTrue(service.setTtl("k", Duration.ofSeconds(10)));
 
         verify(redisTemplate).expire("k", Duration.ofSeconds(10));
     }
 
     @Test
-    @DisplayName("expire 键不存在返回 false")
-    void expire_whenKeyMissing_returnsFalse() {
+    @DisplayName("setTtl 键不存在返回 false")
+    void setTtl_whenKeyMissing_returnsFalse() {
         when(redisTemplate.expire("k", Duration.ofSeconds(10))).thenReturn(false);
 
-        assertFalse(service.expire("k", Duration.ofSeconds(10)));
+        assertFalse(service.setTtl("k", Duration.ofSeconds(10)));
     }
 
     @Test
-    @DisplayName("无类型 get 与 Caffeine 实现同语义：返回反序列化后的对象而不是原始 JSON 串")
-    void get_untyped_returnsDeserializedObject() {
+    @DisplayName("get(Object.class) 与 Caffeine 实现同语义：返回反序列化后的对象而不是原始 JSON 串")
+    void get_objectType_returnsDeserializedObject() {
         // 真实 JsonMapper，避免用 mock 断言 mock：这里验证的是「Redis 读取也交出对象」
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         when(template.opsForValue()).thenReturn(ops);
         when(ops.get("jwt:user-fams:1")).thenReturn("[\"fam-1\",\"fam-2\"]");
 
-        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("jwt:user-fams:1");
+        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("jwt:user-fams:1",
+            Object.class);
 
-        assertInstanceOf(List.class, value, "无类型 get 必须返回 List，否则 revokeAllForUser 读到空索引");
+        assertInstanceOf(List.class, value, "get(Object.class) 必须返回 List，否则 revokeAllForUser 读到空索引");
     }
 
     @Test
-    @DisplayName("atomAdd 用单条 Lua 同时写集合与 TTL，不再两步分离")
-    void atomAdd_usesAtomicScript() {
+    @DisplayName("addSetMember 用单条 Lua 同时写集合与 TTL，不再两步分离")
+    void addSetMember_usesAtomicScript() {
         when(redisTemplate.execute(any(RedisScript.class), anyList(), anyString(), anyString())).thenReturn(1L);
 
-        service.atomAdd("jwt:user-fams:1", "fam-1", Duration.ofHours(1));
+        service.addSetMember("jwt:user-fams:1", "fam-1", Duration.ofHours(1));
 
         verify(redisTemplate).execute(any(RedisScript.class), eq(List.of("jwt:user-fams:1")), eq("fam-1"),
             eq("3600000"));
@@ -156,27 +157,27 @@ class RedisCacheServiceImplTest {
     }
 
     @Test
-    @DisplayName("atomMembers 返回 Redis 集合，空/缺失返回空集")
-    void atomMembers_returnatomMembers_orEmpty() {
+    @DisplayName("getSetMembers 返回 Redis 集合，空/缺失返回空集")
+    void getSetMembers_returnsMembersOrEmpty() {
         org.springframework.data.redis.core.SetOperations<String, String> setOps =
             org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
         when(redisTemplate.opsForSet()).thenReturn(setOps);
         when(setOps.members("jwt:user-fams:1")).thenReturn(java.util.Set.of("fam-1", "fam-2"));
 
-        assertEquals(java.util.Set.of("fam-1", "fam-2"), service.atomMembers("jwt:user-fams:1"));
+        assertEquals(java.util.Set.of("fam-1", "fam-2"), service.getSetMembers("jwt:user-fams:1"));
 
         when(setOps.members("jwt:missing")).thenReturn(null);
-        assertTrue(service.atomMembers("jwt:missing").isEmpty());
+        assertTrue(service.getSetMembers("jwt:missing").isEmpty());
     }
 
     @Test
-    @DisplayName("无类型 get 对缓存中的对象返回 Map，保持与 Caffeine 一致的对象语义")
-    void get_untyped_returnsMapForJsonObject() {
+    @DisplayName("get(Object.class) 对缓存中的对象返回 Map，保持与 Caffeine 一致的对象语义")
+    void get_objectType_returnsMapForJsonObject() {
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         when(template.opsForValue()).thenReturn(ops);
         when(ops.get("k")).thenReturn("{\"a\":1}");
 
-        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("k");
+        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("k", Object.class);
 
         assertInstanceOf(Map.class, value);
     }

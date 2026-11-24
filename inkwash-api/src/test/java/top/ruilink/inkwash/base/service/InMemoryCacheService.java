@@ -67,12 +67,6 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public Object get(String key) {
-        Entry entry = liveEntry(key);
-        return entry == null ? null : entry.value();
-    }
-
-    @Override
     public void delete(String key) {
         store.remove(key);
     }
@@ -92,7 +86,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public void increment(String key, long delta) {
+    public void incrementAndGet(String key, long delta) {
         store.compute(key, (_, existing) -> {
             Entry current = existing != null && existing.isExpired(System.nanoTime()) ? null : existing;
             long value = current != null && current.value() instanceof Number number ? number.longValue() : 0L;
@@ -102,7 +96,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public boolean expire(String key, Duration ttl) {
+    public boolean setTtl(String key, Duration ttl) {
         expiries.put(key, ttl);
         store.computeIfPresent(key, (_, entry) -> new Entry(entry.value(), deadlineOf(ttl)));
         return true;
@@ -115,7 +109,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public void atomAdd(String key, String value, Duration ttl) {
+    public void addSetMember(String key, String value, Duration ttl) {
         store.compute(key, (_, existing) -> {
             Set<String> members = new LinkedHashSet<>();
             if (existing != null && existing.value() instanceof Set<?> current) {
@@ -127,7 +121,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public Set<String> atomMembers(String key) {
+    public Set<String> getSetMembers(String key) {
         Entry entry = liveEntry(key);
         if (entry == null || !(entry.value() instanceof Set<?> members)) {
             return Set.of();

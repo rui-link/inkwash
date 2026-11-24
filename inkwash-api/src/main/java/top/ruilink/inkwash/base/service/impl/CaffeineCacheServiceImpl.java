@@ -17,6 +17,9 @@
  */
 package top.ruilink.inkwash.base.service.impl;
 
+import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_TTL_CACHE;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
@@ -49,10 +52,6 @@ import top.ruilink.inkwash.base.service.CacheService;
 @Service
 @ConditionalOnProperty(name = "cache.type", havingValue = "caffeine", matchIfMissing = true)
 public class CaffeineCacheServiceImpl implements CacheService {
-
-    private static final String GENERAL_CACHE = "general";
-
-    private static final String GENERAL_TTL_CACHE = "generalTtl";
 
     static final Duration DEFAULT_TTL = Duration.ofMinutes(10);
 
@@ -138,11 +137,6 @@ public class CaffeineCacheServiceImpl implements CacheService {
         return null;
     }
 
-    @Override
-    public Object get(String key) {
-        return doGet(key);
-    }
-
     private Object doGet(String key) {
         Cache.ValueWrapper wrapper = getCache().get(key);
         if (wrapper != null) {
@@ -221,7 +215,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void increment(String key, long delta) {
+    public void incrementAndGet(String key, long delta) {
         nativeConcurrentMap(getCache()).compute(key, (_, existing) -> {
             if (existing == null)
                 return delta;
@@ -234,7 +228,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public boolean expire(String key, Duration ttl) {
+    public boolean setTtl(String key, Duration ttl) {
         scheduleEviction(key, normalizeTtl(ttl));
         return true;
     }
@@ -285,9 +279,9 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void atomAdd(String key, String value, Duration ttl) {
+    public void addSetMember(String key, String value, Duration ttl) {
         // compute() gives a per-key atomic read-modify-write on the live map;
-        // the whole new set is published in one step so atomMembers can never
+        // the whole new set is published in one step so getSetMembers can never
         // observe a mid-mutation structure.
         nativeConcurrentMap(getTtlCache()).compute(key, (_, existing) -> {
             Set<String> set = new LinkedHashSet<>();
@@ -301,7 +295,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public java.util.Set<String> atomMembers(String key) {
+    public java.util.Set<String> getSetMembers(String key) {
         Object stored = nativeConcurrentMap(getTtlCache()).get(key);
         if (!(stored instanceof Set<?> set)) {
             return java.util.Set.of();

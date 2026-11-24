@@ -234,11 +234,11 @@ public class TokenServiceImpl implements TokenService {
             return;
         try {
             int revoked = 0;
-            for (String fam : cacheService.atomMembers("jwt:user-fams:" + userId)) {
+            for (String fam : cacheService.getSetMembers("jwt:user-fams:" + userId)) {
                 cacheService.put("jwt:revoked:" + fam, true, refreshTokenTtl());
                 revoked++;
             }
-            for (String jti : cacheService.atomMembers("jwt:active-jti:" + userId)) {
+            for (String jti : cacheService.getSetMembers("jwt:active-jti:" + userId)) {
                 cacheService.put("jwt:revoked-jti:" + jti, true, accessTokenTtl());
                 revoked++;
             }
@@ -269,7 +269,7 @@ public class TokenServiceImpl implements TokenService {
      * can walk the full index.
      */
     private void registerIndex(String key, String id, Duration ttl) {
-        cacheService.atomAdd(key, id, ttl);
+        cacheService.addSetMember(key, id, ttl);
     }
 
     private void registerFamily(Long userId, String fam) {
@@ -281,11 +281,11 @@ public class TokenServiceImpl implements TokenService {
     }
 
     private void registerFamilyAccessJti(String fam, String jti) {
-        cacheService.atomAdd("jwt:fam-access-jtis:" + fam, jti, refreshTokenTtl());
+        cacheService.addSetMember("jwt:fam-access-jtis:" + fam, jti, refreshTokenTtl());
     }
 
     private void revokeFamilyAccessJtis(String fam) {
-        for (String jti : cacheService.atomMembers("jwt:fam-access-jtis:" + fam)) {
+        for (String jti : cacheService.getSetMembers("jwt:fam-access-jtis:" + fam)) {
             cacheService.put("jwt:revoked-jti:" + jti, true, accessTokenTtl());
         }
     }

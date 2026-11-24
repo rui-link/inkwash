@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_CACHE;
+import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_TTL_CACHE;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -30,14 +32,14 @@ class CaffeineCacheServiceImplTest {
     @BeforeEach
     void setUp() {
         cacheManager = new CaffeineCacheManager();
-        cacheManager.registerCustomCache("general", Caffeine.newBuilder().maximumSize(10000).recordStats().build());
-        cacheManager.registerCustomCache("generalTtl", Caffeine.newBuilder().maximumSize(10000).recordStats().build());
+        cacheManager.registerCustomCache(GENERAL_CACHE, Caffeine.newBuilder().maximumSize(10000).recordStats().build());
+        cacheManager.registerCustomCache(GENERAL_TTL_CACHE, Caffeine.newBuilder().maximumSize(10000).recordStats().build());
         service = new CaffeineCacheServiceImpl(cacheManager);
     }
 
     @Test
     void containsKey_OnPlainCache_WhenPresent_ReturnsTrue() {
-        cacheManager.getCache("general").put("plain-key", "value");
+        cacheManager.getCache(GENERAL_CACHE).put("plain-key", "value");
 
         assertTrue(service.containsKey("plain-key"));
     }
@@ -60,9 +62,9 @@ class CaffeineCacheServiceImplTest {
 
         assertTrue(service.containsKey("ttl-key"));
         assertFalse(service.containsKey("missing-key"));
-        assertEquals(0, nativeCacheSize("general"));
-        assertEquals(1, nativeCacheSize("generalTtl"));
-        assertEquals("value", service.get("ttl-key"));
+        assertEquals(0, nativeCacheSize(GENERAL_CACHE));
+        assertEquals(1, nativeCacheSize(GENERAL_TTL_CACHE));
+        assertEquals("value", service.get("ttl-key", String.class));
     }
 
     @Test
@@ -70,7 +72,7 @@ class CaffeineCacheServiceImplTest {
         assertTrue(service.putIfAbsent("cas-key", "first", Duration.ofMinutes(1)));
 
         assertTrue(service.containsKey("cas-key"));
-        assertEquals("first", service.get("cas-key"));
+        assertEquals("first", service.get("cas-key", String.class));
     }
 
     @Test
@@ -79,7 +81,7 @@ class CaffeineCacheServiceImplTest {
 
         assertFalse(service.putIfAbsent("cas-key", "second", Duration.ofMinutes(1)));
 
-        assertEquals("first", service.get("cas-key"));
+        assertEquals("first", service.get("cas-key", String.class));
     }
 
     @Test
@@ -95,24 +97,24 @@ class CaffeineCacheServiceImplTest {
     }
 
     @Test
-    void expire_OwnsEvictionRegardlessOfWhichCacheHoldsTheKey() throws Exception {
-        // Counter-style keys live in the non-TTL general cache; expire() must still
+    void setTtl_OwnsEvictionRegardlessOfWhichCacheHoldsTheKey() throws Exception {
+        // Counter-style keys live in the non-TTL general cache; setTtl() must still
         // schedule their eviction so attacker-supplied counters cannot live forever.
-        service.increment("counter-key", 1L);
+        service.incrementAndGet("counter-key", 1L);
         assertNull(service.deadlineOf("counter-key"));
 
-        service.expire("counter-key", Duration.ofMillis(300));
+        service.setTtl("counter-key", Duration.ofMillis(300));
         assertNotNull(service.deadlineOf("counter-key"));
 
         Thread.sleep(700);
 
         assertFalse(service.containsKey("counter-key"));
-        assertNull(service.get("counter-key"));
+        assertNull(service.get("counter-key", Object.class));
     }
 
     @Test
-    void expire_NoDeadlineWithoutCall() throws Exception {
-        cacheManager.getCache("general").put("plain-key", "value");
+    void setTtl_NoDeadlineWithoutCall() throws Exception {
+        cacheManager.getCache(GENERAL_CACHE).put("plain-key", "value");
         Thread.sleep(200);
         assertTrue(service.containsKey("plain-key"));
         assertNull(service.deadlineOf("plain-key"));
@@ -123,20 +125,20 @@ class CaffeineCacheServiceImplTest {
         service.put("expiring-key", "value", Duration.ofMillis(200));
 
         assertTrue(service.containsKey("expiring-key"));
-        assertEquals("value", service.get("expiring-key"));
+        assertEquals("value", service.get("expiring-key", String.class));
 
         Thread.sleep(700);
 
         assertFalse(service.containsKey("expiring-key"));
-        assertNull(service.get("expiring-key"));
+        assertNull(service.get("expiring-key", Object.class));
     }
 
     @Test
     void putWithTtl_physicallyEvictsEntryAfterTtl() throws Exception {
         service.put("expiring-key", "value", Duration.ofMillis(200));
 
-        awaitSize("generalTtl", 1, 1000);
-        awaitSize("generalTtl", 0, 3000);
+        awaitSize(GENERAL_TTL_CACHE, 1, 1000);
+        awaitSize(GENERAL_TTL_CACHE, 0, 3000);
     }
 
     @Test
@@ -160,38 +162,38 @@ class CaffeineCacheServiceImplTest {
         Thread.sleep(400);
 
         assertTrue(service.containsKey("key"));
-        assertEquals("value2", service.get("key"));
+        assertEquals("value2", service.get("key", String.class));
     }
 
     @Test
-    void increment_accumulatesAcrossCalls() {
-        service.increment("counter", 2L);
-        service.increment("counter", 3L);
+    void incrementAndGet_accumulatesAcrossCalls() {
+        service.incrementAndGet("counter", 2L);
+        service.incrementAndGet("counter", 3L);
 
         assertEquals(5L, service.getLong("counter"));
     }
 
     @Test
-    void increment_addsToExistingIntegerValue() {
-        service.increment("counter", 7);
+    void incrementAndGet_addsToExistingIntegerValue() {
+        service.incrementAndGet("counter", 7);
 
-        service.increment("counter", 5L);
+        service.incrementAndGet("counter", 5L);
 
         assertEquals(12L, service.getLong("counter"));
     }
 
     @Test
-    void increment_replacesNonNumericValue() {
-        cacheManager.getCache("general").put("counter", "not-a-number");
+    void incrementAndGet_replacesNonNumericValue() {
+        cacheManager.getCache(GENERAL_CACHE).put("counter", "not-a-number");
 
-        service.increment("counter", 4L);
+        service.incrementAndGet("counter", 4L);
 
         assertEquals(4L, service.getLong("counter"));
     }
 
     @Test
-    @DisplayName("50 线程并发 atomAdd 同一 key：atomMembers 不丢任何成员")
-    void atomAdd_concurrentWrites_allMembersSurvive() throws Exception {
+    @DisplayName("50 线程并发 addSetMember 同一 key：getSetMembers 不丢任何成员")
+    void addSetMember_concurrentWrites_allMembersSurvive() throws Exception {
         String key = "jwt:user-fams:42";
         int threads = 50;
         var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
@@ -203,7 +205,7 @@ class CaffeineCacheServiceImplTest {
             futures.add(pool.submit(() -> {
                 try {
                     latch.await();
-                    service.atomAdd(key, member, Duration.ofMinutes(10));
+                    service.addSetMember(key, member, Duration.ofMinutes(10));
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
@@ -215,23 +217,23 @@ class CaffeineCacheServiceImplTest {
         }
         pool.shutdownNow();
 
-        var members = service.atomMembers(key);
-        assertEquals(threads, members.size(), () -> "并发 atomAdd 不应丢成员，实际: " + members);
+        var members = service.getSetMembers(key);
+        assertEquals(threads, members.size(), () -> "并发 addSetMember 不应丢成员，实际: " + members);
         for (int i = 0; i < threads; i++) {
             assertTrue(members.contains("fam-" + i));
         }
     }
 
     @Test
-    @DisplayName("atomMembers 返回快照，修改返回值不影响缓存")
-    void atomMembers_returnsDetachedSnapshot() {
+    @DisplayName("getSetMembers 返回快照，修改返回值不影响缓存")
+    void getSetMembers_returnsDetachedSnapshot() {
         String key = "jwt:active-jti:7";
-        service.atomAdd(key, "jti-1", Duration.ofMinutes(5));
+        service.addSetMember(key, "jti-1", Duration.ofMinutes(5));
 
-        var members = service.atomMembers(key);
+        var members = service.getSetMembers(key);
         members.add("pollution");
 
-        assertFalse(service.atomMembers(key).contains("pollution"));
+        assertFalse(service.getSetMembers(key).contains("pollution"));
     }
 
     @Test

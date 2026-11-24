@@ -88,9 +88,9 @@ public class QrTicketService {
                     cacheService.put(issuedKey, existing, ttl);
                     return existing;
                 }
-                String claimed = cacheService.getAndDelete(issuedKey, String.class);
+                String claimed = cacheService.getAndRemove(issuedKey, String.class);
                 if (claimed != null && claimed.equals(existing)) {
-                    cacheService.evict(TICKET_PREFIX + claimed);
+                    cacheService.delete(TICKET_PREFIX + claimed);
                 }
                 continue;
             }
@@ -100,7 +100,7 @@ public class QrTicketService {
             if (cacheService.putIfAbsent(issuedKey, ticket, ttl)) {
                 return ticket;
             }
-            cacheService.evict(TICKET_PREFIX + ticket);
+            cacheService.delete(TICKET_PREFIX + ticket);
             String winner = cacheService.get(issuedKey, String.class);
             if (winner != null) {
                 Ticket winnerTicket = cacheService.get(TICKET_PREFIX + winner, Ticket.class);
@@ -122,13 +122,13 @@ public class QrTicketService {
         if (ticket == null) {
             return null;
         }
-        Ticket consumed = cacheService.getAndDelete(TICKET_PREFIX + ticket, Ticket.class);
+        Ticket consumed = cacheService.getAndRemove(TICKET_PREFIX + ticket, Ticket.class);
         if (consumed == null) {
             return null;
         }
         String issuedKey = ISSUED_PREFIX + consumed.qrCodeId();
         if (ticket.equals(cacheService.get(issuedKey, String.class))) {
-            cacheService.evict(issuedKey);
+            cacheService.delete(issuedKey);
         }
         return consumed.isExpired() ? null : consumed;
     }

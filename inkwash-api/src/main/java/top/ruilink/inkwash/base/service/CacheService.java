@@ -42,12 +42,6 @@ public interface CacheService {
 
     <T> T get(String key, Class<T> type);
 
-    /**
-     * Returns the value deserialized into its natural object shape, never the
-     * backend's wire representation.
-     */
-    Object get(String key);
-
     void delete(String key);
 
     /**
@@ -60,7 +54,7 @@ public interface CacheService {
 
     boolean containsKey(String key);
 
-    void increment(String key, long delta);
+    void incrementAndGet(String key, long delta);
 
     /**
      * Arms (or re-arms) a TTL for an existing or future key, so counter-style keys
@@ -68,7 +62,7 @@ public interface CacheService {
      * when the key does not exist; the Caffeine back-end schedules eviction and
      * also applies to keys written afterwards.
      */
-    boolean expire(String key, Duration ttl);
+    boolean setTtl(String key, Duration ttl);
 
     Long getLong(String key);
 
@@ -77,11 +71,11 @@ public interface CacheService {
      * its TTL. Set semantics avoid the lost-update races of read-modify-write
      * list indexes: two concurrent writers both survive.
      */
-    void atomAdd(String key, String value, Duration ttl);
+    void addSetMember(String key, String value, Duration ttl);
 
     /**
      * Returns a detached snapshot of the set stored under {@code key}; an
      * absent key yields an empty set.
      */
-    java.util.Set<String> atomMembers(String key);
+    java.util.Set<String> getSetMembers(String key);
 }

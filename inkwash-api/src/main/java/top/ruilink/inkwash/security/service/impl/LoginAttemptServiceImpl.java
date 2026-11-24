@@ -54,13 +54,13 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
     @Override
     public void recordLoginFailure(String username) {
         String lockKey = AuthConsts.LOGIN_LOCK_PREFIX + username;
-        if (cacheService.hasKey(lockKey))
+        if (cacheService.containsKey(lockKey))
             return;
 
         String attemptKey = AuthConsts.LOGIN_ATTEMPT_PREFIX + username;
-        cacheService.increment(attemptKey, 1);
-        cacheService.expire(attemptKey, Duration.ofMinutes(credentialConfig.getPassword().getLockMinutes()));
-        Long count = cacheService.getIncrement(attemptKey);
+        cacheService.incrementAndGet(attemptKey, 1);
+        cacheService.setTtl(attemptKey, Duration.ofMinutes(credentialConfig.getPassword().getLockMinutes()));
+        Long count = cacheService.getLong(attemptKey);
         if (count == null)
             count = 1L;
 
@@ -81,9 +81,9 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
      */
     @Override
     public void recordLoginSuccess(String username) {
-        cacheService.evict(AuthConsts.LOGIN_LOCK_PREFIX + username);
-        cacheService.evict(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
-        cacheService.evict(AuthConsts.LOGIN_LOCKTIME_PREFIX + username);
+        cacheService.delete(AuthConsts.LOGIN_LOCK_PREFIX + username);
+        cacheService.delete(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
+        cacheService.delete(AuthConsts.LOGIN_LOCKTIME_PREFIX + username);
         log.debug("登录成功，清除失败记录, username={}", username);
     }
 
@@ -92,7 +92,7 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
      */
     @Override
     public boolean isLocked(String username) {
-        return cacheService.hasKey(AuthConsts.LOGIN_LOCK_PREFIX + username);
+        return cacheService.containsKey(AuthConsts.LOGIN_LOCK_PREFIX + username);
     }
 
     /**
@@ -102,7 +102,7 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
     public int getRemainingAttempts(String username) {
         if (isLocked(username))
             return -1;
-        Long count = cacheService.getIncrement(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
+        Long count = cacheService.getLong(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
         int c = count == null ? 0 : count.intValue();
         return Math.max(0, credentialConfig.getPassword().getMaxErrorTimes() - c);
     }
@@ -112,9 +112,9 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
      */
     @Override
     public void unlock(String username) {
-        cacheService.evict(AuthConsts.LOGIN_LOCK_PREFIX + username);
-        cacheService.evict(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
-        cacheService.evict(AuthConsts.LOGIN_LOCKTIME_PREFIX + username);
+        cacheService.delete(AuthConsts.LOGIN_LOCK_PREFIX + username);
+        cacheService.delete(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
+        cacheService.delete(AuthConsts.LOGIN_LOCKTIME_PREFIX + username);
         log.info("账号已解锁, username={}", username);
     }
 }

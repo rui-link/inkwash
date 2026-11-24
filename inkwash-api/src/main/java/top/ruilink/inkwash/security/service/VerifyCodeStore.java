@@ -57,7 +57,7 @@ public class VerifyCodeStore {
         Duration ttl = ttlOf(expireMinutes);
         cacheService.put(AuthConsts.VERIFY_CODE_PREFIX + key,
             new Entry(code, System.currentTimeMillis() + ttl.toMillis(), ttl.toSeconds()), ttl);
-        cacheService.evict(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+        cacheService.delete(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
     }
 
     /**
@@ -74,16 +74,16 @@ public class VerifyCodeStore {
             return false;
         }
         if (entry.code().equals(code)) {
-            Entry claimed = cacheService.getAndDelete(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
+            Entry claimed = cacheService.getAndRemove(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
             if (claimed != null && claimed.code().equals(code)) {
-                cacheService.evict(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+                cacheService.delete(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
                 return true;
             }
             return false;
         }
-        cacheService.increment(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, 1);
-        cacheService.expire(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, Duration.ofSeconds(Math.max(1, entry.ttlSeconds())));
-        Long attempts = cacheService.getIncrement(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+        cacheService.incrementAndGet(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, 1);
+        cacheService.setTtl(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, Duration.ofSeconds(Math.max(1, entry.ttlSeconds())));
+        Long attempts = cacheService.getLong(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
         if (attempts != null && attempts >= MAX_ATTEMPTS) {
             discard(key);
         }
@@ -95,8 +95,8 @@ public class VerifyCodeStore {
     }
 
     private void discard(String key) {
-        cacheService.getAndDelete(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
-        cacheService.evict(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+        cacheService.getAndRemove(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
+        cacheService.delete(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
     }
 
     private static Duration ttlOf(long expireMinutes) {

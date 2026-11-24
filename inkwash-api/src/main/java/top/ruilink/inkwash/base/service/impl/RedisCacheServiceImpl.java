@@ -100,19 +100,6 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public Object get(String key) {
-        String json = redisTemplate.opsForValue().get(key);
-        if (json == null)
-            return null;
-        try {
-            return objectMapper.readValue(json, Object.class);
-        } catch (JacksonException e) {
-            log.error("缓存反序列化失败, key={}", key, e);
-            return null;
-        }
-    }
-
-    @Override
     public void delete(String key) {
         redisTemplate.delete(key);
     }
@@ -137,12 +124,12 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void increment(String key, long delta) {
+    public void incrementAndGet(String key, long delta) {
         redisTemplate.opsForValue().increment(key, delta);
     }
 
     @Override
-    public boolean expire(String key, Duration ttl) {
+    public boolean setTtl(String key, Duration ttl) {
         return Boolean.TRUE.equals(redisTemplate.expire(key, ttl));
     }
 
@@ -159,7 +146,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void atomAdd(String key, String value, Duration ttl) {
+    public void addSetMember(String key, String value, Duration ttl) {
         // Re-arm on every add: the family stays alive for refreshTtl since the
         // latest login, mirroring the Caffeine back-end's eviction reschedule.
         // The script makes add + TTL one indivisible operation.
@@ -167,7 +154,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public java.util.Set<String> atomMembers(String key) {
+    public java.util.Set<String> getSetMembers(String key) {
         Set<String> members = redisTemplate.opsForSet().members(key);
         return members == null ? java.util.Set.of() : members;
     }

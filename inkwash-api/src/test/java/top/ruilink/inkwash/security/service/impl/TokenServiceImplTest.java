@@ -81,7 +81,7 @@ class TokenServiceImplTest {
     private void setupCacheSimulation() {
         cacheStore = new HashMap<>();
         lenient().doAnswer(inv -> cacheStore.containsKey(inv.getArgument(0, String.class))).when(cacheService)
-            .hasKey(anyString());
+            .containsKey(anyString());
         lenient().doAnswer(inv -> {
             cacheStore.put(inv.getArgument(0, String.class), inv.getArgument(1));
             return null;
@@ -97,9 +97,7 @@ class TokenServiceImplTest {
         lenient().doAnswer(inv -> {
             cacheStore.remove(inv.getArgument(0, String.class));
             return null;
-        }).when(cacheService).evict(anyString());
-        lenient().when(cacheService.get(anyString()))
-            .thenAnswer(inv -> cacheStore.get(inv.getArgument(0, String.class)));
+        }).when(cacheService).delete(anyString());
         lenient().doAnswer(inv -> {
             String key = inv.getArgument(0, String.class);
             @SuppressWarnings("unchecked")
@@ -107,8 +105,8 @@ class TokenServiceImplTest {
                 k -> new java.util.LinkedHashSet<String>());
             set.add(inv.getArgument(1, String.class));
             return null;
-        }).when(cacheService).sAdd(anyString(), anyString(), any(Duration.class));
-        lenient().when(cacheService.sMembers(anyString())).thenAnswer(inv -> {
+        }).when(cacheService).addSetMember(anyString(), anyString(), any(Duration.class));
+        lenient().when(cacheService.getSetMembers(anyString())).thenAnswer(inv -> {
             Object stored = cacheStore.get(inv.getArgument(0, String.class));
             return stored instanceof java.util.Set<?> set ? new java.util.LinkedHashSet<Object>(set)
                 : new java.util.LinkedHashSet<String>();
@@ -325,8 +323,8 @@ class TokenServiceImplTest {
                 .thenReturn("new-refresh");
 
             // 模拟竞态窗口：两个请求都发生在任一方写入 jwt:consumed 之前，
-            // hasKey(parser) 全部返回 false，谁能推进完全由 putIfAbsent 的原子 CAS 决定。
-            lenient().when(cacheService.hasKey(anyString())).thenReturn(false);
+            // containsKey(parser) 全部返回 false，谁能推进完全由 putIfAbsent 的原子 CAS 决定。
+            lenient().when(cacheService.containsKey(anyString())).thenReturn(false);
             lenient().when(cacheService.putIfAbsent(eq("jwt:consumed:jti-1"), eq("fam-1"), any(Duration.class)))
                 .thenReturn(true, false);
 
