@@ -22,6 +22,7 @@ import java.security.SecureRandom;
 import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
+import top.ruilink.inkwash.base.support.mail.MailSendResult;
 import top.ruilink.inkwash.base.support.mail.MailSenderProvider;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.security.jwt.CredentialProperties;
@@ -66,18 +67,23 @@ public class EmailServiceImpl implements EmailService {
         String code = String.valueOf(CODE_RANDOM.nextInt(900000) + 100000);
         store.save(email, code, credentialConfig.getEmailExpireMinutes());
         String text = "您的验证码为：" + code + "，有效期" + credentialConfig.getEmailExpireMinutes() + "分钟，请勿向他人泄露。";
-        if (mailSenderProvider.send(email, "邮箱验证码", text)) {
-            log.info("邮箱验证码已发送, email={}", MaskUtil.maskEmail(email));
-        } else {
-            // The provider reports false when mail.enabled=false or no SMTP sender
-            // is configured; the code stays in local storage for development.
-            log.info("邮箱验证码已生成但邮件未启用, email={}", MaskUtil.maskEmail(email));
+        // Keep the real outcome visible: the single SMTP exit already distinguishes
+        // a disabled channel from a missing sender and from a delivery failure.
+        // Collapsing them here would misreport a broken SMTP as "mail disabled".
+        MailSendResult result = mailSenderProvider.send(email, "邮箱验证码", text);
+        String maskedEmail = MaskUtil.maskEmail(email);
+        switch (result) {
+            case SENT -> log.info("邮箱验证码已发送, email={}", maskedEmail);
+            case DISABLED -> log.info("邮箱验证码已生成但邮件未启用, email={}", maskedEmail);
+            case NO_SENDER -> log.info("邮箱验证码已生成但未配置 SMTP 发送器, email={}", maskedEmail);
+            case FAILED -> log.warn("邮箱验证码已生成但投递失败, email={}", maskedEmail);
         }
+        // The code stays in local storage for development regardless of delivery.
         return code;
     }
 
     @Override
-    public boolean sendMail(String to, String subject, String text) {
+    public MailSendResult sendMail(String to, String subject, String text) {
         return mailSenderProvider.send(to, subject, text);
     }
 

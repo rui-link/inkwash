@@ -17,6 +17,8 @@
  */
 package top.ruilink.inkwash.security.service;
 
+import top.ruilink.inkwash.base.support.mail.MailSendResult;
+
 /**
  * Email verification code service.
  *
@@ -32,15 +34,11 @@ public interface EmailService {
     String sendCode(String email);
 
     /**
-     * Sends a general purpose email over the real SMTP channel.
-     *
-     * <p>
-     * Returns false and logs a warning when mail is disabled, meaning
-     * spring.mail.host is unset or mail.enabled is false, or when sending fails,
-     * never throwing to the caller.
-     * </p>
+     * Sends a general purpose email over the real SMTP channel and passes the
+     * {@link MailSendResult} through unchanged, so callers never have to guess
+     * whether a failed send means "disabled" or "delivery failed".
      */
-    boolean sendMail(String to, String subject, String text);
+    MailSendResult sendMail(String to, String subject, String text);
 
     boolean verifyCode(String email, String code);
 

@@ -18,19 +18,24 @@
 package top.ruilink.inkwash.base.support.mail;
 
 /**
- * SMTP port declared by {@code base}: platform code sends a mail without
- * importing {@code security}'s {@code EmailService}.
+ * Outcome of one mail delivery attempt. Unlike a bare boolean, this keeps the
+ * reason a mail was not sent so callers can report the real state instead of
+ * collapsing everything into "mail disabled".
  *
  * @author Dyllon
  * @since 0.5.1
  */
-public interface MailSenderPort {
+public enum MailSendResult {
 
-    /**
-     * Sends a plain-text email over the configured SMTP channel.
-     *
-     * @return {@code true} when handed to a real sender, {@code false} when mailing
-     *         is not configured or the send failed
-     */
-    boolean send(String to, String subject, String text);
+    /** Handed to a real SMTP sender successfully. */
+    SENT,
+
+    /** Suppressed by the {@code mail.enabled=false} kill switch. */
+    DISABLED,
+
+    /** No {@code JavaMailSender} bean is configured (no {@code spring.mail.host}). */
+    NO_SENDER,
+
+    /** A sender exists but the SMTP delivery failed. */
+    FAILED
 }

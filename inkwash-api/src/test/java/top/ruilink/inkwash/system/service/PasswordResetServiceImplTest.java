@@ -28,8 +28,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -37,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +50,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -54,7 +60,10 @@ import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.provider.TokenRevocationProvider;
-import top.ruilink.inkwash.base.support.mail.MailSenderPort;
+import top.ruilink.inkwash.base.support.mail.JavaMailSenderProvider;
+import top.ruilink.inkwash.base.support.mail.MailProperties;
+import top.ruilink.inkwash.base.support.mail.MailSendResult;
+import top.ruilink.inkwash.base.support.mail.MailSenderProvider;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.system.api.view.ResetPasswordView;
 import top.ruilink.inkwash.system.domain.SysAccount;
@@ -84,7 +93,7 @@ class PasswordResetServiceImplTest {
     private IdentityService identityService;
 
     @Mock
-    private MailSenderPort mailSenderPort;
+    private MailSenderProvider mailSenderProvider;
 
     @Mock
     private TokenRevocationProvider tokenRevocationProvider;
@@ -134,7 +143,7 @@ class PasswordResetServiceImplTest {
     void resetPassword_Success() {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
-        when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
 
         ResetPasswordView view = passwordResetService.resetPassword(1L);
 
@@ -143,7 +152,7 @@ class PasswordResetServiceImplTest {
         assertEquals(1L, view.getUserId());
         assertTrue(view.isEmailSent(), "发送成功时 emailSent 应为 true");
         assertEquals("alice@example.com", view.getEmail(), "视图应告知发送目标邮箱");
-        verify(mailSenderPort).send(eq("alice@example.com"), anyString(), anyString());
+        verify(mailSenderProvider).send(eq("alice@example.com"), anyString(), anyString());
         verify(tokenRevocationProvider).revokeAllForUser(1L);
     }
 
@@ -168,7 +177,7 @@ class PasswordResetServiceImplTest {
         passwordAccount.setUserId(1L);
         passwordAccount.setAuthType(AuthType.PASSWORD);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of(passwordAccount));
-        when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
 
         ResetPasswordView view = passwordResetService.resetPassword(1L);
 
@@ -184,7 +193,7 @@ class PasswordResetServiceImplTest {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
         when(identityService.findByTypeValue(IdentityType.PHONE, "13800138001")).thenReturn(null);
-        when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
 
         passwordResetService.resetPassword(1L);
 
@@ -193,17 +202,72 @@ class PasswordResetServiceImplTest {
     }
 
     @Test
-    @DisplayName("邮件发送失败：抛 error.user.no_email，不写库、不吊销")
+    @DisplayName("邮件发送失败：抛 error.mail.send_failed，不写库、不吊销")
     void resetPassword_EmailNotSent_FailsWithoutWrite() {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
-        when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(false);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
+            .thenReturn(MailSendResult.FAILED);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> passwordResetService.resetPassword(1L));
 
-        assertEquals("error.user.no_email", ex.getMessageKey());
+        assertEquals("error.mail.send_failed", ex.getMessageKey());
         verify(accountMapper, never()).create(any(SysAccount.class));
         verify(accountMapper, never()).update(any(SysAccount.class));
+        verify(tokenRevocationProvider, never()).revokeAllForUser(1L);
+    }
+
+    @Test
+    @DisplayName("mail.enabled=false：真实 provider 返回 DISABLED，重置不发信、不落库、不吊销（kill switch 回归）")
+    void resetPassword_MailDisabled_DoesNotSendOrWrite() {
+        JavaMailSender smtpSender = mock(JavaMailSender.class);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<JavaMailSender> senderProvider = mock(ObjectProvider.class);
+        when(senderProvider.getIfAvailable()).thenReturn(smtpSender);
+        MailProperties mailProperties = new MailProperties();
+        mailProperties.setEnabled(false);
+        MailSenderProvider disabledProvider = new JavaMailSenderProvider(senderProvider, mailProperties);
+
+        PasswordResetServiceImpl service = new PasswordResetServiceImpl(userMapper, accountMapper, identityService,
+            disabledProvider, tokenRevocationProvider, transactionTemplate);
+        when(userMapper.selectById(1L)).thenReturn(withEmail);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.resetPassword(1L));
+
+        assertEquals("error.mail.send_failed", ex.getMessageKey());
+        // enabled=false 必须在解析 sender 之前短路：底层 SMTP 完全不被触碰
+        verifyNoInteractions(smtpSender);
+        verify(accountMapper, never()).create(any(SysAccount.class));
+        verify(accountMapper, never()).update(any(SysAccount.class));
+        verify(tokenRevocationProvider, never()).revokeAllForUser(1L);
+    }
+
+    @Test
+    @DisplayName("SMTP 投递失败：报告真实邮件失败原因，不误报为用户未绑定邮箱")
+    void resetPassword_SmtpFailure_ReportsMailErrorNotNoEmail() {
+        JavaMailSenderImpl deadSender = new JavaMailSenderImpl();
+        deadSender.setHost("127.0.0.1");
+        deadSender.setPort(1); // 无监听端口，连接将被拒绝
+        deadSender.setDefaultEncoding("UTF-8");
+        Properties props = new Properties();
+        props.setProperty("mail.smtp.connectiontimeout", "1000");
+        props.setProperty("mail.smtp.timeout", "1000");
+        deadSender.setJavaMailProperties(props);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<JavaMailSender> senderProvider = mock(ObjectProvider.class);
+        when(senderProvider.getIfAvailable()).thenReturn(deadSender);
+        MailProperties mailProperties = new MailProperties();
+        mailProperties.setEnabled(true);
+        MailSenderProvider failingProvider = new JavaMailSenderProvider(senderProvider, mailProperties);
+        PasswordResetServiceImpl service = new PasswordResetServiceImpl(userMapper, accountMapper, identityService,
+            failingProvider, tokenRevocationProvider, transactionTemplate);
+        when(userMapper.selectById(1L)).thenReturn(withEmail);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.resetPassword(1L));
+
+        assertEquals("error.mail.send_failed", ex.getMessageKey(),
+            "SMTP 失败必须报告真实原因，不能误报为 error.user.no_email");
+        verify(accountMapper, never()).create(any(SysAccount.class));
         verify(tokenRevocationProvider, never()).revokeAllForUser(1L);
     }
 
@@ -215,7 +279,7 @@ class PasswordResetServiceImplTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> passwordResetService.resetPassword(3L));
 
         assertEquals("error.user.no_email", ex.getMessageKey());
-        verify(mailSenderPort, never()).send(anyString(), anyString(), anyString());
+        verify(mailSenderProvider, never()).send(anyString(), anyString(), anyString());
         verify(accountMapper, never()).create(any(SysAccount.class));
         verify(accountMapper, never()).update(any(SysAccount.class));
         verify(tokenRevocationProvider, never()).revokeAllForUser(3L);
@@ -225,7 +289,7 @@ class PasswordResetServiceImplTest {
     @DisplayName("写库事务失败：旧令牌不吊销，旧密码继续可用")
     void resetPassword_TransactionFails_DoesNotRevokeTokens() {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
-        when(mailSenderPort.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(true);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
         doThrow(new IllegalStateException("db down")).when(transactionTemplate).executeWithoutResult(any());
 
         assertThrows(IllegalStateException.class, () -> passwordResetService.resetPassword(1L));
