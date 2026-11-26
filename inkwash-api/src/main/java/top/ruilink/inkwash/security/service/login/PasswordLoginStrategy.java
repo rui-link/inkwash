@@ -17,12 +17,14 @@
  */
 package top.ruilink.inkwash.security.service.login;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
 import top.ruilink.inkwash.security.jwt.CredentialProperties;
@@ -30,7 +32,6 @@ import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.credential.PasswordCredential;
-import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.system.service.AccountService;
 import top.ruilink.inkwash.system.service.IdentityService;
 import top.ruilink.inkwash.system.service.UserService;
@@ -53,7 +54,7 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
      * Pre-computed password hash for the timing-equal dummy verify on unknown
      * accounts.
      */
-    private static final String DUMMY_HASH = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+    private static final String DUMMY_HASH = new BCryptPasswordEncoder()
         .encode("dummy-password-for-timing-equality");
 
     public PasswordLoginStrategy(CaptchaService captchaService, LoginAttemptService loginAttemptService,

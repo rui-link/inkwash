@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,13 +37,13 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.enums.AuthType;
-import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.base.event.LoginEvent;
-import top.ruilink.inkwash.base.api.view.AccountView;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
+import top.ruilink.inkwash.security.adapter.QrTicketService;
 import top.ruilink.inkwash.security.service.OAuth2LoginService;
 import top.ruilink.inkwash.security.service.TokenService;
-import top.ruilink.inkwash.security.adapter.QrTicketService;
 import top.ruilink.inkwash.security.service.login.LoginResult;
 
 /**
@@ -95,7 +96,7 @@ class OAuth2LoginSuccessHandlerTest {
     }
 
     private OAuth2User githubUser(Map<String, Object> extraAttributes) {
-        Map<String, Object> attributes = new java.util.HashMap<>();
+        Map<String, Object> attributes = new HashMap<>();
         attributes.put("id", 12345);
         attributes.put("login", "github-user");
         attributes.put("name", "GitHub User");

@@ -25,7 +25,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
+import java.time.Duration;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -231,7 +233,7 @@ class CategoryLevelTest {
             when(categoryMapper.selectById(7L)).thenReturn(category(7, 8, 9));
             when(categoryMapper.selectById(8L)).thenReturn(category(8, 7, 9));
 
-            org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), () -> {
+            Assertions.assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
                 categoryService.createCategory(param(7));
             });
             verify(categoryMapper).insert(captor.capture());

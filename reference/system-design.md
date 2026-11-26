@@ -23,7 +23,7 @@
 - 覆盖后端单体多模块服务 `inkwash-api`（`base`、`security`、`system`、`monitor`、可插拔 `cms`）。
 - 覆盖 License 生成工具 `inkwash-cmd`。
 - 覆盖前端 pnpm monorepo `inkwash-site`（`admin`、`web`、`share`）。
-- 不覆盖第三方中间件（MySQL、PostgreSQL、Redis、Nginx、SMTP、GitHub OAuth2）的内部实现。
+- 不覆盖第三方中间件（MySQL、Redis、Nginx、SMTP、GitHub OAuth2）的内部实现。
 - 当前版本不提供：多租户、计费、支付、全文检索。
 
 ### 1.3 术语与缩写
@@ -114,8 +114,8 @@
 
 | 职责单元 | 核心职责 | 关键包 | 对外契约 |
 | --- | --- | --- | --- |
-| `base` | 通用实体、异常、ProblemDetail、工具、事件契约、端口、文件存储、缓存配置、dev 库初始化 | `base.domain/exception/util/consts/event/port/support.file/support.mail/api.view` | `BaseEntity`、`BusinessException`、`FileStorageService`、`CurrentUserProvider`、`UserCountProvider`、`MailSenderPort`、`LoginEvent/LogoutEvent/LoginContext` |
-| `security` | 登录策略、JWT 签发与轮换、过滤器、方法级安全适配、License 校验 | `security.config/jwt/csrf/xss/adapter/service.login/service.impl/license/util` | `LoginStrategy`、`TokenService`、`LicenseValidator/Interceptor`、`SecurityUtil` |
+| `base` | 通用实体、异常、ProblemDetail、工具、事件契约、窄口 provider、文件存储、缓存配置、dev 库初始化 | `base.domain/exception/util/consts/event/provider/support.*/web/api.view/config` | `BaseEntity`、`BusinessException`、`FileStorageService`、`CurrentUserProvider`、`TokenRevocationProvider`、`UserCountProvider`、`MailSenderProvider`、`LoginEvent/LogoutEvent/LoginContext` |
+| `security` | 登录策略、JWT 签发与轮换、过滤器、方法级安全适配、License 校验 | `security.config/jwt/guard/oauth2/adapter/license/api/service` | `LoginStrategy`、`TokenService`、`LicenseValidator/Interceptor`、`XssUtil` |
 | `system` | 用户、账号、身份、组、角色、权限、菜单、通知、偏好、元信息 | `system.api/service/mapper/domain/enums/convert/handler` | REST API、RBAC 查询、菜单树 |
 | `monitor` | 指标、登录记录、操作日志、审计查询 | `monitor.api/aspect/service/domain/support` | REST API、`inkwash.audit.loss` 指标 |
 | `cms` | 文章、分类、标签、评论、互动、敏感词、看板（可整体删除） | `cms.api/service/mapper/domain/event/convert` | 内容 REST API、文章状态机、通知事件 |
@@ -130,17 +130,22 @@
 | `base.enums` | 认证类型 `AuthType`、通用状态与业务枚举（`BaseStatus`/`BaseEnum` 约定）、统计维度枚举（`StatisticRange`/`StatisticUnit`） |
 | `base.exception` | `BusinessException`（携带 HttpStatus 与 i18n 消息键，消息键是全系统错误码唯一承载方式） |
 | `base.advice` | `GlobalExceptionHandler`：全系统唯一 `@RestControllerAdvice`，把异常翻译为 RFC 7807 ProblemDetail 并按 `Accept-Language` 渲染消息键 |
-| `base.util` | 无业务工具：`CryptoUtil`（BCrypt，自 security 下沉）、`CurrentUserProvider`（当前用户窄口，S1）、`PageUtil`（分页钳制）、`SensitiveMatcher`（敏感词匹配自动机，自 cms 下沉）、`ClientInfoUtil`、`LocaleUtil` |
-| `base.consts` | 认证常量 `AuthConsts`（Cookie 名、路径等，自 security 下沉） |
+| `base.util` | 无业务纯工具：`PageUtil`（分页钳制）、`SlugUtil`（URL 片段）、`EnumUtil`（枚举查找） |
+| `base.consts` | 共享常量：`AuthConsts`（Cookie 名、路径、OAuth 契约）、`CacheConsts`（缓存名与 TTL）、`CharConsts` |
 | `base.event` | 登录/登出事件契约：`LoginEvent`、`LogoutEvent`、`LoginContext` record（security 发布、monitor 订阅，双方不互相 import） |
-| `base.port` | 上层能力端口：`UserCountProvider`（License tier 取用户总数，由 system 适配实现） |
+| `base.provider` | 反向提供的窄口：`CurrentUserProvider`（严格 id 供应商 `getCurrentUserId()` 未安装即抛业务异常；`isEditor()` 未安装回退 false；`getCurrentNickname()` 未安装回退用户名）、`TokenRevocationProvider`（吊销用户全部令牌）、`UserCountProvider`（License tier 取用户总数）。实现由上层安装 |
+| `base.support.crypto` | `CryptoUtil`（BCrypt 哈希与校验） |
+| `base.support.sensitive` | `SensitiveMatcher`（敏感词匹配自动机，自 cms 下沉） |
+| `base.support.i18n` | `LocaleUtil`（`Accept-Language` 消息键渲染，由 base 配置静态安装消息源） |
+| `base.support.mask` | `MaskUtil`、`DataMaskSerializer`（日志与个人字段脱敏、自视图豁免） |
 | `base.support.file` | `FileController`、`FileStorageService` 抽象、`LocalStorageServiceImpl`（`./uploads`，路径归一化防目录穿越） |
-| `base.support.mail` | `MailSenderPort` 邮件端口 + `JavaMailSenderPort` 适配器（由 base 平台调用；security 域发验证码邮件也经此端口，不直连 Spring Mail） |
+| `base.support.mail` | `MailSenderProvider` 邮件端口 + `JavaMailSenderProvider` **唯一 SMTP 出口**（ lazily 解析 `JavaMailSender`）；`MailSendResult`（`SENT`/`DISABLED`/`NO_SENDER`/`FAILED`）保留真实投递结果，调用方不得把失败折叠成“未启用”；`mail.enabled` 是唯一开关，`EmailServiceImpl` 只委托该端口。任何其它类不得直接调用 Spring Mail |
+| `base.web` | `ClientInfoConfig`、`ClientInfoUtil`、`SortValidator`（请求上下文与排序参数校验） |
 | `base.api.view` | 跨模块共享视图对象：`AccountView`、`PreferenceView` 等登录/偏好响应（自 system/security 下沉） |
-| `base.config` | `CacheConfig`（Caffeine/Redis 双实现）与 `CacheConsts`（缓存名、TTL 显式注册，ISS-016）、通用 Bean |
-| `base.DatabaseInitializer` | `dev` profile 下执行 H2 schema 与 `init-data.sql` 种子数据（生产不自动建表） |
+| `base.config` | `CacheConfig`（Caffeine/Redis 双实现）、`JacksonConfig`、`MybatisConfig`、`StartupInfoListener`（就绪后输出端口/profile/健康检查地址）及通用 Bean |
+| `base.config.DatabaseInitializer` | **唯一 schema/初始化入口**：`dev` profile 下执行 `h2-schema.sql` + `init-data.sql`（生产不自动建表）；配置中不再声明 `spring.sql.init.*` |
 
-约束：`base` 不得 import 任何业务模块（`BaseLayerBoundaryTest` 全包扫描）；当前用户必须经 `CurrentUserProvider` 获取，未安装实现时按匿名处理；上层需要 base 未提供的能力时，以端口/窄口反向提供（`base.port`、`base.support.mail` 的先例）。
+约束：`base` 不得 import 任何业务模块（`BaseLayerBoundaryTest` 全包扫描）；当前用户必须经 `base.provider.CurrentUserProvider` 获取，严格 id/editor/nickname 供应商由 security 安装，未安装时按匿名/回退处理；上层需要 base 未提供的能力时，以 provider/窄口反向提供（`base.provider`、`base.support.mail` 的先例）。
 
 #### 2.2.2 system：系统管理域（包级职责）
 
@@ -148,23 +153,27 @@
 | --- | --- |
 | `system.api` | 用户、组、角色、权限、菜单、通知、元信息、偏好 Controller；License 端点不在此处（D7 迁回 `security.license.api`）；请求参数与视图对象同包；`system.convert` 放 String→枚举 Converter |
 | `system.handler` | 仅 MyBatis TypeHandler（§2.1，ISS-060） |
-| `system.service` | 组织授权（组树、授权过滤 `status`）、用户生命周期、菜单树、偏好、通知等应用服务；发信经 `MailSenderPort`；发令牌例外见 §2.3 保留例外 |
+| `system.service` | 组织授权（组树、授权过滤 `status`）、用户生命周期、菜单树、偏好、通知等应用服务；身份来自 `base.provider.CurrentUserProvider`，密码重置后的令牌吊销经 `base.provider.TokenRevocationProvider`，发信经 `MailSenderProvider`；发令牌例外见 §2.3 保留例外；**不 import `security` 类型** |
 | `system.mapper` | 手写注解 SQL；权限/菜单查询连接过滤角色、组、权限三者的启用状态（2026-11 修复） |
 | `system.domain` | `SysUser`、`SysAccount`、`SysIdentity`、`SysGroup`（树形 `parent_id`/`level` 派生）、`SysRole`、`SysPermission`、`SysMenu`、`SysNotice`、`SysPreference` |
 | `system.enums` | 用户状态（`UserStatus`）、通知类型（`NoticeType`）、权限类型等 |
+
+依赖事实：`system` 源码中没有任何 `top.ruilink.inkwash.security` import；身份读取走 `base.provider.CurrentUserProvider`，密码重置后的吊销走 `base.provider.TokenRevocationProvider`。
 
 #### 2.2.3 security：认证授权域（包级职责）
 
 | 包 | 职责 |
 | --- | --- |
-| `security.config` | 三条 `SecurityFilterChain`（API 主链 / OAuth2 链 / Actuator 链）、CORS、WebMvc、凭证配置、`CurrentUserProviderInstaller`（S1 启动装配） |
-| `security.jwt` | `JwtAuthenticationFilter`、JWT 签发与解析（`JwtTokenConfig` 生产启动校验）、Cookie 读写 |
-| `security.csrf` / `security.xss` | `OriginCheckCsrfFilter`（Origin/Referer 校验，与 CORS 白名单复用）；`XssFilter`（最高优先级，清洗 query/form/JSON body） |
-| `security.adapter` | `SysUserDetailsService`（读取 system 域账号与权限）、`PermissionAuthority`（权限串包装 GrantedAuthority）——适配层，允许方向 security → system |
-| `security.service.login` | 四策略：`PasswordLoginStrategy`、`SmsLoginStrategy`、`QrCodeLoginStrategy`、`OAuth2LoginStrategy` + `LoginStrategyFactory` |
-| `security.service.impl` | `TokenService`（签发/轮换/家族吊销）、OAuth2 用户服务、登录编排、`ProfileServiceImpl` |
-| `security.license` | `LicenseValidator`、`LicenseInterceptor`、`TierService`（经 `UserCountProvider` 取用户数）、`HardwareFingerprinter`（D7 起端点归 `security.license.api`） |
-| `security.util` | `SecurityUtil`（当前用户、isAuthenticated/isAdmin/isEditor/hasAuthority；base 侧不得直接依赖） |
+| `security.config` | 仅真实 `@Configuration` Bean：`SecurityConfig`（API / OAuth2 / Actuator 三条链）、`CorsConfig`、`OriginCheckCsrfConfig`、`WebMvcConfig`、`RateLimitConfig`、`RedisQrEventConfig` |
+| `security.jwt` | `JwtAuthenticationFilter`、`JwtTokenProvider`（签发/解析/从请求提取令牌）、`AuthCookieService`（Cookie 读写）、`JwtProperties`、`CredentialProperties`、Jackson 3 序列化器 |
+| `security.guard` | `XssFilter`（最高优先级清洗 query/form/JSON body）、`XssUtil`（富文本清洗；**cms → security 的唯一允许 import**）、`OriginCheckCsrfFilter`、`OriginCheckService`、`AuthRateLimitFilter`、`RateLimiterService`、`CorsProperties`、`AuthCookieProperties`、`RateLimitProperties` |
+| `security.oauth2` | `QrLoginProperties`、`OAuth2LoginSuccessHandler`、`OAuth2UserAdapter`（二维码与 OAuth2 登录适配） |
+| `security.adapter` | `CurrentUserProviderInstaller`（安装 base 的严格 id/editor/nickname 供应商）、`SecurityTokenRevocationProvider`、`SysUserDetailsService`、`SysUserDetails`、`PermissionAuthority`、`SecurityUtil`、二维码事件适配器（`QrTicketService`、`QrEventSinkAdapter`、`RedisQrEventBroadcaster`）——允许方向 security → system |
+| `security.api` | `AuthController`、`OAuth2Controller`、`ProfileController` 及 `param`/`view`；License 端点归 `security.license.api` |
+| `security.service` | `AuthService`、`TokenService`、`EmailService`（仅委托 `MailSenderProvider`）、`CaptchaService`、`ProfileService` 等接口，`service.impl` 为实现，`service.login` 为四策略（`PasswordLoginStrategy`、`SmsLoginStrategy`、`QrCodeLoginStrategy`、`OAuth2LoginStrategy`）+ `LoginStrategyFactory` |
+| `security.license` | `LicenseProperties`（排除路径唯一默认来源）、`LicenseValidator`、`LicenseInterceptor`、`TierService`（经 `UserCountProvider` 取用户数）、`HardwareFingerprinter`、端点 `security.license.api.LicenseController` |
+
+旧的 `security.csrf`、`security.xss`、`security.util`、`JwtTokenConfig` 已无源码；对应实现迁入 `security.guard` / `security.adapter` / `JwtTokenProvider`。
 
 对 system 的具体依赖（编译事实）：`system.domain`（`SysUser`、`SysAccount`、`SysIdentity`、`SysPermission`、`PasswordCredential`、`UserStatus`）、`system.service`（`AccountService`、`IdentityService`、`PermissionService`、`UserService`）、`system.api.view`（`UserView`、`PermissionView`，Profile 展示）。
 
@@ -188,7 +197,7 @@
 | `cms.domain` | `Article` 状态机、`Comment`（`parent_id` 自关联）、`Category`（树形 `level` 派生，ISS-032）、`Term`、`Interaction`、`SensitiveWord` |
 | `cms.event` | `ArticleNoticeEvent` 与 `ArticleNoticeEventListener`（写 `system` 域 `SysNotice` 生成站内通知；审核通过/驳回定位单一接收人） |
 
-依赖事实：`base`（`BaseEntity`/`PageResult`/`ResultView`/`StatisticEntry`、`@OperateTrace` 注解、`BusinessException`、`BaseEnum`/`BaseStatus`、`SensitiveMatcher`）、`system`（`ArticleViewResolver` 读 `SysUser` + `UserMapper`；`ArticleNoticeEventListener` 写 `SysNotice` + `NoticeType`）、`security.util.SecurityUtil`（当前用户、isAdmin/isEditor/hasAuthority 仅用于服务层归属判定）。
+依赖事实：`base`（`BaseEntity`/`PageResult`/`ResultView`/`StatisticEntry`、`@OperateTrace` 注解、`BusinessException`、`BaseEnum`/`BaseStatus`、`base.support.sensitive.SensitiveMatcher`、`base.web.SortValidator`、`base.provider.CurrentUserProvider` 取当前用户与 isAdmin/isEditor/hasAuthority）、`system`（`ArticleViewResolver` 读 `SysUser` + `UserMapper`；`ArticleNoticeEventListener` 写 `SysNotice` + `NoticeType`）、`security.guard.XssUtil`（富文本清洗，cms → security 的唯一 import）。
 
 **子系统划分的三种策略**: 
 | 策略 | 本项目做法 | 检查要点 |
@@ -205,11 +214,11 @@
 
 | 模块 | 允许依赖 | 依赖的具体内容与目的 |
 | --- | --- | --- |
-| `base` | （框架与通用库） | 不依赖任何业务模块；向上提供契约（`base.event`、`base.api.view`、`base.consts`、`CryptoUtil`）与端口（`CurrentUserProvider`、`UserCountProvider`、`MailSenderPort`），并持全局 advice、缓存配置、文件与邮件基础设施 |
-| `system` | base | 只消费 base 通用层：`BaseEntity`/`BaseStatus`/`BaseEnum`、统一异常与 advice、`@OperateTrace` 注解、分页与枚举工具；License 端点归 `security.license.api`（D7）；Tier 判定经 `UserCountProvider` 从 base 端口取数，不 import security |
-| `security` | base、system | 依赖 base：发布 `LoginEvent`/`LogoutEvent`（契约在 `base.event`）、发信经 `MailSenderPort`、启动装配 `CurrentUserProvider`（`CurrentUserProviderInstaller`）、复用 `AuthConsts`/`CryptoUtil`；依赖 system：`SysUserDetailsService` 读 `SysUser`/`SysAccount`/`SysIdentity` + 四个 Service 做认证取数，`PermissionAuthority` 包装 `SysPermission`，Profile 视图读 `system.api.view.UserView/PermissionView` |
+| `base` | （框架与通用库） | 不依赖任何业务模块；向上提供契约（`base.event`、`base.api.view`、`base.consts`）、provider（`base.provider.CurrentUserProvider`/`TokenRevocationProvider`/`UserCountProvider`）与邮件端口（`base.support.mail.MailSenderProvider`），并持全局 advice、缓存配置、`base.web`、文件与邮件基础设施；`base.config.DatabaseInitializer` 是唯一 dev 初始化入口 |
+| `system` | base | 只消费 base 通用层：`BaseEntity`/`BaseStatus`/`BaseEnum`、统一异常与 advice、`@OperateTrace` 注解、分页与枚举工具；身份经 `base.provider.CurrentUserProvider`，密码重置吊销经 `base.provider.TokenRevocationProvider`；License 端点归 `security.license.api`（D7）；Tier 判定经 `UserCountProvider` 取数；不 import security |
+| `security` | base、system | 依赖 base：发布 `LoginEvent`/`LogoutEvent`（契约在 `base.event`）、发信经 `MailSenderProvider`、在 `security.adapter` 安装 `CurrentUserProvider` 严格供应商与 `SecurityTokenRevocationProvider`、复用 `AuthConsts`/`CryptoUtil`；依赖 system：`SysUserDetailsService` 读 `SysUser`/`SysAccount`/`SysIdentity` + 四个 Service 做认证取数，`PermissionAuthority` 包装 `SysPermission`，Profile 视图读 `system.api.view.UserView/PermissionView` |
 | `monitor` | base | 零业务依赖：`OperateTraceAspect` 身份经 `CurrentUserProvider` 取；事件契约订阅 `base.event`；`@OperateTrace` 注解与审计字段实体均在 base |
-| `cms` | base、system、security.util.SecurityUtil | 依赖 base：`BaseEntity`/`PageResult`/`ResultView`/`StatisticEntry`、`BusinessException`、`@OperateTrace`、`BaseEnum`/`BaseStatus`、`SensitiveMatcher`；依赖 system：`ArticleViewResolver` 解析作者（`SysUser`+`UserMapper`）、通知监听器写 `SysNotice`（`NoticeType`/`NoticeMapper`）；依赖 `security.util`：`SecurityUtil` 取当前用户与角色判定（仅服务层归属校验用） |
+| `cms` | base、system、`security.guard.XssUtil` | 依赖 base：`BaseEntity`/`PageResult`/`ResultView`/`StatisticEntry`、`BusinessException`、`@OperateTrace`、`BaseEnum`/`BaseStatus`、`SensitiveMatcher`、`SortValidator`、`base.provider.CurrentUserProvider`（当前用户与角色判定）；依赖 system：`ArticleViewResolver` 解析作者（`SysUser`+`UserMapper`）、通知监听器写 `SysNotice`（`NoticeType`/`NoticeMapper`）；security 仅保留 `security.guard.XssUtil` 这一条 import |
 | `cmd` | 独立 | 与 API 共享 License 数据格式（信封 `{content, signature}`）与验签规则，不依赖 API 运行时，不共享私钥 |
 
 LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent`/`LogoutEvent`（契约在 `base.event`），`monitor` 的 `LoginEventListener` 监听消费——事件契约使双方互不 import。
@@ -227,7 +236,7 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 | `PackageLayoutTest` | §2.1 包角色（仅 TypeHandler 的 handler 包等） |
 | `SchemaParityTest` | H2 与 MySQL schema 表、列、索引完全一致；无重复索引列 |
 | `MethodSecurityPolicyTest` | Controller 方法必须声明方法级安全注解 |
-| `ComponentWiringTest` | 关键 Bean 装配完整性 |
+| `ComponentWiringSpec` | 关键 Bean 装配完整性 |
 
 ---
 
@@ -410,7 +419,7 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | --- | --- | --- |
 | 访客/USER/EDITOR/ADMIN/SYSTEM | 人 | 各自权限见 3.1 |
 | 运维/实施 | 人 | 通过 CLI、监控页与 Actuator 操作 |
-| MySQL/PostgreSQL | 外部数据系统 | 生产事实源；应用不自动建表 |
+| MySQL | 外部数据系统 | 生产事实源；应用不自动建表 |
 | Redis | 外部缓存/会话状态 | 权限缓存、refresh 轮换、令牌黑名单；多实例必需 |
 | 本地文件系统 | 外部存储 | 经 `FileStorageService` 抽象 |
 | SMTP | 外部服务 | 验证码/通知邮件；失败降级日志 |
@@ -459,7 +468,7 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | HTTP 业务请求 | Tomcat 工作线程 | 浏览器 | Nginx/Vite → Filter → Security → Interceptor → Controller → Service → Mapper → DB | 主控制流 |
 | 登录/登出事件 | 发布线程内同步 | security | `ApplicationEventPublisher` → monitor 监听器 → `mon_login_info` | 见 §6.2.1 |
 | 审计日志写库 | **异步**（@Async） | `OperateTraceAspect` | 审计事件 → 异步执行器 → `mon_journal` insert | 永不失败业务请求，见 §6.2 |
-| 应用启动 | 主线程 | JVM | 容器初始化 → Bean 装配 → JwtTokenConfig 校验 → dev 初始化数据库 | 生产不自动建表 |
+| 应用启动 | 主线程 | JVM | 容器初始化 → Bean 装配 → `JwtProperties` 校验 JWT 密钥 → dev 由 `base.config.DatabaseInitializer` 初始化数据库 | 生产不自动建表；无 `spring.sql.init.*` |
 | 前端刷新协作 | 浏览器事件循环 | axios 拦截器 | 401 → single-flight refresh → 重放 | 只发起一次刷新 |
 | 缓存访问 | 请求线程内同步 | Service/Cache | Caffeine 或 Redis | 无异步写回 |
 
@@ -570,8 +579,8 @@ dev 用 Caffeine（进程内），prod 用 Redis（多实例共享）。缓存�
 | `PermissionAuthority` | 权限串包装 `GrantedAuthority` | 加数据与注解即可 |
 | `FileStorageService` | 文件抽象 | 新增对象存储实现 |
 | `base.event`（LoginEvent/LogoutEvent/LoginContext） | 登录/登出事件契约 | 新增监听器；后续可换 MQ |
-| `base.port.UserCountProvider` | License tier 取用户数 | system 适配实现 |
-| `base.support.mail.MailSenderPort` | 邮件发送端口 | 平台与业务模块共用 |
+| `base.provider.UserCountProvider` | License tier 取用户数 | system 适配实现 |
+| `base.support.mail.MailSenderProvider` | 邮件发送端口（唯一 SMTP 出口） | `JavaMailSenderProvider` 是唯一实现；返回 `MailSendResult` 区分 `DISABLED`/`NO_SENDER`/`FAILED`；`mail.enabled` 控制开关；平台与业务模块共用 |
 | `CacheConsts` | 统一缓存名与 TTL | 注册并配置失效 |
 
 ### 7.4 模块协作与前端配合
@@ -674,7 +683,7 @@ Vite 将 `/api`、`/uploads`、`/oauth2`、`/.well-known` 代理到 `http://loca
 | 开发 | 工作站 | Spring Boot JAR | 9080（dev：H2 内存 + Caffeine + ./uploads） |
 | 生产 | 接入节点 | Nginx | 80/443：静态资源 + `/api` 反代 |
 | 生产 | 应用节点 | Spring Boot JAR（prod）| 9080，可多实例 |
-| 生产 | 数据节点 | MySQL 8 / PostgreSQL | 3306/5432 |
+| 生产 | 数据节点 | MySQL 8 | 3306 |
 | 生产 | 缓存节点 | Redis | 6379 |
 | 生产 | 存储节点 | 共享卷/对象存储 | `uploads` 持久化 |
 | 生产 | 外部服务 | SMTP、GitHub OAuth2 | 可选 |
@@ -715,7 +724,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 | 机制 | 用途 | 理由 | 边界 |
 | --- | --- | --- | --- |
-| 关系数据库 | 业务数据、权限、内容、审计 | 事务与约束成熟 | prod MySQL/PostgreSQL；dev H2 |
+| 关系数据库 | 业务数据、权限、内容、审计 | 事务与约束成熟 | prod MySQL；dev H2 |
 | 缓存 | 权限、敏感词、JWT 状态 | 高频读 + 短期状态 | 非事实源（JWT 状态例外）；多实例需 Redis |
 | 本地/共享文件 | 上传文件 | 简单低成本 | 多实例需共享卷 |
 | License 文件 | 离线授权 | 可验签 | 私钥离线；到期校验待补 |
@@ -767,8 +776,8 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 | 环境 | 数据库 | 初始化 |
 | --- | --- | --- |
-| dev/test | H2 内存库（MySQL 兼容模式） | `DatabaseInitializer` 执行 `h2-schema.sql` + 初始数据 |
-| prod | MySQL 8（默认）/ PostgreSQL | 部署前手动执行 `mysql-schema.sql` + `init-data.sql`（+ `demo-data.sql` 可选）；不自动建表 |
+| dev/test | H2 内存库（MySQL 兼容模式） | `base.config.DatabaseInitializer` 执行 `h2-schema.sql` + `init-data.sql`；无 `spring.sql.init.*` |
+| prod | MySQL 8 | 部署前手动执行 `mysql-schema.sql` + `init-data.sql`（+ `demo-data.sql` 可选）；不自动建表 |
 
 - 修改表结构**必须双写两份 schema**并通过 `SchemaParityTest`（表、列、索引一致且无重复索引列）。
 - 数据库不声明外键，引用完整性由应用层维护；删除/更新需显式处理关联（如删除文章级联清理评论/封面文件）。
@@ -812,7 +821,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 - HS384，issuer `ruilink`；access 1 天，refresh 7 天。
 - Cookie：`secure_access` / `secure_refresh`，HttpOnly，`SameSite=Lax`，refresh 路径限 `/api/auth`。
 - refresh 轮换：新 jti + 家族 `fam`；`jwt:consumed:{jti}` CAS；重用即 `jwt:revoked:{fam}` 吊销家族；登出写 `jwt:blacklist:{accessToken}`。
-- 生产启动校验：`AUTH_JWT_SECRET` 缺失、占位或未解析时拒绝启动（`JwtTokenConfig`，2026-11 修复）。
+- 生产启动校验：`AUTH_JWT_SECRET` 缺失、占位、未解析或短于 HS384 最小长度时拒绝启动（`JwtProperties`，2026-11 修复）。
 
 ### 11.4 威胁与措施
 
@@ -850,7 +859,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 **可扩展性**：新登录方式 → AuthType + 策略；新模块 → §2.1 分包 + 守卫；新存储 → FileStorageService；新缓存 → CacheConsts。
 
-**兼容性**：JDK 25、Node ≥22.12、pnpm 9；MySQL 8 默认，PostgreSQL 注释切换；无 `/v1` 前缀。
+**兼容性**：JDK 25、Node ≥22.12、pnpm 9；MySQL 8；无 `/v1` 前缀。
 
 **国际化**：后端 `i18n/messages`，`fallback-to-system-locale=false`，默认 zh_CN；前端 `share/locale` zh-CN/en；业务异常只抛消息键。
 
@@ -928,7 +937,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 | 依赖 | 必需性 | 失败影响 |
 | --- | --- | --- |
-| MySQL/PostgreSQL | 生产必需 | 服务不可用 |
+| MySQL | 生产必需 | 服务不可用 |
 | Redis | 多实例必需 | refresh/吊销与多实例会话失效 |
 | SMTP | 可选 | 邮件降级日志 |
 | GitHub OAuth2 | 可选 | 仅影响该登录方式 |

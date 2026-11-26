@@ -19,7 +19,7 @@ import top.ruilink.inkwash.system.enums.UserStatus;
 @DisplayName("查询参数 UserStatus 转换器")
 class StringToUserStatusConverterTest {
 
-    private final StringToUserStatusConverter converter = new StringToUserStatusConverter();
+    private final UserStatusConverter converter = new UserStatusConverter();
 
     @Test
     @DisplayName("应接受整型 code —— 含 code 为 0 的 DISABLE")

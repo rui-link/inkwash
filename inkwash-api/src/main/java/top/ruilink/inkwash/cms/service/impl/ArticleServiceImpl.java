@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.cms.service.impl;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,15 +34,19 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
-import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.base.util.PageUtil;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.api.param.ArticleParam;
 import top.ruilink.inkwash.cms.api.query.ArticleQuery;
 import top.ruilink.inkwash.cms.api.view.ArticleView;
 import top.ruilink.inkwash.cms.api.view.CategoryView;
 import top.ruilink.inkwash.cms.api.view.TermView;
+import top.ruilink.inkwash.cms.convert.ArticleConverter;
+import top.ruilink.inkwash.cms.convert.CategoryConverter;
+import top.ruilink.inkwash.cms.convert.TermConverter;
 import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.domain.Category;
 import top.ruilink.inkwash.cms.domain.Term;
@@ -56,10 +61,6 @@ import top.ruilink.inkwash.cms.mapper.TermMapper;
 import top.ruilink.inkwash.cms.service.ArticleService;
 import top.ruilink.inkwash.cms.service.ArticleViewResolver;
 import top.ruilink.inkwash.cms.service.SensitiveService;
-import top.ruilink.inkwash.cms.service.converter.ArticleConverter;
-import top.ruilink.inkwash.cms.service.converter.CategoryConverter;
-import top.ruilink.inkwash.cms.service.converter.TermConverter;
-import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.security.guard.XssUtil;
 
 /**
@@ -406,7 +407,7 @@ public class ArticleServiceImpl implements ArticleService {
      * Same client IP hits the same article once per window; afterwards the earliest
      * view only.
      */
-    private static final java.time.Duration VIEW_DEDUP_WINDOW = java.time.Duration.ofHours(1);
+    private static final Duration VIEW_DEDUP_WINDOW = Duration.ofHours(1);
 
     private void countArticleView(Long articleId) {
         String clientIp = currentClientIp();

@@ -34,11 +34,11 @@ import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.system.api.param.NoticeParam;
 import top.ruilink.inkwash.system.api.query.NoticeQuery;
 import top.ruilink.inkwash.system.api.view.NoticeView;
+import top.ruilink.inkwash.system.convert.NoticeConverter;
 import top.ruilink.inkwash.system.domain.SysNotice;
 import top.ruilink.inkwash.system.enums.NoticeStatus;
 import top.ruilink.inkwash.system.mapper.NoticeMapper;
 import top.ruilink.inkwash.system.service.NoticeService;
-import top.ruilink.inkwash.system.service.converter.NoticeConverter;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**

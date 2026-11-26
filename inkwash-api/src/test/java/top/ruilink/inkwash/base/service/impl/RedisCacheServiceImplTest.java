@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -162,9 +163,9 @@ class RedisCacheServiceImplTest {
         org.springframework.data.redis.core.SetOperations<String, String> setOps =
             org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
         when(redisTemplate.opsForSet()).thenReturn(setOps);
-        when(setOps.members("jwt:user-fams:1")).thenReturn(java.util.Set.of("fam-1", "fam-2"));
+        when(setOps.members("jwt:user-fams:1")).thenReturn(Set.of("fam-1", "fam-2"));
 
-        assertEquals(java.util.Set.of("fam-1", "fam-2"), service.getSetMembers("jwt:user-fams:1"));
+        assertEquals(Set.of("fam-1", "fam-2"), service.getSetMembers("jwt:user-fams:1"));
 
         when(setOps.members("jwt:missing")).thenReturn(null);
         assertTrue(service.getSetMembers("jwt:missing").isEmpty());

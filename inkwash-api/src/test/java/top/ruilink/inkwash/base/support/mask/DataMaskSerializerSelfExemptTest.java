@@ -156,7 +156,7 @@ class DataMaskSerializerSelfExemptTest {
         // here so
         // the "no provider installed" default can be asserted and does not leak between
         // tests.
-        CurrentUserProvider.install(null);
+        CurrentUserProvider.initial(null);
     }
 
     /**
@@ -172,7 +172,7 @@ class DataMaskSerializerSelfExemptTest {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new UsernamePasswordAuthenticationToken(String.valueOf(userId), null, List.of()));
         SecurityContextHolder.setContext(context);
-        CurrentUserProvider.install(() -> {
+        CurrentUserProvider.initial(() -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             return authentication == null || !authentication.isAuthenticated() ? null
                 : Long.parseLong(authentication.getName());
@@ -210,7 +210,7 @@ class DataMaskSerializerSelfExemptTest {
 
     @Test
     void maskingIsUnaffectedWhenNobodyIsSignedIn() {
-        CurrentUserProvider.install(null);
+        CurrentUserProvider.initial(null);
         String json = MAPPER.writeValueAsString(new OptedInView(7L, "13800138000"));
 
         assertTrue(json.contains("138****8000"), "匿名访问一律脱敏: " + json);

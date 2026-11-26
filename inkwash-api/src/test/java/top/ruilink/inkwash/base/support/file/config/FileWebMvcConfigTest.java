@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -24,7 +25,6 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 
 import jakarta.servlet.ServletContext;
-import top.ruilink.inkwash.base.support.file.config.FileStorageProperties;
 
 /**
  * Upload resource handler path traversal and whitelist unit tests.
@@ -129,7 +129,7 @@ class FileWebMvcConfigTest {
     void nonWhitelistedExtensionIsBlocked() throws Exception {
         Path file = uploadDir.resolve("2026-09/uploaded-page.html");
         Files.createDirectories(file.getParent());
-        Files.write(file, "<script>alert(1)</script>".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Files.write(file, "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
 
         assertBlocked("2026-09/uploaded-page.html");
     }

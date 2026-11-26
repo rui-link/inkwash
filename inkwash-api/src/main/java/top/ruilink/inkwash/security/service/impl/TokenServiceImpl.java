@@ -21,8 +21,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -31,7 +29,7 @@ import org.springframework.stereotype.Service;
 import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.consts.CharConsts;
-import top.ruilink.inkwash.base.api.view.AccountView;
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;

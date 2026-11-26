@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
 import top.ruilink.inkwash.system.api.view.NoticeView;
+import top.ruilink.inkwash.system.convert.NoticeConverter;
 import top.ruilink.inkwash.system.domain.SysNotice;
 import top.ruilink.inkwash.system.enums.NoticeType;
 

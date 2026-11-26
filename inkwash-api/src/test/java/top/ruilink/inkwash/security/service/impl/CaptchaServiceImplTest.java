@@ -8,12 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.imageio.ImageIO;
 
@@ -32,7 +35,6 @@ import com.google.zxing.common.HybridBinarizer;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-
 import top.ruilink.inkwash.base.consts.AuthConsts;
 import top.ruilink.inkwash.base.service.InMemoryCacheService;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
@@ -74,7 +76,7 @@ class CaptchaServiceImplTest {
     }
 
     private String buildQrLoginUrl(String client, String origin, String qrCodeId) throws Exception {
-        java.lang.reflect.Method m = CaptchaServiceImpl.class.getDeclaredMethod("buildQrLoginUrl", String.class,
+        Method m = CaptchaServiceImpl.class.getDeclaredMethod("buildQrLoginUrl", String.class,
             String.class, String.class);
         m.setAccessible(true);
         return (String) m.invoke(service, client, origin, qrCodeId);
@@ -253,9 +255,9 @@ class CaptchaServiceImplTest {
         CaptchaServiceImpl instanceB = newService(cache);
 
         int threads = 8;
-        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
-        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.atomic.AtomicInteger successCount = new java.util.concurrent.atomic.AtomicInteger();
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger successCount = new AtomicInteger();
         List<Thread> workers = new ArrayList<>();
 
         for (int i = 0; i < threads; i++) {

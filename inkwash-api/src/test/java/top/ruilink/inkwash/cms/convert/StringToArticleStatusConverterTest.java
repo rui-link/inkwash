@@ -20,7 +20,7 @@ import top.ruilink.inkwash.cms.enums.ArticleStatus;
 @DisplayName("查询参数 ArticleStatus 转换器")
 class StringToArticleStatusConverterTest {
 
-    private final StringToArticleStatusConverter converter = new StringToArticleStatusConverter();
+    private final ArticleStatusConverter converter = new ArticleStatusConverter();
 
     @Test
     @DisplayName("应接受整型 code —— 前端实际发送的形式")

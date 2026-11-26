@@ -25,7 +25,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import top.ruilink.inkwash.base.api.view.AccountView;
+import top.ruilink.inkwash.base.domain.AccountView;
+import top.ruilink.inkwash.system.convert.UserConverter;
 import top.ruilink.inkwash.system.domain.SysAccount;
 
 /**

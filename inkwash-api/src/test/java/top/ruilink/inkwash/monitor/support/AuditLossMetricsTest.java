@@ -22,11 +22,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 
+import java.lang.reflect.Method;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.scheduling.annotation.Async;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -137,8 +140,8 @@ class AuditLossMetricsTest {
     @Test
     @DisplayName("save 标注 @Async，运行在业务事务之外")
     void save_isAsync() throws Exception {
-        java.lang.reflect.Method save = JournalServiceImpl.class.getMethod("save", Journal.class);
-        assertEquals(true, save.isAnnotationPresent(org.springframework.scheduling.annotation.Async.class),
+        Method save = JournalServiceImpl.class.getMethod("save", Journal.class);
+        assertEquals(true, save.isAnnotationPresent(Async.class),
             "审计写入必须保持 @Async，否则会随业务事务一起回滚");
     }
 

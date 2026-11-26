@@ -17,9 +17,8 @@
  */
 package top.ruilink.inkwash.security.license;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.Signature;
@@ -27,7 +26,6 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -38,6 +36,7 @@ import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
  * License signature and machine-binding validator; the expiration date is
@@ -50,21 +49,22 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class LicenseValidator {
 
-    @Value("${license.public-key:}")
-    private String publicKeyBase64;
+    private final LicenseProperties licenseProperties;
 
     private PublicKey publicKey;
     private final JsonMapper objectMapper;
 
-    public LicenseValidator() {
+    public LicenseValidator(LicenseProperties licenseProperties) {
+        this.licenseProperties = licenseProperties;
         this.objectMapper = JsonMapper.builder().build();
     }
 
     @PostConstruct
     public void init() {
-        if (publicKeyBase64 != null && !publicKeyBase64.isEmpty()) {
+        String configuredKey = licenseProperties.getPublicKey();
+        if (configuredKey != null && !configuredKey.isEmpty()) {
             try {
-                byte[] keyBytes = Base64.getDecoder().decode(publicKeyBase64);
+                byte[] keyBytes = Base64.getDecoder().decode(configuredKey);
                 X509EncodedKeySpec keySpec = new X509EncodedKeySpec(keyBytes);
                 KeyFactory keyFactory = KeyFactory.getInstance("RSA");
                 this.publicKey = keyFactory.generatePublic(keySpec);
@@ -213,34 +213,47 @@ public class LicenseValidator {
      * Get public key for client embedding
      */
     public String getPublicKeyBase64() {
-        return publicKeyBase64;
+        return licenseProperties.getPublicKey();
     }
 
     /**
      * Read the deployed license.dat from the classpath
      */
     public String getConfiguredLicense() {
-        try {
-            var resource = getClass().getClassLoader().getResource("license.dat");
-            if (resource != null) {
-                var path = Path.of(resource.toURI());
-                return Files.readString(path).trim();
+        try (var in = getClass().getClassLoader().getResourceAsStream("license.dat")) {
+            if (in == null) {
+                log.error("license.dat not found on classpath");
+                return null;
             }
-        } catch (Exception e) {
-            log.warn("Failed to read license.dat file: {}", e.getMessage());
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+        } catch (IOException e) {
+            log.error("Failed to read license.dat from classpath", e);
+            return null;
         }
-        return null;
     }
 
     /**
-     * User-friendly warning message for frontend display
+     * User-friendly warning message for frontend display, resolved through i18n.
      */
     public static String getWarningMessage(String status, String originalMessage) {
         return switch (status) {
-        case "NO_LICENSE" -> "管理系统未授权使用，请联系管理员获取有效License";
-        case "INVALID_SIGNATURE" -> "License验证失败，License可能已被篡改";
-        case "MACHINE_MISMATCH" -> "License与当前机器不匹配，请联系管理员";
-        default -> "License验证失败: " + originalMessage;
+        case "NO_LICENSE" -> LocaleUtil.getValue("error.license.no_license");
+        case "INVALID_SIGNATURE" -> LocaleUtil.getValue("error.license.invalid_signature");
+        case "MACHINE_MISMATCH" -> LocaleUtil.getValue("error.license.machine_mismatch");
+        default -> LocaleUtil.getValue("error.license.verify_failed", (Object) originalMessage);
+        };
+    }
+
+    /**
+     * Localized edition label used in tier-exceeded messages.
+     */
+    public static String getEditionLabel(String edition) {
+        return switch (edition) {
+        case "personal" -> LocaleUtil.getValue("error.license.edition.personal");
+        case "professional" -> LocaleUtil.getValue("error.license.edition.professional");
+        case "enterprise" -> LocaleUtil.getValue("error.license.edition.enterprise");
+        case "trial" -> LocaleUtil.getValue("error.license.edition.trial");
+        default -> edition;
         };
     }
 

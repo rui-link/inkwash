@@ -1,12 +1,19 @@
 package top.ruilink.inkwash.security.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -110,10 +117,10 @@ class QrTicketServiceTest {
     void concurrentIssue_SameCredential_Idempotent() throws Exception {
         QrTicketService service = new QrTicketService(cache);
         int threads = 8;
-        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
-        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.ConcurrentLinkedQueue<String> issued = new java.util.concurrent.ConcurrentLinkedQueue<>();
-        java.util.List<Thread> workers = new java.util.ArrayList<>();
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        ConcurrentLinkedQueue<String> issued = new ConcurrentLinkedQueue<>();
+        List<Thread> workers = new ArrayList<>();
 
         for (int i = 0; i < threads; i++) {
             Thread t = new Thread(() -> {
@@ -129,13 +136,13 @@ class QrTicketServiceTest {
             workers.add(t);
         }
 
-        org.junit.jupiter.api.Assertions.assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        Assertions.assertTrue(ready.await(5, TimeUnit.SECONDS));
         start.countDown();
         for (Thread t : workers) {
             t.join(10000);
         }
-        org.junit.jupiter.api.Assertions.assertFalse(workers.stream().anyMatch(Thread::isAlive));
-        org.junit.jupiter.api.Assertions.assertEquals(1, new java.util.HashSet<>(issued).size());
+        Assertions.assertFalse(workers.stream().anyMatch(Thread::isAlive));
+        Assertions.assertEquals(1, new HashSet<>(issued).size());
         String ticket = issued.iterator().next();
         assertNotNull(service.exchange(ticket));
         assertNull(service.exchange(ticket));

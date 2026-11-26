@@ -15,13 +15,13 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.system.service.converter;
+package top.ruilink.inkwash.system.convert;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.system.api.param.UserParam;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.system.api.view.UserView;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysUser;

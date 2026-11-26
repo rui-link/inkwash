@@ -17,6 +17,10 @@
  */
 package top.ruilink.inkwash.base.provider;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -36,8 +40,8 @@ import top.ruilink.inkwash.base.exception.BusinessException;
  * <p>
  * The direction is now inverted: {@code base} declares this abstraction, and
  * the {@code security} layer installs an implementation at startup. This
- * mirrors how {@link top.ruilink.inkwash.base.support.i18n.LocaleUtil} is wired — a static holder fed by a Spring
- * bean from the owning module.
+ * mirrors how {@link top.ruilink.inkwash.base.support.i18n.LocaleUtil} is wired
+ * — a static holder fed by a Spring bean from the owning module.
  *
  * <p>
  * Spring Security itself is a framework dependency, not a project-layer one, so
@@ -49,61 +53,61 @@ import top.ruilink.inkwash.base.exception.BusinessException;
  */
 public final class CurrentUserProvider {
 
-    private static volatile java.util.function.Supplier<Long> userIdSupplier;
+    private static volatile Supplier<Long> userIdSupplier;
 
-    private static volatile java.util.function.Supplier<String> usernameSupplier;
+    private static volatile Supplier<String> usernameSupplier;
 
-    private static volatile java.util.function.BooleanSupplier adminSupplier;
+    private static volatile BooleanSupplier adminSupplier;
 
-    private static volatile java.util.function.Predicate<String> authoritySupplier;
+    private static volatile Predicate<String> authoritySupplier;
 
-    private static volatile java.util.function.Supplier<Long> requiredUserIdSupplier;
+    private static volatile Supplier<Long> requiredUserIdSupplier;
 
-    private static volatile java.util.function.BooleanSupplier editorSupplier;
+    private static volatile BooleanSupplier editorSupplier;
 
-    private static volatile java.util.function.Supplier<String> nicknameSupplier;
+    private static volatile Supplier<String> nicknameSupplier;
 
     private CurrentUserProvider() {
     }
 
     /**
-     * Installs the supplier used by {@link #getCurrentUserIdOrNull()}.
+     * Initial the supplier used by {@link #getCurrentUserIdOrNull()}.
      *
      * <p>
      * Called once by the {@code security} module so that {@code base} never has to
      * import it. Passing {@code null} restores the anonymous default.
      */
-    public static void install(java.util.function.Supplier<Long> supplier) {
+    public static void initial(Supplier<Long> supplier) {
         userIdSupplier = supplier;
     }
 
     /**
-     * Installs the supplier used by {@link #getCurrentUsername()}.
+     * Initial the supplier used by {@link #getCurrentUsername()}.
      *
      * <p>
      * Passing {@code null} restores the anonymous default.
      */
-    public static void installUsername(java.util.function.Supplier<String> supplier) {
+    public static void initUsername(Supplier<String> supplier) {
         usernameSupplier = supplier;
     }
 
     /**
-     * Installs the predicate used by {@link #isAdmin()}.
+     * Initial the predicate used by {@link #isAdmin()}.
      *
      * <p>
      * Passing {@code null} restores the anonymous default.
      */
-    public static void installAdmin(java.util.function.BooleanSupplier supplier) {
+    public static void initAdmin(BooleanSupplier supplier) {
         adminSupplier = supplier;
     }
 
     /**
-     * Installs the tester used by {@link #hasAuthority(String)}.
+     * Initial the tester used by {@link #hasAuthority(String)}.
      *
      * <p>
      * Passing {@code null} restores the anonymous default.
      */
-    public static void installAuthority(java.util.function.Predicate<String> tester) {
+    public static void initAuthority(Predicate<String> tester) {
         authoritySupplier = tester;
     }
 
@@ -112,7 +116,7 @@ public final class CurrentUserProvider {
      *         no provider is installed
      */
     public static Long getCurrentUserIdOrNull() {
-        java.util.function.Supplier<Long> supplier = userIdSupplier;
+        Supplier<Long> supplier = userIdSupplier;
         return supplier == null ? null : supplier.get();
     }
 
@@ -129,7 +133,7 @@ public final class CurrentUserProvider {
      *         nobody is authenticated or the request is anonymous
      */
     public static String getCurrentUsername() {
-        java.util.function.Supplier<String> supplier = usernameSupplier;
+        Supplier<String> supplier = usernameSupplier;
         return supplier == null ? null : supplier.get();
     }
 
@@ -138,7 +142,7 @@ public final class CurrentUserProvider {
      *         when nobody is authenticated or no provider is installed
      */
     public static boolean isAdmin() {
-        java.util.function.BooleanSupplier supplier = adminSupplier;
+        BooleanSupplier supplier = adminSupplier;
         return supplier != null && supplier.getAsBoolean();
     }
 
@@ -147,21 +151,23 @@ public final class CurrentUserProvider {
      *         when nobody is authenticated or no provider is installed
      */
     public static boolean hasAuthority(String authority) {
-        java.util.function.Predicate<String> tester = authoritySupplier;
+        Predicate<String> tester = authoritySupplier;
         return tester != null && tester.test(authority);
     }
 
     /** {@code base} 必须显式安装，无 provider 时抛出 {@link BusinessException} */
-    public static void installRequiredUserId(java.util.function.Supplier<Long> supplier) {
+    public static void initRequiredUserId(Supplier<Long> supplier) {
         requiredUserIdSupplier = supplier;
     }
 
     /**
-     * @return the current user id, always non-null when a required installer is active
-     * @throws BusinessException when no {@link #installRequiredUserId} supplier has been registered
+     * @return the current user id, always non-null when a required installer is
+     *         active
+     * @throws BusinessException when no {@link #installRequiredUserId} supplier has
+     *                           been registered
      */
     public static Long getCurrentUserId() {
-        java.util.function.Supplier<Long> supplier = requiredUserIdSupplier;
+        Supplier<Long> supplier = requiredUserIdSupplier;
         if (supplier == null) {
             throw new BusinessException("error.auth.current_user_unavailable");
         }
@@ -169,7 +175,7 @@ public final class CurrentUserProvider {
     }
 
     /** {@code base} 必须显式安装，无 provider 时回退到匿名 */
-    public static void installEditor(java.util.function.BooleanSupplier supplier) {
+    public static void initEditor(BooleanSupplier supplier) {
         editorSupplier = supplier;
     }
 
@@ -178,7 +184,7 @@ public final class CurrentUserProvider {
      *         when nobody is authenticated or no provider is installed
      */
     public static boolean isEditor() {
-        java.util.function.BooleanSupplier supplier = editorSupplier;
+        BooleanSupplier supplier = editorSupplier;
         if (supplier == null) {
             return false;
         }
@@ -186,16 +192,17 @@ public final class CurrentUserProvider {
     }
 
     /** {@code base} 必须显式安装，无 provider 时回退到用户名 */
-    public static void installNickname(java.util.function.Supplier<String> supplier) {
+    public static void initNickname(Supplier<String> supplier) {
         nicknameSupplier = supplier;
     }
 
     /**
-     * @return the current user's nickname, or {@code CurrentUserProvider.getCurrentUsername()}
-     *         when no nickname installer is active
+     * @return the current user's nickname, or
+     *         {@code CurrentUserProvider.getCurrentUsername()} when no nickname
+     *         installer is active
      */
     public static String getCurrentNickname() {
-        java.util.function.Supplier<String> supplier = nicknameSupplier;
+        Supplier<String> supplier = nicknameSupplier;
         if (supplier != null) {
             try {
                 String nickname = supplier.get();

@@ -22,7 +22,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.port.UserCountProvider;
+import top.ruilink.inkwash.base.provider.UserCountProvider;
 
 /**
  * Tier Service - Encapsulates license tier logic Determines allowed modules

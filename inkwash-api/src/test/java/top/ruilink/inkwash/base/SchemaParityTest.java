@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -168,7 +169,7 @@ class SchemaParityTest {
     private static Schema parse(Path file) throws IOException {
         Schema schema = new Schema();
         String table = null;
-        for (String raw : Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8)) {
+        for (String raw : Files.readAllLines(file, StandardCharsets.UTF_8)) {
             String line = raw.trim();
             if (line.isEmpty() || line.startsWith("--")) {
                 continue;

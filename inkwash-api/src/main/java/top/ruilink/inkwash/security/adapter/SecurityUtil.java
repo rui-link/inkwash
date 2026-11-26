@@ -24,7 +24,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
-import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.system.domain.SysUser;
 
 /**

@@ -15,13 +15,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.base.api.view;
+package top.ruilink.inkwash.base.domain;
 
 import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import lombok.Data;
-import top.ruilink.inkwash.base.domain.ResultView;
 import top.ruilink.inkwash.base.enums.AuthType;
 
 /**

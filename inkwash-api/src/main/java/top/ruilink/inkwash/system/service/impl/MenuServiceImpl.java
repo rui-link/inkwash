@@ -43,8 +43,8 @@ import top.ruilink.inkwash.system.api.param.MenuParam;
 import top.ruilink.inkwash.system.api.query.MenuQuery;
 import top.ruilink.inkwash.system.api.view.MenuTreeView;
 import top.ruilink.inkwash.system.api.view.MenuView;
+import top.ruilink.inkwash.system.convert.MenuConverter;
 import top.ruilink.inkwash.system.domain.SysMenu;
-import top.ruilink.inkwash.system.service.converter.MenuConverter;
 import top.ruilink.inkwash.system.mapper.MenuMapper;
 import top.ruilink.inkwash.system.service.MenuService;
 

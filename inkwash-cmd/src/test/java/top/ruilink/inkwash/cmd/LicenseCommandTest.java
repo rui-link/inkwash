@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
@@ -56,7 +58,7 @@ class LicenseCommandTest {
      */
     @Test
     void pomKeepsImplementationVersionManifestEntry() throws Exception {
-        String pom = java.nio.file.Files.readString(java.nio.file.Path.of("pom.xml"), StandardCharsets.UTF_8);
+        String pom = Files.readString(Path.of("pom.xml"), StandardCharsets.UTF_8);
         assertTrue(pom.contains("<Implementation-Version>${project.version}</Implementation-Version>"),
             "maven-jar-plugin archive manifestEntries must embed Implementation-Version");
     }
@@ -81,13 +83,13 @@ class LicenseCommandTest {
     void keygenLeavesNoPartialPrivatePemWhenSecondWriteFails(@TempDir Path dir) throws Exception {
         Path priv = dir.resolve("private.pem");
         Path pub = dir.resolve("public");
-        java.nio.file.Files.createDirectories(pub); // 冲突：pub 位置是个目录，必然写失败
+        Files.createDirectories(pub); // 冲突：pub 位置是个目录，必然写失败
 
         int exit = execute("keygen", "--private-key-file", priv.toString(), "--public-key-file", pub.toString(),
             "--force");
 
         assertNotEquals(0, exit, "public key write failure must fail the command");
-        assertFalse(java.nio.file.Files.exists(priv),
+        assertFalse(Files.exists(priv),
             "fail-closed: the already-written private key must be cleaned up when the pair is broken");
     }
 
@@ -104,7 +106,7 @@ class LicenseCommandTest {
         } finally {
             System.setOut(originalOut);
         }
-        boolean posix = java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
+        boolean posix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
         if (!posix) {
             // Windows：收紧属主权限靠用户 profile ACL，写不下 POSIX perms 时
             // 必须说明而不是静默假装收紧了

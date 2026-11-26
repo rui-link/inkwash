@@ -34,6 +34,7 @@ import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import jakarta.servlet.http.Cookie;
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.service.InMemoryCacheService;
@@ -43,7 +44,6 @@ import top.ruilink.inkwash.security.api.param.PasswordRegisterParam;
 import top.ruilink.inkwash.security.api.param.QrTicketParam;
 import top.ruilink.inkwash.security.api.param.RefreshTokenParam;
 import top.ruilink.inkwash.security.api.param.SmsCodeParam;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.api.view.QrCodeStatusView;
 import top.ruilink.inkwash.security.api.view.QrLoginResultView;

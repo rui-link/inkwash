@@ -1,5 +1,5 @@
 # 生产环境配置 (prod)
-# 使用 MySQL 或 PostgreSQL
+# 仅支持 MySQL 8
 cache:
   type: redis
 
@@ -8,19 +8,12 @@ spring:
     activate:
       on-profile: prod
 
-  # 方式一：MySQL（默认）
+  # 仅支持 MySQL 8：驱动与方言均为 MySQL，H2 开发库运行在 MODE=MySQL。
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: ${MYSQL_URL:jdbc:mysql://localhost:3306/inkwash?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_PASSWORD:}
-
-  # 方式二：PostgreSQL（取消注释并注释上方MySQL配置启用）
-  # datasource:
-  #   driver-class-name: org.postgresql.Driver
-  #   url: jdbc:postgresql://localhost:5432/inkwash
-  #   username: inkwash
-  #   password: your_password_here
 
   # ===== 邮件（SMTP）通道：生产必须配置，否则邮件不会真实发送（仅记录日志）=====
   # 按需取消注释并填入真实 SMTP 服务信息（不要明文提交密码，使用环境变量）：
@@ -48,10 +41,7 @@ spring:
       password: ${REDIS_PASSWORD:}
       timeout: 60000
 
-# SQL初始化配置（生产环境，数据库已存在则禁用）
-  sql:
-    init:
-      mode: never
+  # 数据库初始化统一由 DatabaseInitializer 处理；生产库由迁移流程维护。
 
 # Actuator 安全配置（生产环境）
 management:
@@ -59,10 +49,12 @@ management:
     web:
       base-path: /actuator
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
 
 # 生产环境日志级别
 logging:
@@ -77,15 +69,13 @@ auth:
   cookie:
     secure: true
   jwt:
-    # 这是公开已知的固定密钥，仅供本地开发使用，任何人可据此伪造令牌。
-    # 生产环境必须通过 AUTH_JWT_SECRET 环境变量覆盖（application.yaml 中无默认值，
-    # 长度 54 字节 → HS384，与生产要求一致。
-    secret: ${AUTH_JWT_SECRET:inkwash-dev-jwt-secret-key-for-development-only-2026!!}
+    # 生产环境必须通过 AUTH_JWT_SECRET 环境变量提供真实密钥；
+    # 此处无默认值——未设置时占位符无法解析，启动即失败（fail closed）。
+    secret: ${AUTH_JWT_SECRET}
 
-# 必须通过环境变量注入签发方公钥，杜绝四处漂移的内置旧钥。
-# 注入值与 inkwash-cmd keygen/README 的约定一致：X.509 编码的 Base64 单行。
-license:
-  public-key: ${LICENSE_PUBLIC_KEY:}
+# license.public-key 只在 application.yaml 声明一次（内置默认值，可被 LICENSE_PUBLIC_KEY 覆盖）。
+# 不要在这里再写 `public-key: ${LICENSE_PUBLIC_KEY:}`：空默认值会把 base 中的公钥覆盖成空串。
+# 公钥本身不是秘密，随制品发布即可。
 
 # 生产环境启用真实邮件发送（配合上方 spring.mail.* 配置）
 # mail:

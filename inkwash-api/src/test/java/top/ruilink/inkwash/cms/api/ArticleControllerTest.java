@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -334,7 +335,7 @@ class ArticleControllerTest {
         @DisplayName("获取文章评论列表成功")
         void getComments_Success() {
             PageResult<CommentView> page = PageResult
-                .of(new PageImpl<>(java.util.List.of(testCommentView), PageUtil.of(1, 20), 1));
+                .of(new PageImpl<>(List.of(testCommentView), PageUtil.of(1, 20), 1));
             when(commentService.getPublicComments(1L, 1, 20)).thenReturn(page);
 
             ResponseEntity<PageResult<CommentView>> response = articleController.getComments(1L, 1, 20);

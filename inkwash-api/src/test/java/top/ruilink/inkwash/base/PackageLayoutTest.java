@@ -72,8 +72,8 @@ class PackageLayoutTest {
     @Test
     @DisplayName("String→枚举的 Spring Converter 位于 convert 包，而非 handler")
     void stringToEnumConverters_liveInConvertPackages() throws IOException {
-        List<String> expected = List.of("base/convert/StringToBaseStatusConverter",
-            "cms/convert/StringToArticleStatusConverter", "system/convert/StringToUserStatusConverter");
+        List<String> expected = List.of("base/convert/BaseStatusConverter",
+            "cms/convert/ArticleStatusConverter", "system/convert/UserStatusConverter");
         for (String fqn : expected) {
             assertTrue(Files.isRegularFile(MAIN_ROOT.resolve(fqn + ".java")), fqn + ".java 应存在");
         }

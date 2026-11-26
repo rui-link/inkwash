@@ -40,9 +40,9 @@ import top.ruilink.inkwash.base.consts.CacheConsts;
 import top.ruilink.inkwash.system.api.param.PermissionParam;
 import top.ruilink.inkwash.system.api.query.PermissionQuery;
 import top.ruilink.inkwash.system.api.view.PermissionView;
+import top.ruilink.inkwash.system.convert.PermissionConverter;
 import top.ruilink.inkwash.system.domain.SysPermission;
 import top.ruilink.inkwash.system.domain.SysUser;
-import top.ruilink.inkwash.system.service.converter.PermissionConverter;
 import top.ruilink.inkwash.system.mapper.PermissionMapper;
 import top.ruilink.inkwash.system.service.PermissionService;
 

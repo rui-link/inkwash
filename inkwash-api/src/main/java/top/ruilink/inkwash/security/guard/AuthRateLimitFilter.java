@@ -30,7 +30,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.advice.ProblemDetailWriter;
+import top.ruilink.inkwash.base.advice.ProblemDetailBuilder;
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
 
@@ -112,7 +112,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
         log.warn("Rate limit exceeded: type={}, ip={}, path={}", bucketType, MaskUtil.maskIp(ip), path);
         response.setHeader("Retry-After", String.valueOf(limit.getDurationSeconds()));
-        ProblemDetailWriter.write(response, HttpStatus.TOO_MANY_REQUESTS,
+        ProblemDetailBuilder.write(response, HttpStatus.TOO_MANY_REQUESTS,
             LocaleUtil.getValue("error.ratelimit.exceeded"),
             Map.of("messageKey", "error.ratelimit.exceeded"), jsonMapper);
     }

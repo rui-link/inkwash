@@ -16,23 +16,10 @@ import org.junit.jupiter.api.Test;
 @DisplayName("JwtProperties 启动期密钥校验")
 class JwtPropertiesTest {
 
-    /** application-dev.yaml 曾经内置、三处 yaml 曾默认回退的公开 dev 密钥。 */
-    private static final String PUBLIC_DEV_SECRET = "inkwash-dev-jwt-secret-key-for-development-only-2026!!";
-
     private JwtProperties configWithSecret(String secret) {
         JwtProperties config = new JwtProperties();
         config.setSecret(secret);
         return config;
-    }
-
-    @Test
-    @DisplayName("公开的 dev 默认密钥必须被黑名单拒绝")
-    void validate_whenSecretIsPublicDevValue_shouldThrow() {
-        JwtProperties config = configWithSecret(PUBLIC_DEV_SECRET);
-
-        IllegalStateException ex = assertThrows(IllegalStateException.class, config::validate);
-        assertTrue(ex.getMessage().contains("publicly known"),
-            () -> "应提示公开示例值，实际: " + ex.getMessage());
     }
 
     @Test

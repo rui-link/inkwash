@@ -19,8 +19,8 @@ package top.ruilink.inkwash.security.service.impl;
 
 import java.time.LocalDateTime;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -31,15 +31,19 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
-import top.ruilink.inkwash.base.web.ClientInfoUtil;
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.BaseStatus;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.enums.IdentityVerifier;
-import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.event.LoginContext;
 import top.ruilink.inkwash.base.event.LoginEvent;
 import top.ruilink.inkwash.base.event.LogoutEvent;
+import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
+import top.ruilink.inkwash.base.support.mask.MaskUtil;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
+import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 import top.ruilink.inkwash.security.api.param.OAuth2LoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
@@ -48,23 +52,19 @@ import top.ruilink.inkwash.security.api.param.QrLoginParam;
 import top.ruilink.inkwash.security.api.param.SmsCodeParam;
 import top.ruilink.inkwash.security.api.param.SmsLoginParam;
 import top.ruilink.inkwash.security.api.param.SmsRegisterParam;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.api.view.QrCodeStatusView;
 import top.ruilink.inkwash.security.api.view.RegisterResultView;
+import top.ruilink.inkwash.security.guard.RateLimitProperties;
+import top.ruilink.inkwash.security.guard.RateLimiterService;
+import top.ruilink.inkwash.security.jwt.AuthCookieService;
+import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.AuthService;
 import top.ruilink.inkwash.security.service.CaptchaService;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
-import top.ruilink.inkwash.security.jwt.AuthCookieService;
-import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.login.LoginResult;
-import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
-import top.ruilink.inkwash.base.support.mask.MaskUtil;
-import top.ruilink.inkwash.security.guard.RateLimitProperties;
-import top.ruilink.inkwash.security.guard.RateLimiterService;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysIdentity;
@@ -74,8 +74,6 @@ import top.ruilink.inkwash.system.enums.UserStatus;
 import top.ruilink.inkwash.system.service.AccountService;
 import top.ruilink.inkwash.system.service.IdentityService;
 import top.ruilink.inkwash.system.service.UserService;
-
-import org.springframework.http.HttpStatus;
 
 /**
  * Authentication service implementation.

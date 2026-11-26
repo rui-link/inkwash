@@ -17,16 +17,24 @@
  */
 package top.ruilink.inkwash.cmd.license;
 
-import lombok.extern.slf4j.Slf4j;
-
+import java.math.BigInteger;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.interfaces.RSAPrivateCrtKey;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.RSAPublicKeySpec;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.Arrays;
 import java.util.Base64;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * RSA Key Manager for license generation Generates and manages RSA key pairs
@@ -86,24 +94,24 @@ public class LicenseKeyManager {
     }
 
     private PublicKey derivePublicKeyFromPrivate(PrivateKey privKey) throws Exception {
-        java.math.BigInteger modulus;
-        java.math.BigInteger publicExponent;
+        BigInteger modulus;
+        BigInteger publicExponent;
 
-        if (privKey instanceof java.security.interfaces.RSAPrivateCrtKey rsaPrivKey) {
+        if (privKey instanceof RSAPrivateCrtKey rsaPrivKey) {
             modulus = rsaPrivKey.getModulus();
             publicExponent = rsaPrivKey.getPublicExponent();
         } else {
-            modulus = ((java.security.interfaces.RSAPrivateKey) privKey).getModulus();
-            publicExponent = new java.math.BigInteger("65537");
+            modulus = ((RSAPrivateKey) privKey).getModulus();
+            publicExponent = new BigInteger("65537");
         }
 
-        java.security.spec.RSAPublicKeySpec pubSpec = new java.security.spec.RSAPublicKeySpec(modulus, publicExponent);
+        RSAPublicKeySpec pubSpec = new RSAPublicKeySpec(modulus, publicExponent);
         KeyFactory keyFactory = KeyFactory.getInstance("RSA");
         return keyFactory.generatePublic(pubSpec);
     }
 
     private static boolean samePublicKey(PublicKey derived, PublicKey configured) {
-        return java.util.Arrays.equals(derived.getEncoded(), configured.getEncoded());
+        return Arrays.equals(derived.getEncoded(), configured.getEncoded());
     }
 
     public void generateKeyPair() {
@@ -119,8 +127,8 @@ public class LicenseKeyManager {
             String publicKeyStr = Base64.getEncoder().encodeToString(publicKey.getEncoded());
 
             log.debug("=== Generated RSA Key Pair ===");
-            log.debug("Private Key fingerprint: {}", java.util.Base64.getEncoder().encodeToString(java.util.Arrays
-                .copyOf(java.security.MessageDigest.getInstance("SHA-256").digest(privateKey.getEncoded()), 8)));
+            log.debug("Private Key fingerprint: {}", Base64.getEncoder().encodeToString(Arrays
+                .copyOf(MessageDigest.getInstance("SHA-256").digest(privateKey.getEncoded()), 8)));
             log.debug("Public Key: {}", publicKeyStr);
             log.debug("==============================");
 
@@ -141,7 +149,7 @@ public class LicenseKeyManager {
             PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(keyBytes);
             KeyFactory keyFactory = KeyFactory.getInstance("RSA");
             return keyFactory.generatePrivate(keySpec);
-        } catch (java.security.spec.InvalidKeySpecException e) {
+        } catch (InvalidKeySpecException e) {
             throw new RuntimeException(
                 "Failed to parse private key as PKCS#8. It may be legacy PKCS#1 (BEGIN RSA PRIVATE KEY). "
                     + "Please convert to PKCS#8 using: openssl pkcs8 -topk8 -inform PEM -in key.pem -outform PEM -nocrypt",
@@ -200,13 +208,13 @@ public class LicenseKeyManager {
      */
     public String getKeyId() {
         try {
-            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(publicKey.getEncoded());
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(publicKey.getEncoded());
             StringBuilder sb = new StringBuilder(64);
             for (byte b : hash) {
                 sb.append(String.format(java.util.Locale.ROOT, "%02x", b));
             }
             return sb.toString();
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 not available", e);
         }
     }

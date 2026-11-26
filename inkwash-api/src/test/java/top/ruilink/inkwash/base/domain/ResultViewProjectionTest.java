@@ -51,7 +51,6 @@ import top.ruilink.inkwash.cms.api.view.ArticleView;
 import top.ruilink.inkwash.cms.api.view.CategoryView;
 import top.ruilink.inkwash.cms.api.view.TermView;
 import top.ruilink.inkwash.cms.domain.ArticleTally;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.system.api.GroupController;
 import top.ruilink.inkwash.system.api.MenuController;
 import top.ruilink.inkwash.system.api.PermissionController;

@@ -22,7 +22,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
-import top.ruilink.inkwash.security.adapter.SecurityUtil;
 
 /**
  * Feeds {@link CurrentUserProvider} from {@link SecurityUtil} at startup.
@@ -37,12 +36,12 @@ import top.ruilink.inkwash.security.adapter.SecurityUtil;
  * @since 0.5.1
  */
 @Component
-public class CurrentUserProviderInstaller {
+public class CurrentUserProviderAdapter {
 
-    public CurrentUserProviderInstaller() {
-        CurrentUserProvider.install(SecurityUtil::getCurrentUserIdOrNull);
-        CurrentUserProvider.installRequiredUserId(SecurityUtil::getCurrentUserId);
-        CurrentUserProvider.installUsername(() -> {
+    public CurrentUserProviderAdapter() {
+        CurrentUserProvider.initial(SecurityUtil::getCurrentUserIdOrNull);
+        CurrentUserProvider.initRequiredUserId(SecurityUtil::getCurrentUserId);
+        CurrentUserProvider.initUsername(() -> {
             // Anonymous sessions carry the reserved name "anonymousUser": report
             // null instead so callers treat it as signed-out, not as a username.
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -52,10 +51,10 @@ public class CurrentUserProviderInstaller {
             String name = authentication.getName();
             return "anonymousUser".equals(name) ? null : name;
         });
-        CurrentUserProvider.installAdmin(SecurityUtil::isAdmin);
-        CurrentUserProvider.installEditor(SecurityUtil::isEditor);
-        CurrentUserProvider.installAuthority(SecurityUtil::hasAuthority);
-        CurrentUserProvider.installNickname(() -> {
+        CurrentUserProvider.initAdmin(SecurityUtil::isAdmin);
+        CurrentUserProvider.initEditor(SecurityUtil::isEditor);
+        CurrentUserProvider.initAuthority(SecurityUtil::hasAuthority);
+        CurrentUserProvider.initNickname(() -> {
             try {
                 String nickname = SecurityUtil.getCurrentUser().getNickname();
                 if (nickname != null && !nickname.isBlank()) {

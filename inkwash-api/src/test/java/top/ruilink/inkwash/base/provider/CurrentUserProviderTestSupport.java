@@ -15,9 +15,9 @@ public final class CurrentUserProviderTestSupport {
     }
 
     public static void installFromSecurityUtil() {
-        CurrentUserProvider.install(SecurityUtil::getCurrentUserIdOrNull);
-        CurrentUserProvider.installRequiredUserId(SecurityUtil::getCurrentUserId);
-        CurrentUserProvider.installUsername(() -> {
+        CurrentUserProvider.initial(SecurityUtil::getCurrentUserIdOrNull);
+        CurrentUserProvider.initRequiredUserId(SecurityUtil::getCurrentUserId);
+        CurrentUserProvider.initUsername(() -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication == null || !authentication.isAuthenticated()) {
                 return null;
@@ -25,10 +25,10 @@ public final class CurrentUserProviderTestSupport {
             String name = authentication.getName();
             return "anonymousUser".equals(name) ? null : name;
         });
-        CurrentUserProvider.installAdmin(SecurityUtil::isAdmin);
-        CurrentUserProvider.installEditor(SecurityUtil::isEditor);
-        CurrentUserProvider.installAuthority(SecurityUtil::hasAuthority);
-        CurrentUserProvider.installNickname(() -> {
+        CurrentUserProvider.initAdmin(SecurityUtil::isAdmin);
+        CurrentUserProvider.initEditor(SecurityUtil::isEditor);
+        CurrentUserProvider.initAuthority(SecurityUtil::hasAuthority);
+        CurrentUserProvider.initNickname(() -> {
             try {
                 String nickname = SecurityUtil.getCurrentUser().getNickname();
                 if (nickname != null && !nickname.isBlank()) {
@@ -42,12 +42,12 @@ public final class CurrentUserProviderTestSupport {
     }
 
     public static void reset() {
-        CurrentUserProvider.install(null);
-        CurrentUserProvider.installRequiredUserId(null);
-        CurrentUserProvider.installUsername(null);
-        CurrentUserProvider.installAdmin(null);
-        CurrentUserProvider.installEditor(null);
-        CurrentUserProvider.installAuthority(null);
-        CurrentUserProvider.installNickname(null);
+        CurrentUserProvider.initial(null);
+        CurrentUserProvider.initRequiredUserId(null);
+        CurrentUserProvider.initUsername(null);
+        CurrentUserProvider.initAdmin(null);
+        CurrentUserProvider.initEditor(null);
+        CurrentUserProvider.initAuthority(null);
+        CurrentUserProvider.initNickname(null);
     }
 }

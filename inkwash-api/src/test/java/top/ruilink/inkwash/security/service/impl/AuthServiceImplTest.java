@@ -43,8 +43,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import jakarta.servlet.http.Cookie;
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.enums.AuthType;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 import top.ruilink.inkwash.security.guard.RateLimitProperties;
 import top.ruilink.inkwash.security.guard.RateLimiterService;

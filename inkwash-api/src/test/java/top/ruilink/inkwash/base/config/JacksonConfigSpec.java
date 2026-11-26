@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.Map;
 import java.util.TimeZone;
 
 import org.junit.jupiter.api.DisplayName;
@@ -38,7 +40,7 @@ class JacksonConfigSpec {
     record Sample(String name, String note) {
     }
 
-    record Dated(java.util.Date date, LocalDateTime at) {
+    record Dated(Date date, LocalDateTime at) {
     }
 
     @Test
@@ -51,12 +53,12 @@ class JacksonConfigSpec {
     }
 
     @Test
-    @DisplayName("java.util.Date 输出 yyyy-MM-dd HH:mm:ss（Asia/Shanghai）")
+    @DisplayName("Date 输出 yyyy-MM-dd HH:mm:ss（Asia/Shanghai）")
     void javaUtilDate_shouldUseConfiguredFormat() {
         Calendar cal = new GregorianCalendar(TimeZone.getTimeZone("Asia/Shanghai"));
         cal.clear();
         cal.set(2026, Calendar.JANUARY, 2, 3, 4, 5);
-        java.util.Date date = cal.getTime();
+        Date date = cal.getTime();
 
         String json = jsonMapper.writeValueAsString(new Dated(date, null));
 
@@ -69,7 +71,7 @@ class JacksonConfigSpec {
         LocalDateTime at = LocalDateTime.of(2026, 1, 2, 3, 4, 5);
 
         String json = jsonMapper.writeValueAsString(new Sample("x", null))
-            + jsonMapper.writeValueAsString(java.util.Map.of("at", at));
+            + jsonMapper.writeValueAsString(Map.of("at", at));
 
         assertTrue(json.contains("2026-01-02T03:04:05"), () -> "实际: " + json);
         assertEquals("alice", jsonMapper.readValue("{\"name\":\"alice\",\"unknown\":1}", Sample.class).name(),

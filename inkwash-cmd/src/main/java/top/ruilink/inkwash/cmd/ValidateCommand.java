@@ -22,13 +22,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
-
 import top.ruilink.inkwash.cmd.license.HardwareFingerprinter;
 import top.ruilink.inkwash.cmd.license.LicenseData;
 import top.ruilink.inkwash.cmd.license.LicenseKeyManager;
@@ -162,7 +162,7 @@ public class ValidateCommand implements Callable<Integer> {
     }
 
     /** SHA-256 of the public key's X.509 encoding, as 64 lowercase hex chars. */
-    private static String keyFingerprint(java.security.PublicKey publicKey) {
+    private static String keyFingerprint(PublicKey publicKey) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(publicKey.getEncoded());
             StringBuilder sb = new StringBuilder(64);

@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -58,7 +59,7 @@ class LicenseVerifierTest {
         return new LicenseGenerator(keys).generateLicense(data);
     }
 
-    private String mutateEnvelope(String license, java.util.function.Consumer<ObjectNode> mutation) {
+    private String mutateEnvelope(String license, Consumer<ObjectNode> mutation) {
         try {
             String envelopeJson = new String(Base64.getDecoder().decode(license.trim()), StandardCharsets.UTF_8);
             ObjectNode envelope = (ObjectNode) mapper.readTree(envelopeJson);

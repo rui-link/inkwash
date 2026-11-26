@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import tools.jackson.databind.node.ObjectNode;
 import top.ruilink.inkwash.security.license.LicenseValidator.LicenseVerifyResult;
 
 /**
@@ -55,18 +56,21 @@ import top.ruilink.inkwash.security.license.LicenseValidator.LicenseVerifyResult
  */
 @SpringBootTest
 @DisplayName("随包附带的 trial license 可被应用校验")
-class TrialLicenseVerificationTest {
+class TrialLicenseVerificationSpec {
 
     private static final String EXPECTED_EMAIL = "trial@ruilink.top";
 
     @Autowired
     private LicenseValidator validator;
 
+    @Autowired
+    private LicenseProperties licenseProperties;
+
     private String trialLicense;
 
     @BeforeEach
     void loadLicense() throws Exception {
-        try (InputStream in = TrialLicenseVerificationTest.class.getClassLoader().getResourceAsStream("license.dat")) {
+        try (InputStream in = TrialLicenseVerificationSpec.class.getClassLoader().getResourceAsStream("license.dat")) {
             assertNotNull(in, "仓库应随包附带试用授权，使新用户 clone 后无需手工步骤即可体验完整功能");
             trialLicense = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
         }
@@ -112,10 +116,8 @@ class TrialLicenseVerificationTest {
 
     @Test
     @DisplayName("应用确实读到了非空的公钥配置")
-    void publicKeyIsConfigured() throws Exception {
-        Field field = LicenseValidator.class.getDeclaredField("publicKeyBase64");
-        field.setAccessible(true);
-        String configured = (String) field.get(validator);
+    void publicKeyIsConfigured() {
+        String configured = licenseProperties.getPublicKey();
 
         assertTrue(configured != null && !configured.isBlank(), "license.public-key 未配置，validate 会返回 ERROR 而非 VALID");
     }
@@ -129,13 +131,13 @@ class TrialLicenseVerificationTest {
     @DisplayName("信封新增/未知字段不影响 API 校验")
     void unknownEnvelopeFieldsAreIgnored() throws Exception {
         var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
-        String envelopeJson = new String(java.util.Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
-        var envelope = (tools.jackson.databind.node.ObjectNode) mapper.readTree(envelopeJson);
+        String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
+        var envelope = (ObjectNode) mapper.readTree(envelopeJson);
         envelope.put("version", 1);
         envelope.put("alg", "SHA256withRSA");
         envelope.put("kid", "0".repeat(64));
         envelope.put("futureField", "ignored");
-        String extended = java.util.Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
+        String extended = Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
 
         LicenseVerifyResult result = validator.verify(extended, null);
 

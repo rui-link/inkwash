@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -146,13 +147,13 @@ class VerificationCodeStoreTest {
         int threads = 8;
         CountDownLatch ready = new CountDownLatch(threads);
         CountDownLatch start = new CountDownLatch(1);
-        java.util.concurrent.atomic.AtomicInteger successCount = new java.util.concurrent.atomic.AtomicInteger();
+        AtomicInteger successCount = new AtomicInteger();
         List<Thread> workers = new ArrayList<>();
 
         for (int i = 0; i < threads; i++) {
             Thread t = new Thread(() -> {
                 ready.countDown();
-                try {
+                try { 
                     start.await();
                     if (store.verify("phone-1", "123456")) {
                         successCount.incrementAndGet();

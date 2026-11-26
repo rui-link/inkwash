@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.base.advice;
 
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -37,9 +38,9 @@ import tools.jackson.databind.json.JsonMapper;
  * @author Dyllon
  * @since 0.5.1
  */
-public final class ProblemDetailWriter {
+public final class ProblemDetailBuilder {
 
-    private ProblemDetailWriter() {
+    private ProblemDetailBuilder() {
     }
 
     /**
@@ -47,7 +48,7 @@ public final class ProblemDetailWriter {
      * as application/problem+json.
      */
     public static void write(HttpServletResponse response, HttpStatus status, String detail,
-        Map<String, Object> properties, JsonMapper mapper) throws java.io.IOException {
+        Map<String, Object> properties, JsonMapper mapper) throws IOException {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(status, detail);
         pd.setType(URI.create("about:blank"));
         pd.setTitle(status.getReasonPhrase());

@@ -16,7 +16,7 @@ import top.ruilink.inkwash.cms.enums.ArticleStatus;
  * {@code ?status=PENDING} 都能正确绑定。
  */
 @Component
-public class StringToArticleStatusConverter implements Converter<String, ArticleStatus> {
+public class ArticleStatusConverter implements Converter<String, ArticleStatus> {
 
     @Override
     public ArticleStatus convert(String source) {

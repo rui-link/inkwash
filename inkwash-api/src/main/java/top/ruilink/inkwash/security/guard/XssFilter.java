@@ -24,6 +24,7 @@ import java.io.InputStreamReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,6 +33,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonGenerator;
@@ -40,14 +48,6 @@ import tools.jackson.core.JsonToken;
 import tools.jackson.core.ObjectReadContext;
 import tools.jackson.core.ObjectWriteContext;
 import tools.jackson.core.json.JsonFactory;
-
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ReadListener;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletInputStream;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequestWrapper;
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * XSS protection filter based on the OWASP enterprise library. Intercepts every
@@ -166,11 +166,11 @@ public class XssFilter extends OncePerRequestFilter {
             // Multipart uploads can be up to 100MB. They carry no JSON fields to
             // sanitise, so pass the stream straight through instead of buffering
             // the entire file in memory (and doubling it for the cached copy).
-            if (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/")) {
+            if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
                 return super.getInputStream();
             }
             if (cachedBody == null) {
-                boolean json = contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).contains("json");
+                boolean json = contentType != null && contentType.toLowerCase(Locale.ROOT).contains("json");
                 byte[] body = super.getInputStream().readAllBytes();
                 if (json && body.length > 0) {
                     String sanitized = sanitizeJsonBody(new String(body, StandardCharsets.UTF_8));

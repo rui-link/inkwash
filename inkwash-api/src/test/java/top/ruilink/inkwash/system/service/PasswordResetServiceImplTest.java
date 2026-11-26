@@ -35,11 +35,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -56,15 +58,16 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
+
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.provider.TokenRevocationProvider;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.base.support.mail.JavaMailSenderProvider;
 import top.ruilink.inkwash.base.support.mail.MailProperties;
 import top.ruilink.inkwash.base.support.mail.MailSendResult;
 import top.ruilink.inkwash.base.support.mail.MailSenderProvider;
-import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.system.api.view.ResetPasswordView;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysUser;
@@ -119,8 +122,8 @@ class PasswordResetServiceImplTest {
 
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
-            java.util.function.Consumer<org.springframework.transaction.TransactionStatus> callback = invocation
-                .getArgument(0, java.util.function.Consumer.class);
+            Consumer<org.springframework.transaction.TransactionStatus> callback = invocation
+                .getArgument(0, Consumer.class);
             callback.accept(new SimpleTransactionStatus());
             return null;
         }).when(transactionTemplate).executeWithoutResult(any());
@@ -159,7 +162,7 @@ class PasswordResetServiceImplTest {
     @Test
     @DisplayName("重置密码响应体不再包含 password 字段（明文不出网）")
     void resetPasswordView_HasNoPasswordField() {
-        java.lang.reflect.Field password = null;
+        Field password = null;
         try {
             password = ResetPasswordView.class.getDeclaredField("password");
         } catch (NoSuchFieldException expected) {

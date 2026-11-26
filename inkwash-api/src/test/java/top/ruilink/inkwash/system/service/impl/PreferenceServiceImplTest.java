@@ -51,13 +51,13 @@ class PreferenceServiceImplTest {
     void setUp() {
         // CurrentUserProvider 的用户来源由 security 模块安装；单测里没有 Spring
         // 上下文，必须自己装回来，否则依赖测试执行顺序（装过才过）。
-        CurrentUserProvider.install(() -> 1L);
+        CurrentUserProvider.initial(() -> 1L);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("1", null));
     }
 
     @AfterEach
     void tearDown() {
-        CurrentUserProvider.install(null);
+        CurrentUserProvider.initial(null);
         SecurityContextHolder.clearContext();
     }
 

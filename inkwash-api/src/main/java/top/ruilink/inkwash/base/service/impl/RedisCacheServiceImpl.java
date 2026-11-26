@@ -29,10 +29,9 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
-
-import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.service.CacheService;
 
 /**
@@ -156,8 +155,8 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public java.util.Set<String> getSetMembers(String key) {
+    public Set<String> getSetMembers(String key) {
         Set<String> members = redisTemplate.opsForSet().members(key);
-        return members == null ? java.util.Set.of() : members;
+        return members == null ? Set.of() : members;
     }
 }

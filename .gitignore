@@ -50,7 +50,6 @@ inkwash-api/uploads/
 .project
 .factorypath
 *.class
-~$*
 .DS_Store
 Thumbs.db
 desktop.ini

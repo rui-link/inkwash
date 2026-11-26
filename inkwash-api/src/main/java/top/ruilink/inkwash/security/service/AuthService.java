@@ -20,11 +20,11 @@ package top.ruilink.inkwash.security.service;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordRegisterParam;
 import top.ruilink.inkwash.security.api.param.SmsRegisterParam;
 import top.ruilink.inkwash.security.api.param.SmsCodeParam;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.api.view.QrCodeStatusView;
 import top.ruilink.inkwash.security.api.view.RegisterResultView;

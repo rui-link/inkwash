@@ -37,10 +37,10 @@ import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.cms.api.param.SensitiveParam;
 import top.ruilink.inkwash.cms.api.query.SensitiveQuery;
 import top.ruilink.inkwash.cms.api.view.SensitiveView;
+import top.ruilink.inkwash.cms.convert.SensitiveConverter;
 import top.ruilink.inkwash.cms.domain.Sensitive;
 import top.ruilink.inkwash.cms.mapper.SensitiveMapper;
 import top.ruilink.inkwash.cms.service.SensitiveService;
-import top.ruilink.inkwash.cms.service.converter.SensitiveConverter;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**

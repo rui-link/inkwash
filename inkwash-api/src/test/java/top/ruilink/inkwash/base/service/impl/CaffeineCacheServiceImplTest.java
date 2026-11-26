@@ -10,6 +10,11 @@ import static top.ruilink.inkwash.base.consts.CacheConsts.GENERAL_TTL_CACHE;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -196,9 +201,9 @@ class CaffeineCacheServiceImplTest {
     void addSetMember_concurrentWrites_allMembersSurvive() throws Exception {
         String key = "jwt:user-fams:42";
         int threads = 50;
-        var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
-        var latch = new java.util.concurrent.CountDownLatch(1);
-        var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+        var pool = Executors.newFixedThreadPool(threads);
+        var latch = new CountDownLatch(1);
+        var futures = new ArrayList<Future<?>>();
 
         for (int i = 0; i < threads; i++) {
             final String member = "fam-" + i;
@@ -251,10 +256,10 @@ class CaffeineCacheServiceImplTest {
     void getAndRemove_concurrentClaim_onlyOneWinner() throws Exception {
         int threads = 50;
         service.put("ticket-key", "single-use", Duration.ofMinutes(1));
-        var pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
-        var latch = new java.util.concurrent.CountDownLatch(1);
-        var winners = new java.util.concurrent.atomic.AtomicInteger();
-        var futures = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+        var pool = Executors.newFixedThreadPool(threads);
+        var latch = new CountDownLatch(1);
+        var winners = new AtomicInteger();
+        var futures = new ArrayList<Future<?>>();
 
         for (int i = 0; i < threads; i++) {
             futures.add(pool.submit(() -> {

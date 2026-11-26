@@ -27,6 +27,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.util.StringUtils;
 import top.ruilink.inkwash.base.util.PageUtil;
 import top.ruilink.inkwash.system.config.RegisterProperties;
+import top.ruilink.inkwash.system.convert.GroupConverter;
+import top.ruilink.inkwash.system.convert.UserConverter;
 import top.ruilink.inkwash.base.web.SortValidator;
 
 import org.springframework.stereotype.Service;
@@ -59,8 +61,6 @@ import top.ruilink.inkwash.system.mapper.UserMapper;
 import top.ruilink.inkwash.system.service.IdentityService;
 import top.ruilink.inkwash.system.service.PasswordResetService;
 import top.ruilink.inkwash.system.service.UserService;
-import top.ruilink.inkwash.system.service.converter.GroupConverter;
-import top.ruilink.inkwash.system.service.converter.UserConverter;
 
 /**
  * User service implementation.

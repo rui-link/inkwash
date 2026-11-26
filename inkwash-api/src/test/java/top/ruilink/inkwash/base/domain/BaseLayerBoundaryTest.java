@@ -82,27 +82,27 @@ class BaseLayerBoundaryTest {
         Path provider = BASE.resolve("provider/CurrentUserProvider.java");
         assertTrue(Files.exists(provider), "base 侧必须有 CurrentUserProvider 抽象，否则调用方会退回直接依赖 security");
 
-        Path installer = Path.of("src/main/java/top/ruilink/inkwash/security/adapter/CurrentUserProviderInstaller.java");
+        Path installer = Path.of("src/main/java/top/ruilink/inkwash/security/adapter/CurrentUserProviderAdapter.java");
         assertTrue(Files.exists(installer), "security 侧必须有装配类，否则运行期拿不到当前用户");
 
         String installerSrc = Files.readString(installer, StandardCharsets.UTF_8);
-        assertTrue(installerSrc.contains("CurrentUserProvider.install("), "装配类必须调用 CurrentUserProvider.install(...)");
+        assertTrue(installerSrc.contains("CurrentUserProvider.initial("), "装配类必须调用 CurrentUserProvider.initial(...)");
         assertTrue(installerSrc.contains("SecurityUtil::getCurrentUserIdOrNull"), "实现应委托给 SecurityUtil，保持唯一身份来源");
-        assertTrue(installerSrc.contains("CurrentUserProvider.installRequiredUserId(SecurityUtil::getCurrentUserId)"),
+        assertTrue(installerSrc.contains("CurrentUserProvider.initRequiredUserId(SecurityUtil::getCurrentUserId)"),
             "严格取 id 的窄口也必须由 security 装配");
-        assertTrue(installerSrc.contains("CurrentUserProvider.installAuthority(SecurityUtil::hasAuthority)"),
+        assertTrue(installerSrc.contains("CurrentUserProvider.initAuthority(SecurityUtil::hasAuthority)"),
             "权限窄口也必须由 security 装配");
     }
 
     @Test
     @DisplayName("CurrentUserProvider 未装配时按匿名处理，不抛异常")
     void uninstalledProviderIsAnonymous() {
-        CurrentUserProvider.install(null);
+        CurrentUserProvider.initial(null);
         org.junit.jupiter.api.Assertions.assertNull(CurrentUserProvider.getCurrentUserIdOrNull());
 
-        CurrentUserProvider.install(() -> 42L);
+        CurrentUserProvider.initial(() -> 42L);
         org.junit.jupiter.api.Assertions.assertEquals(42L, CurrentUserProvider.getCurrentUserIdOrNull());
 
-        CurrentUserProvider.install(null);
+        CurrentUserProvider.initial(null);
     }
 }

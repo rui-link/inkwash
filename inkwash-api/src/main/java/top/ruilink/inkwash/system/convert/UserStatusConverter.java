@@ -15,7 +15,7 @@ import top.ruilink.inkwash.system.enums.UserStatus;
  * {@code ?status=1} 时绑定失败。
  */
 @Component
-public class StringToUserStatusConverter implements Converter<String, UserStatus> {
+public class UserStatusConverter implements Converter<String, UserStatus> {
 
     @Override
     public UserStatus convert(String source) {

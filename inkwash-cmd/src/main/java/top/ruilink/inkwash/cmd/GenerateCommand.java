@@ -35,9 +35,7 @@ import java.util.concurrent.Callable;
 
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
-
 import tools.jackson.databind.json.JsonMapper;
-
 import top.ruilink.inkwash.cmd.license.HardwareFingerprinter;
 import top.ruilink.inkwash.cmd.license.LicenseConstants;
 import top.ruilink.inkwash.cmd.license.LicenseData;
@@ -86,7 +84,7 @@ public class GenerateCommand implements Callable<Integer> {
     private String machineCode;
 
     @Option(names = "--modules", split = ",", paramLabel = "MODULES", description = "Comma-separated module list embedded in the license (default: all modules for the edition)")
-    private java.util.List<String> requestedModules;
+    private List<String> requestedModules;
     @Option(names = "--machine-auto", description = "Auto-detect the current machine code and bind the license to it")
     private boolean machineAuto;
 

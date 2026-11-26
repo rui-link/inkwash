@@ -20,6 +20,7 @@ package top.ruilink.inkwash.base.support.file.service.impl;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -32,14 +33,14 @@ import org.springframework.web.multipart.MultipartFile;
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
+import top.ruilink.inkwash.base.support.file.api.query.FileQuery;
 import top.ruilink.inkwash.base.support.file.api.view.FileView;
 import top.ruilink.inkwash.base.support.file.domain.MediaFile;
 import top.ruilink.inkwash.base.support.file.enums.FileFolderType;
 import top.ruilink.inkwash.base.support.file.mapper.FileMapper;
-import top.ruilink.inkwash.base.support.file.api.query.FileQuery;
 import top.ruilink.inkwash.base.support.file.service.FileStorageService;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
-import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.base.support.file.util.MimeTypeValidator;
 import top.ruilink.inkwash.base.util.PageUtil;
 
@@ -226,7 +227,7 @@ public class FileUploadServiceImpl implements FileUploadService {
         if (dot <= 0 || dot == originalName.length() - 1) {
             return "";
         }
-        return originalName.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+        return originalName.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 
     private FileView toView(MediaFile entity) {

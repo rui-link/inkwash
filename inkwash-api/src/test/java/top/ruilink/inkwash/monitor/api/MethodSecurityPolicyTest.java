@@ -3,6 +3,8 @@ package top.ruilink.inkwash.monitor.api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -89,7 +91,7 @@ class MethodSecurityPolicyTest {
         assertEquals("isAuthenticated()",
             NoticeController.class.getMethod("markRead", top.ruilink.inkwash.system.api.param.NoticeReadParam.class)
                 .getAnnotation(PreAuthorize.class).value());
-        assertEquals("isAuthenticated()", NoticeController.class.getMethod("deleteOwn", java.util.List.class)
+        assertEquals("isAuthenticated()", NoticeController.class.getMethod("deleteOwn", List.class)
             .getAnnotation(PreAuthorize.class).value());
         assertEquals("isAuthenticated()",
             NoticeController.class.getMethod("clearOwn").getAnnotation(PreAuthorize.class).value());

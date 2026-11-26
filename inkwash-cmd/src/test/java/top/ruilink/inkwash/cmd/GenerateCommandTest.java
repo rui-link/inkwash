@@ -26,7 +26,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -99,7 +101,7 @@ class GenerateCommandTest {
 
         assertEquals(0, result.exitCode(), "with a real private key generate must succeed");
         assertTrue(result.stdout().contains("License Generated Successfully"), "success banner printed");
-        assertTrue(java.nio.file.Files.exists(lic), "license file written");
+        assertTrue(Files.exists(lic), "license file written");
     }
 
     /**
@@ -309,13 +311,13 @@ class GenerateCommandTest {
         Path lic = dir.resolve("license.dat");
         assertEquals(0, runGenerate("-o", "Acme", "-e", "a@example.com", "-t", "TRIAL", "--edition", "trial", "--days",
             "10", "--private-key-file", priv.toString(), "--output", lic.toString()).exitCode());
-        String first = java.nio.file.Files.readString(lic);
+        String first = Files.readString(lic);
 
         RunResult refused = runGenerate("-o", "Acme", "-e", "a@example.com", "-t", "TRIAL", "--edition", "trial",
             "--days", "10", "--private-key-file", priv.toString(), "--output", lic.toString());
         assertEquals(1, refused.exitCode(), "existing --output must be refused without --force");
         assertTrue(refused.stderr().contains("already exists"), "stderr must explain the collision");
-        assertEquals(first, java.nio.file.Files.readString(lic), "the existing artefact must be untouched");
+        assertEquals(first, Files.readString(lic), "the existing artefact must be untouched");
 
         RunResult forced = runGenerate("-o", "Acme", "-e", "a@example.com", "-t", "TRIAL", "--edition", "trial",
             "--days", "10", "--private-key-file", priv.toString(), "--output", lic.toString(), "--force");
@@ -330,8 +332,8 @@ class GenerateCommandTest {
     @DisplayName("PKCS#1 私钥失败时把 openssl 转换指引打印给用户（L-15）")
     void generate_Pkcs1Key_PrintsConversionGuidance(@TempDir Path dir) throws Exception {
         Path badKey = dir.resolve("pkcs1.pem");
-        String body = java.util.Base64.getEncoder().encodeToString("not-a-real-key".getBytes(StandardCharsets.UTF_8));
-        java.nio.file.Files.writeString(badKey,
+        String body = Base64.getEncoder().encodeToString("not-a-real-key".getBytes(StandardCharsets.UTF_8));
+        Files.writeString(badKey,
             "-----BEGIN RSA PRIVATE KEY-----\n" + body + "\n-----END RSA PRIVATE KEY-----\n");
 
         RunResult result = runGenerate("-o", "Acme", "-e", "a@example.com", "-t", "TRIAL", "--edition", "trial",

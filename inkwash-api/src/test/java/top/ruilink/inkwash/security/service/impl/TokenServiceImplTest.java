@@ -1,7 +1,7 @@
 package top.ruilink.inkwash.security.service.impl;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -18,8 +18,10 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,12 +33,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import io.jsonwebtoken.Claims;
+import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.security.adapter.SysUserDetailsService;
-import top.ruilink.inkwash.base.api.view.AccountView;
 import top.ruilink.inkwash.security.jwt.JwtProperties;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.system.domain.SysAccount;
@@ -101,15 +103,15 @@ class TokenServiceImplTest {
         lenient().doAnswer(inv -> {
             String key = inv.getArgument(0, String.class);
             @SuppressWarnings("unchecked")
-            java.util.Set<String> set = (java.util.Set<String>) cacheStore.computeIfAbsent(key,
-                k -> new java.util.LinkedHashSet<String>());
+            Set<String> set = (Set<String>) cacheStore.computeIfAbsent(key,
+                k -> new LinkedHashSet<String>());
             set.add(inv.getArgument(1, String.class));
             return null;
         }).when(cacheService).addSetMember(anyString(), anyString(), any(Duration.class));
         lenient().when(cacheService.getSetMembers(anyString())).thenAnswer(inv -> {
             Object stored = cacheStore.get(inv.getArgument(0, String.class));
-            return stored instanceof java.util.Set<?> set ? new java.util.LinkedHashSet<Object>(set)
-                : new java.util.LinkedHashSet<String>();
+            return stored instanceof Set<?> set ? new LinkedHashSet<Object>(set)
+                : new LinkedHashSet<String>();
         });
         lenient().when(jwtConfig.getAccessExpireTime()).thenReturn(86400000L);
     }
@@ -173,11 +175,11 @@ class TokenServiceImplTest {
             verify(jwtTokenProvider).generateRefreshToken("1:testuser", jti, jti);
 
             @SuppressWarnings("unchecked")
-            java.util.Set<String> fams = (java.util.Set<String>) cacheStore.get("jwt:user-fams:1");
+            Set<String> fams = (Set<String>) cacheStore.get("jwt:user-fams:1");
             org.junit.jupiter.api.Assertions.assertTrue(fams != null && fams.contains(jti),
                 "family 索引 jwt:user-fams:{userId} 必须登记该用户的家族");
             @SuppressWarnings("unchecked")
-            java.util.Set<String> jtis = (java.util.Set<String>) cacheStore.get("jwt:active-jti:1");
+            Set<String> jtis = (Set<String>) cacheStore.get("jwt:active-jti:1");
             org.junit.jupiter.api.Assertions.assertTrue(jtis != null && jtis.contains(jti),
                 "active-jti 索引 jwt:active-jti:{userId} 必须登记 access jti");
 

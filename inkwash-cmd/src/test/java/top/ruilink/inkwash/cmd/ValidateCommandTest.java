@@ -24,7 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -151,7 +154,7 @@ class ValidateCommandTest {
         String localCode = top.ruilink.inkwash.cmd.license.HardwareFingerprinter.machineCode();
 
         RunResult result = run(new ValidateCommand(), "--license", fixture.license().toString(), "--public-key-file",
-            fixture.publicKey().toString(), "--machine", "  " + localCode.toUpperCase(java.util.Locale.ROOT) + "  ");
+            fixture.publicKey().toString(), "--machine", "  " + localCode.toUpperCase(Locale.ROOT) + "  ");
 
         assertEquals(0, result.exitCode(), "uppercase/padded machine code must normalize and match");
     }
@@ -182,9 +185,9 @@ class ValidateCommandTest {
     /** The fingerprint validate must print, computed from the public key PEM. */
     private static String expectedFingerprint(Path publicKeyPem) throws Exception {
         var keyManager = new top.ruilink.inkwash.cmd.license.LicenseKeyManager(null,
-            java.nio.file.Files.readString(publicKeyPem).trim());
+            Files.readString(publicKeyPem).trim());
         byte[] encoded = keyManager.getPublicKey().getEncoded();
-        byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(encoded);
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(encoded);
         StringBuilder sb = new StringBuilder(64);
         for (byte b : hash) {
             sb.append(String.format("%02x", b));

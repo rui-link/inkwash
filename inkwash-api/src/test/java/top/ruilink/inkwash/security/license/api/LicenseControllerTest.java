@@ -17,7 +17,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import top.ruilink.inkwash.security.license.LicenseConfig;
+import top.ruilink.inkwash.security.license.LicenseProperties;
 import top.ruilink.inkwash.security.license.LicenseData;
 import top.ruilink.inkwash.security.license.LicenseValidator;
 import top.ruilink.inkwash.security.license.HardwareFingerprinter;
@@ -53,7 +53,7 @@ class LicenseControllerTest {
     private TierService tierService;
 
     @Mock
-    private LicenseConfig licenseConfig;
+    private LicenseProperties licenseConfig;
 
     @InjectMocks
     private LicenseController licenseController;

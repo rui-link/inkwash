@@ -58,12 +58,12 @@ class NoticeControllerTest {
     @BeforeEach
     void installUser() {
         // The controller reaches the caller via CurrentUserProvider since D5
-        CurrentUserProvider.install(() -> USER_ID);
+        CurrentUserProvider.initial(() -> USER_ID);
     }
 
     @AfterEach
     void resetUser() {
-        CurrentUserProvider.install(null);
+        CurrentUserProvider.initial(null);
     }
 
     @Test

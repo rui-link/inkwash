@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
@@ -86,7 +87,7 @@ class ArticleParamUpdateContractTest {
         param.setSummary("摘要");
         param.setCoverUrl("");
         param.setCategoryId(1);
-        param.setTermIds(java.util.List.of(2, 3));
+        param.setTermIds(List.of(2, 3));
         return param;
     }
 

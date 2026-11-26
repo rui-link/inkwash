@@ -19,7 +19,7 @@ import top.ruilink.inkwash.base.enums.BaseStatus;
 @DisplayName("查询参数 BaseStatus 转换器")
 class StringToBaseStatusConverterTest {
 
-    private final StringToBaseStatusConverter converter = new StringToBaseStatusConverter();
+    private final BaseStatusConverter converter = new BaseStatusConverter();
 
     @Test
     @DisplayName("应接受整型 code")

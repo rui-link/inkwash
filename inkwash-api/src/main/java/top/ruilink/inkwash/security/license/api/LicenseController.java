@@ -17,23 +17,26 @@
  */
 package top.ruilink.inkwash.security.license.api;
 
+import java.util.List;
 import java.util.Map;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.validation.annotation.Validated;
+
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.security.license.HardwareFingerprinter;
-import top.ruilink.inkwash.security.license.LicenseConfig;
 import top.ruilink.inkwash.security.license.LicenseData;
+import top.ruilink.inkwash.security.license.LicenseProperties;
 import top.ruilink.inkwash.security.license.LicenseValidator;
 import top.ruilink.inkwash.security.license.LicenseValidator.LicenseVerifyResult;
 import top.ruilink.inkwash.security.license.TierService;
@@ -51,7 +54,7 @@ import top.ruilink.inkwash.security.license.TierService;
 public class LicenseController {
     private final LicenseValidator licenseValidator;
     private final TierService tierService;
-    private final LicenseConfig licenseConfig;
+    private final LicenseProperties licenseConfig;
     /**
      * Shared hardware fingerprint, the same value {@code LicenseInterceptor} gates
      * requests with. A machine-bound license must be checked against it, otherwise
@@ -62,7 +65,7 @@ public class LicenseController {
     private volatile LicenseVerifyResult cachedVerifyResult;
     private volatile long cachedVerifyAt;
 
-    public LicenseController(LicenseValidator licenseValidator, TierService tierService, LicenseConfig licenseConfig) {
+    public LicenseController(LicenseValidator licenseValidator, TierService tierService, LicenseProperties licenseConfig) {
         this.licenseValidator = licenseValidator;
         this.tierService = tierService;
         this.licenseConfig = licenseConfig;
@@ -188,7 +191,7 @@ public class LicenseController {
         Integer currentUserCount = 0;
         Integer maxUsers = null;
         boolean tierExceeded = false;
-        java.util.List<String> allowedModules = null;
+        List<String> allowedModules = null;
         if (result.getLicenseData() != null) {
             LicenseData ld = result.getLicenseData();
             dataView = new LicenseInfoView.LicenseDataView(ld.getSubject(), ld.getHolder(),

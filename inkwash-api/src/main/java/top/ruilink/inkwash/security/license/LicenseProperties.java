@@ -19,7 +19,10 @@ package top.ruilink.inkwash.security.license;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -34,15 +37,26 @@ import java.util.List;
  */
 @Data
 @Component
+@Validated
 @ConfigurationProperties(prefix = "license")
-public class LicenseConfig {
+public class LicenseProperties {
+    /**
+     * Base64-encoded X.509 RSA public key used to verify shipped licenses.
+     * Previously read through {@code @Value("${license.public-key:}")} inside
+     * {@code LicenseValidator}; this is now the single entry point for the
+     * whole license section. Empty by default so an unconfigured installation
+     * keeps failing closed.
+     */
+    private String publicKey = "";
     /**
      * Signature cache time in minutes.
      */
+    @Min(1)
     private Long cacheTtlMinutes = 720L;
     /**
      * Paths excluded from license validation.
      */
+    @NotEmpty
     private List<String> excludedPaths = new ArrayList<>(
         List.of("/api/license/", "/api/auth/", "/api/cms/articles", "/api/system/meta", "/health", "/error"));
 }

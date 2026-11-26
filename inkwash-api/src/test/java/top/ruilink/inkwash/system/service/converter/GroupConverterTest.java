@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import top.ruilink.inkwash.base.enums.BaseStatus;
 import top.ruilink.inkwash.system.api.param.GroupParam;
+import top.ruilink.inkwash.system.convert.GroupConverter;
 import top.ruilink.inkwash.system.domain.SysGroup;
 
 /**

@@ -8,7 +8,6 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import top.ruilink.inkwash.security.config.CorsConfig;
 import top.ruilink.inkwash.security.guard.CorsProperties;
 
 /**

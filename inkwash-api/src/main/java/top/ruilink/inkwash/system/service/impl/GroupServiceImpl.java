@@ -38,12 +38,12 @@ import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.system.api.param.GroupParam;
 import top.ruilink.inkwash.system.api.query.GroupQuery;
 import top.ruilink.inkwash.system.api.view.GroupView;
+import top.ruilink.inkwash.system.convert.GroupConverter;
 import top.ruilink.inkwash.system.domain.SysGroup;
 import top.ruilink.inkwash.system.domain.SysRole;
 import top.ruilink.inkwash.system.mapper.GroupMapper;
 import top.ruilink.inkwash.system.mapper.RoleMapper;
 import top.ruilink.inkwash.system.service.GroupService;
-import top.ruilink.inkwash.system.service.converter.GroupConverter;
 
 /**
  * User group service implementation.

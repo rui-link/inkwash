@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -35,7 +34,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.BaseStatus;
@@ -50,6 +48,7 @@ import top.ruilink.inkwash.system.api.query.UserQuery;
 import top.ruilink.inkwash.system.api.view.GroupView;
 import top.ruilink.inkwash.system.api.view.ResetPasswordView;
 import top.ruilink.inkwash.system.api.view.UserView;
+import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysGroup;
 import top.ruilink.inkwash.system.domain.SysIdentity;
@@ -57,9 +56,7 @@ import top.ruilink.inkwash.system.domain.SysUser;
 import top.ruilink.inkwash.system.enums.UserStatus;
 import top.ruilink.inkwash.system.mapper.AccountMapper;
 import top.ruilink.inkwash.system.mapper.GroupMapper;
-import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.mapper.UserMapper;
-import top.ruilink.inkwash.system.service.PasswordResetService;
 import top.ruilink.inkwash.system.service.impl.UserServiceImpl;
 
 /**

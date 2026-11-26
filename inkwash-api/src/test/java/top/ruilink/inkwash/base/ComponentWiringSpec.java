@@ -28,10 +28,10 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.web.method.ControllerAdviceBean;
 
 import top.ruilink.inkwash.base.advice.GlobalExceptionHandler;
-import top.ruilink.inkwash.base.convert.StringToBaseStatusConverter;
+import top.ruilink.inkwash.base.convert.BaseStatusConverter;
 import top.ruilink.inkwash.base.handler.BaseEnumTypeHandler;
 import top.ruilink.inkwash.monitor.support.AuditLossMetrics;
-import top.ruilink.inkwash.system.convert.StringToUserStatusConverter;
+import top.ruilink.inkwash.system.convert.UserStatusConverter;
 import top.ruilink.inkwash.system.handler.CredentialTypeHandler;
 
 /**
@@ -78,8 +78,8 @@ class ComponentWiringSpec {
     @Test
     @DisplayName("移入 convert 包的枚举转换器仍是可用的 Bean")
     void enumConverters_areRegistered() {
-        assertNotNull(context.getBean(StringToBaseStatusConverter.class), "base/convert 的转换器应装配");
-        assertNotNull(context.getBean(StringToUserStatusConverter.class), "system/convert 的转换器应装配");
+        assertNotNull(context.getBean(BaseStatusConverter.class), "base/convert 的转换器应装配");
+        assertNotNull(context.getBean(UserStatusConverter.class), "system/convert 的转换器应装配");
     }
 
     @Test

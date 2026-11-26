@@ -18,6 +18,7 @@
 package top.ruilink.inkwash.base.service;
 
 import java.time.Duration;
+import java.util.Set;
 
 /**
  * Unified cache service interface, backed by Caffeine in dev and Redis in prod.
@@ -77,5 +78,5 @@ public interface CacheService {
      * Returns a detached snapshot of the set stored under {@code key}; an
      * absent key yields an empty set.
      */
-    java.util.Set<String> getSetMembers(String key);
+    Set<String> getSetMembers(String key);
 }

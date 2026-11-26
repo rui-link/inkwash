@@ -17,7 +17,7 @@
  */
 package top.ruilink.inkwash.security.service;
 
-import top.ruilink.inkwash.base.api.view.AccountView;
+import top.ruilink.inkwash.base.domain.AccountView;
 
 /**
  * Token service responsible for generating, refreshing and revoking JWT tokens.

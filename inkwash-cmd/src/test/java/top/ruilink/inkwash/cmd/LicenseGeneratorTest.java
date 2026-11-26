@@ -13,7 +13,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import tools.jackson.databind.json.JsonMapper;
-
 import top.ruilink.inkwash.cmd.license.LicenseData;
 import top.ruilink.inkwash.cmd.license.LicenseGenerator;
 import top.ruilink.inkwash.cmd.license.LicenseKeyManager;
@@ -50,21 +49,21 @@ class LicenseGeneratorTest {
 
         // Decode the envelope, rewrite the holder inside the signed content,
         // re-encode everything with the original signature left in place.
-        String envelopeJson = new String(java.util.Base64.getDecoder().decode(license.trim()),
+        String envelopeJson = new String(Base64.getDecoder().decode(license.trim()),
             java.nio.charset.StandardCharsets.UTF_8);
         int contentStart = envelopeJson.indexOf("\"content\":\"") + "\"content\":\"".length();
         int contentEnd = envelopeJson.indexOf('"', contentStart);
         String contentB64 = envelopeJson.substring(contentStart, contentEnd);
-        String contentJson = new String(java.util.Base64.getDecoder().decode(contentB64),
+        String contentJson = new String(Base64.getDecoder().decode(contentB64),
             java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(contentJson.contains("\"holder\":\"Test Holder\""),
             "tamper fixture assumes the serialized holder field, got: " + contentJson);
         String tamperedContentJson = contentJson.replace("Test Holder", "Evil Holder");
-        String tamperedContentB64 = java.util.Base64.getEncoder()
-            .encodeToString(tamperedContentJson.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String tamperedContentB64 = Base64.getEncoder()
+            .encodeToString(tamperedContentJson.getBytes(StandardCharsets.UTF_8));
         String tamperedEnvelopeJson = envelopeJson.replace(contentB64, tamperedContentB64);
-        String tamperedLicense = java.util.Base64.getEncoder()
-            .encodeToString(tamperedEnvelopeJson.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String tamperedLicense = Base64.getEncoder()
+            .encodeToString(tamperedEnvelopeJson.getBytes(StandardCharsets.UTF_8));
 
         LicenseVerifier.Result result = new LicenseVerifier(keys.getPublicKey()).verify(tamperedLicense, MACHINE_CODE);
         assertFalse(result.valid(), "content tampering must break the signature check");

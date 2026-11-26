@@ -19,7 +19,7 @@ import top.ruilink.inkwash.base.enums.BaseStatus;
  * 本转换器同时接受 code 与枚举名，使两种形式都可用。
  */
 @Component
-public class StringToBaseStatusConverter implements Converter<String, BaseStatus> {
+public class BaseStatusConverter implements Converter<String, BaseStatus> {
 
     @Override
     public BaseStatus convert(String source) {

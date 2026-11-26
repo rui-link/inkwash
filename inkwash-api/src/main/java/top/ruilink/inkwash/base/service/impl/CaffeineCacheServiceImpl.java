@@ -38,7 +38,6 @@ import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PreDestroy;
-
 import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.service.CacheService;
 
@@ -296,10 +295,10 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public java.util.Set<String> getSetMembers(String key) {
+    public Set<String> getSetMembers(String key) {
         Object stored = nativeConcurrentMap(getTtlCache()).get(key);
         if (!(stored instanceof Set<?> set)) {
-            return java.util.Set.of();
+            return Set.of();
         }
         Set<String> snapshot = new LinkedHashSet<>();
         set.forEach(member -> snapshot.add(String.valueOf(member)));

@@ -20,9 +20,30 @@ import MarkdownIt from 'markdown-it';
 
 export const md = new MarkdownIt({ breaks: true, html: true });
 
+/**
+ * The single sanitisation boundary for every HTML string that reaches a
+ * `v-html` binding. Author markup may contain <audio>/<video> with controls;
+ * everything else is left to DOMPurify's default allowlist. Adding tags or
+ * attributes here is the only supported way to widen the surface, and the
+ * `v-html` guard test fails if a component bypasses this entry point.
+ *
+ * @param {string} html rendered Markdown (or author-supplied HTML)
+ * @returns {string} HTML safe to bind with v-html
+ */
+export function sanitizeMarkdownHtml(html) {
+  return DOMPurify.sanitize(html, {
+    ADD_TAGS: ['audio', 'video', 'source'],
+    ADD_ATTR: ['controls', 'playsinline'],
+  });
+}
+
 const CACHE_LIMIT = 30;
 const cache = new Map();
 
+/**
+ * Renders untrusted article/editor Markdown into HTML that is safe for v-html.
+ * All consumers must use this function rather than markdown-it directly.
+ */
 export function renderMarkdown(content) {
   if (!content) return '';
   if (cache.has(content)) {
@@ -31,7 +52,7 @@ export function renderMarkdown(content) {
     cache.set(content, html);
     return html;
   }
-  const html = DOMPurify.sanitize(md.render(content));
+  const html = sanitizeMarkdownHtml(md.render(content));
   if (cache.size >= CACHE_LIMIT) {
     cache.delete(cache.keys().next().value);
   }

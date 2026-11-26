@@ -15,54 +15,59 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package top.ruilink.inkwash.cms.service.converter;
+package top.ruilink.inkwash.cms.convert;
 
-import top.ruilink.inkwash.cms.api.param.TermParam;
-import top.ruilink.inkwash.cms.api.view.TermView;
-import top.ruilink.inkwash.cms.domain.Term;
+import top.ruilink.inkwash.cms.api.param.CategoryParam;
+import top.ruilink.inkwash.cms.api.view.CategoryView;
+import top.ruilink.inkwash.cms.domain.Category;
 
 /**
- * Article tag param to entity and entity to view converter.
+ * Category param to entity and entity to view converter.
  *
  * @author Dyllon
  * @since 0.5.1
  */
-public final class TermConverter {
-    private TermConverter() {
+public final class CategoryConverter {
+    private CategoryConverter() {
     }
 
-    public static TermView toView(Term term) {
-        if (term == null)
+    public static CategoryView toView(Category category) {
+        if (category == null)
             return null;
-        TermView view = new TermView();
-        view.setId(term.getId());
-        view.setName(term.getName());
-        view.setSlug(term.getSlug());
-        view.setStatus(term.getStatus());
-        view.setRemark(term.getRemark());
-        view.setCreateTime(term.getCreateTime());
-        view.setUpdateTime(term.getUpdateTime());
+        CategoryView view = new CategoryView();
+        view.setId(category.getId());
+        view.setName(category.getName());
+        view.setSlug(category.getSlug());
+        view.setParentId(category.getParentId());
+        view.setLevel(category.getLevel());
+        view.setStatus(category.getStatus());
+        view.setRemark(category.getRemark());
+        view.setCreateTime(category.getCreateTime());
+        view.setUpdateTime(category.getUpdateTime());
         return view;
     }
 
-    public static Term toEntity(TermParam param) {
+    public static Category toEntity(CategoryParam param) {
         if (param == null)
             return null;
-        Term entity = new Term();
+        Category entity = new Category();
         entity.setName(param.getName());
         entity.setSlug(param.getSlug());
+        entity.setParentId(param.getParentId());
         entity.setStatus(param.getStatus());
         entity.setRemark(param.getRemark());
         return entity;
     }
 
-    public static void updateEntity(Term entity, TermParam param) {
+    public static void updateEntity(Category entity, CategoryParam param) {
         if (entity == null || param == null)
             return;
         if (param.getName() != null)
             entity.setName(param.getName());
         if (param.getSlug() != null)
             entity.setSlug(param.getSlug());
+        if (param.getParentId() != null)
+            entity.setParentId(param.getParentId());
         if (param.getStatus() != null)
             entity.setStatus(param.getStatus());
         if (param.getRemark() != null)
