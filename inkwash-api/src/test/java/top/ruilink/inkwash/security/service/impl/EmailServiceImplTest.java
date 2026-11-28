@@ -84,31 +84,6 @@ class EmailServiceImplTest {
     }
 
     @Test
-    @DisplayName("sendMail - 直接委托 MailSenderProvider.send，并原样透传结果")
-    void sendMail_delegatesToProvider_preservesResult() {
-        MailSenderProvider provider = mock(MailSenderProvider.class);
-        when(provider.send("li@example.com", "密码重置通知", "新密码为：Abcd1234!"))
-            .thenReturn(MailSendResult.SENT);
-        EmailServiceImpl emailService = buildEmailService(provider);
-
-        MailSendResult result = emailService.sendMail("li@example.com", "密码重置通知", "新密码为：Abcd1234!");
-
-        assertEquals(MailSendResult.SENT, result);
-        verify(provider).send("li@example.com", "密码重置通知", "新密码为：Abcd1234!");
-    }
-
-    @Test
-    @DisplayName("sendMail - SMTP 失败原因不得被折叠成 DISABLED 或未启用")
-    void sendMail_delegatesToProvider_doesNotMaskFailure() {
-        MailSenderProvider provider = mock(MailSenderProvider.class);
-        when(provider.send("a@example.com", "subject", "body")).thenReturn(MailSendResult.FAILED);
-        EmailServiceImpl emailService = buildEmailService(provider);
-
-        assertEquals(MailSendResult.FAILED, emailService.sendMail("a@example.com", "subject", "body"));
-        verify(provider).send("a@example.com", "subject", "body");
-    }
-
-    @Test
     @DisplayName("sendCode - 经 provider 发送验证码邮件，正文含验证码，且本地存储可校验")
     void sendCode_sendsViaProviderAndStoresCode() {
         MailSenderProvider provider = mock(MailSenderProvider.class);

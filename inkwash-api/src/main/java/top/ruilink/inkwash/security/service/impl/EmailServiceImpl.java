@@ -30,7 +30,7 @@ import top.ruilink.inkwash.security.service.EmailService;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
 
 /**
- * Email verification code and general purpose mail service implementation.
+ * Email verification code service implementation.
  *
  * <p>
  * Delivery is delegated to {@code base}'s {@link MailSenderProvider}, the single
@@ -80,11 +80,6 @@ public class EmailServiceImpl implements EmailService {
         }
         // The code stays in local storage for development regardless of delivery.
         return code;
-    }
-
-    @Override
-    public MailSendResult sendMail(String to, String subject, String text) {
-        return mailSenderProvider.send(to, subject, text);
     }
 
     @Override

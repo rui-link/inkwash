@@ -47,6 +47,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -204,13 +206,14 @@ class PasswordResetServiceImplTest {
         verify(identityService).findByTypeValue(IdentityType.PHONE, "13800138001");
     }
 
-    @Test
-    @DisplayName("邮件发送失败：抛 error.mail.send_failed，不写库、不吊销")
-    void resetPassword_EmailNotSent_FailsWithoutWrite() {
+    @ParameterizedTest
+    @EnumSource(value = MailSendResult.class, names = {"DISABLED", "NO_SENDER", "FAILED"})
+    @DisplayName("非 SENT 投递结果：抛 error.mail.send_failed，不写库、不吊销")
+    void resetPassword_EmailNotSent_FailsWithoutWrite(MailSendResult result) {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
         when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
-            .thenReturn(MailSendResult.FAILED);
+            .thenReturn(result);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> passwordResetService.resetPassword(1L));
 

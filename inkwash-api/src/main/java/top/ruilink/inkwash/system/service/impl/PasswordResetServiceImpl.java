@@ -28,6 +28,7 @@ import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.provider.TokenRevocationProvider;
+import top.ruilink.inkwash.base.support.mail.MailSendPolicy;
 import top.ruilink.inkwash.base.support.mail.MailSendResult;
 import top.ruilink.inkwash.base.support.mail.MailSenderProvider;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
@@ -108,13 +109,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         // only records recipient and subject, never logging or storing it
         MailSendResult mailResult = mailSenderProvider.send(user.getEmail(), "密码重置通知",
             "您的登录密码已被管理员重置，本次新密码为：" + newPassword + "。请登录后立即修改密码。");
-        if (mailResult != MailSendResult.SENT) {
+        if (!MailSendPolicy.isDelivered(mailResult)) {
             // 邮件送不出意味着临时密码无处可读，此时绝不能落库（否则该用户会被锁死）。
             // 用真实的投递结果报错：用户明明绑定了邮箱，不能误报为 error.user.no_email。
             throw new BusinessException("error.mail.send_failed");
         }
 
-        transactionTemplate.executeWithoutResult(status -> persistPasswordAccount(user, userId, encryptedPassword));
+        transactionTemplate.executeWithoutResult(_ -> persistPasswordAccount(user, userId, encryptedPassword));
 
         // 旧密码可能仍在其它设备生效：全量吊销该用户的所有登录令牌（P2-8）。
         // 放在提交之后——回滚时不应让旧会话先失效。

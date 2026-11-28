@@ -17,8 +17,6 @@
  */
 package top.ruilink.inkwash.security.service;
 
-import top.ruilink.inkwash.base.support.mail.MailSendResult;
-
 /**
  * Email verification code service.
  *
@@ -32,13 +30,6 @@ public interface EmailService {
      * directly during development to ease integration testing.
      */
     String sendCode(String email);
-
-    /**
-     * Sends a general purpose email over the real SMTP channel and passes the
-     * {@link MailSendResult} through unchanged, so callers never have to guess
-     * whether a failed send means "disabled" or "delivery failed".
-     */
-    MailSendResult sendMail(String to, String subject, String text);
 
     boolean verifyCode(String email, String code);
 
