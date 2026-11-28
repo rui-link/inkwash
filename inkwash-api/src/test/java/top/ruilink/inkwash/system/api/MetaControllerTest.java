@@ -57,10 +57,10 @@ class MetaControllerTest {
         props.setProperty("group", "top.ruilink");
         props.setProperty("artifact", "inkwash-api");
         props.setProperty("name", "inkwash");
-        props.setProperty("version", "0.5.1");
+        props.setProperty("version", "0.5.2");
         props.setProperty("time", String.valueOf(Instant.parse("2026-10-06T10:00:00Z").toEpochMilli()));
         props.setProperty("short.name", "Inkwash");
-        props.setProperty("formal.name", "Inkwash 墨洗");
+        props.setProperty("formal.name", "Inkwash 水墨");
         props.setProperty("description", "a note taking app");
         props.setProperty("copyright", "Copyright (C) 2026 ruilink team");
         props.setProperty("author", "Dyllon");
@@ -88,9 +88,9 @@ class MetaControllerTest {
         SysMetaView view = new MetaController(buildProperties()).getAppInfo().getBody();
 
         assertEquals("Inkwash", view.getShortName());
-        assertEquals("Inkwash 墨洗", view.getFormalName());
+        assertEquals("Inkwash 水墨", view.getFormalName());
         assertEquals("inkwash", view.getProjectName());
-        assertEquals("0.5.1", view.getVersion());
+        assertEquals("0.5.2", view.getVersion());
         assertEquals("a note taking app", view.getDescription());
         assertEquals("Dyllon", view.getAuthor());
         assertEquals("21", view.getJavaVersion());

@@ -4,7 +4,7 @@
 | --- | --- |
 | 文档编号 | INKWASH-SD-002 |
 | 文档版本 | v1.0 |
-| 对应代码版本 | 0.5.1 |
+| 对应代码版本 | 0.5.2 |
 | 文档状态 | 正式规范稿（规范性文档） |
 | 编写日期 | 2026-11-10 |
 | 适用范围 | `inkwash-api`、`inkwash-cmd`、`inkwash-site` |
@@ -153,7 +153,7 @@
 | --- | --- |
 | `system.api` | 用户、组、角色、权限、菜单、通知、元信息、偏好 Controller；License 端点不在此处（D7 迁回 `security.license.api`）；请求参数与视图对象同包；`system.convert` 放 String→枚举 Converter |
 | `system.handler` | 仅 MyBatis TypeHandler（§2.1，ISS-060） |
-| `system.service` | 组织授权（组树、授权过滤 `status`）、用户生命周期、菜单树、偏好、通知等应用服务；身份来自 `base.provider.CurrentUserProvider`，密码重置后的令牌吊销经 `base.provider.TokenRevocationProvider`，发信经 `MailSenderProvider`；发令牌例外见 §2.3 保留例外；**不 import `security` 类型** |
+| `system.service` | 组织授权（组树、授权过滤 `status`）、用户生命周期、菜单树、偏好、通知等应用服务；身份来自 `base.provider.CurrentUserProvider`，密码重置后的令牌吊销经 `base.provider.TokenRevocationProvider`，发信经 `MailSenderProvider`；**不 import `security` 类型** |
 | `system.mapper` | 手写注解 SQL；权限/菜单查询连接过滤角色、组、权限三者的启用状态（2026-11 修复） |
 | `system.domain` | `SysUser`、`SysAccount`、`SysIdentity`、`SysGroup`（树形 `parent_id`/`level` 派生）、`SysRole`、`SysPermission`、`SysMenu`、`SysNotice`、`SysPreference` |
 | `system.enums` | 用户状态（`UserStatus`）、通知类型（`NoticeType`）、权限类型等 |
@@ -223,7 +223,7 @@
 
 LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent`/`LogoutEvent`（契约在 `base.event`），`monitor` 的 `LoginEventListener` 监听消费——事件契约使双方互不 import。
 
-文档化裁量的保留例外（经架构裁定，方向仍单向）：`UserServiceImpl` 以全限定名注入 `security.service.TokenService`（发令牌编排属 security 语义）；`security.adapter` 以 system 域组件（`SysUserDetailsService` 等）注册安全主体——适配层方向为 security → system。
+装配事实（方向仍单向）：`UserServiceImpl` 不依赖 security 类型；system 侧令牌吊销统一经 `base.provider.TokenRevocationProvider`（`system.service.impl.PasswordResetServiceImpl` 注入；实现为 `security.adapter.SecurityTokenRevocationProvider`）；`security.adapter` 以 system 域组件（`SysUserDetailsService` 等）注册安全主体——适配层方向为 security → system。
 
 **架构守卫测试**：
 
@@ -363,7 +363,7 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 | D5 | refresh 轮换 + 重用检测 | refresh 长有效期是最大泄露窗口，需要止损能力 | jti 单次消费 + `fam` 家族吊销；实现复杂（CAS、白名单），多实例必须 Redis 共享 |
 | D6 | 用户经用户组继承角色 | 组织架构变化时逐用户授权不可维护 | 授权链六表关联、权限缓存精确失效；组/角色禁用状态已参与过滤（2026-11 修复） |
 | D7 | 权限串 `module:resource:action` | 方法注解、菜单、按钮三处复用同一语义，避免三套权限模型 | 命名需要治理；权限数据与代码注解由 `MethodSecurityPolicyTest` 强制同步 |
-| D8 | License 拦截器统一校验 + tier 缓存 | 逐接口重复校验易漏且难维护 | `LICENSE_PUBLIC_KEY` 注入公钥、机器码绑定、tier TTL 缓存；到期校验未实现（R3） |
+| D8 | License 拦截器统一校验 + tier 缓存 | 逐接口重复校验易漏且难维护 | 内置公钥随制品发布，`LICENSE_PUBLIC_KEY` 可覆盖；机器码绑定、tier TTL 缓存；到期校验未实现（R3） |
 | D9 | 手写 MyBatis 注解 SQL | 需要精确控制 SQL、索引与 H2/MySQL 双方言 | 可读可控；重复 SQL 与双写维护成本上升，需配套 SQL/索引评审 |
 | D10 | H2 与 MySQL schema 强制等价 | 开发零外部依赖 + 测试快速反馈，但不能偏离生产 schema | `SchemaParityTest` 校验表/列/索引一致；改表须双写，方言差异需提前规避 |
 | D11 | Caffeine/Redis 可切换缓存 | dev 阶段不能强制装 Redis，prod 多实例需要共享缓存 | 进程内单实例快 vs 共享强一致；生产必须 Redis（令牌状态只存缓存，不能回源） |
@@ -382,7 +382,7 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 - `cms` 必须保持可整体删除；任何模块不得反向依赖 `cms`。
 - H2 与 MySQL schema 同步修改，双库表、列、索引一致并通过 `SchemaParityTest`。
 - 数据库不声明外键；删除/更新在应用层显式处理关联。
-- 生产必须显式提供 JWT 密钥（缺失或占位值时启动快速失败）、数据库、Redis、License 公钥；不得依赖开发默认值。
+- 生产必须显式提供 JWT 密钥（缺失或占位值时启动快速失败）、数据库、Redis；License 公钥随制品内置，可由 `LICENSE_PUBLIC_KEY` 覆盖；不得依赖开发默认值。
 - 生产必须开启 Cookie Secure、HTTPS、受限 CORS；不得通配符放行。
 - 多实例必须 Redis 共享 refresh 轮换、吊销与 access 黑名单；本地 Caffeine 只适合单实例。
 - 本地文件存储多实例需共享卷或对象存储。
@@ -439,7 +439,7 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | UC-07 | 互动 | USER | 文章已 `PUBLISHED`；登录态 | 赞/藏/享/踩或对应取消（`agree/unagree` 等拆分动作）→ 唯一键防重 → 计数更新 | `(article_id, actor_id)` / `(comment_id, actor_id)` 唯一；计数更新非原子（R8） |
 | UC-08 | 权限管理 | ADMIN/SYSTEM | 具备系统管理权限 | 维护用户 → 组 → 角色 → 权限 → 菜单 → 写后按变更点精确 `@CacheEvict`（用户权限/角色权限/菜单树） | 用户经组继承角色；禁用状态参与授权与菜单 SQL 过滤 |
 | UC-09 | License 激活 | 运维 | 获得 `license.dat` 与部署公钥 | `inkwash-cmd machine-code` → 离线签发（或由交付方签发）→ 放置 API 外部配置 → 启动校验 → `GET /api/license/info` 查看 tier | 到期时间当前只记录不校验（R3）；机器码指纹软绑定 |
-| UC-10 | 监控与审计 | SYSTEM/运维 | 已登录并具备监控权限 | 查看指标/登录记录/操作日志/审计 → 受 `@PreAuthorize` 约束 → 可配 `inkwash.audit.loss` 告警 | Actuator 仅暴露 health/info；审计参数已脱敏策略待完善 |
+| UC-10 | 监控与审计 | SYSTEM/运维 | 已登录并具备监控权限 | 查看指标/登录记录/操作日志/审计 → 受 `@PreAuthorize` 约束 → 可配 `inkwash.audit.loss` 告警 | Actuator 暴露 health,info,metrics,prometheus；审计参数已脱敏策略待完善 |
 
 ### 5.3 登录时序、状态机与权限链路
 
@@ -469,8 +469,10 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | 登录/登出事件 | 发布线程内同步 | security | `ApplicationEventPublisher` → monitor 监听器 → `mon_login_info` | 见 §6.2.1 |
 | 审计日志写库 | **异步**（@Async） | `OperateTraceAspect` | 审计事件 → 异步执行器 → `mon_journal` insert | 永不失败业务请求，见 §6.2 |
 | 应用启动 | 主线程 | JVM | 容器初始化 → Bean 装配 → `JwtProperties` 校验 JWT 密钥 → dev 由 `base.config.DatabaseInitializer` 初始化数据库 | 生产不自动建表；无 `spring.sql.init.*` |
-| 前端刷新协作 | 浏览器事件循环 | axios 拦截器 | 401 → single-flight refresh → 重放 | 只发起一次刷新 |
+| 前端刷新协作 | 浏览器事件循环 | axios 拦截器 | 401 → single-flight refresh → 重放 | 只发起一次刷新；精确语义见本节下方 |
 | 缓存访问 | 请求线程内同步 | Service/Cache | Caffeine 或 Redis | 无异步写回 |
+
+前端 401 刷新协作（`share/src/http/refresh.js`、`share/src/http/index.js`；本节为唯一规范表述）：同一时刻只有一个刷新在途，其余 401 排队等待；`{ silent: true }` 的 owner（bootstrap 的 `__skipAuthRefresh` 探测）自身不通知 `onRefreshFailure`，非静默排队调用者仍收到失败且只通知一次；refresh 自身的 401 触发 `forceLogout`，不重放。
 
 一次 `/api/**` 请求的处理顺序：
 
@@ -486,7 +488,7 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 
 其他链：`/oauth2/**`、`/login/**`、`/.well-known/**`（仅 `oauth` profile）；`/actuator/health/**` 公开，其余需认证。
 
-当前无自定义线程池、定时任务、MQ 消费者；`JournalServiceImpl.save` 是唯一的 @Async 旁路。
+实际存在 `monitor.config.InvokeInfoConfig` 定义的 `@Bean("taskExecutor")`（`ThreadPoolTaskExecutor`，供 @Async 审计写入使用）与 `base.service.impl.CaffeineCacheServiceImpl` 的单线程 `ScheduledExecutorService`（TTL 到期驱逐）；没有 MQ 消费者；`JournalServiceImpl.save` 仍是唯一的 @Async 旁路。
 
 ### 6.2 审计与可观测
 
@@ -508,7 +510,7 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 
 分工原则：`mon_login_info` 负责认证轨迹（登录/登出会话的开与合），`@OperateTrace` 刻意**不覆盖**登出（登出属认证轨迹，详见 §11.5）；`mon_journal` 负责关键写操作溯源。两表职责不重叠、不遗漏。
 
-其余可观测能力：JVM/OS/磁盘/数据源指标（`MetricsController`）、Actuator（仅暴露 health/info）、SLF4J+Logback（dev 开 DEBUG，prod 收敛 INFO 且敏感字段脱敏）。分布式追踪（OTLP）当前未接入；拆服务前需评估补齐。
+其余可观测能力：JVM/OS/磁盘/数据源指标（`MetricsController`）、Actuator（`health,info,metrics,prometheus`）、SLF4J+Logback（dev 开 DEBUG，prod 收敛 INFO 且敏感字段脱敏）。分布式追踪（OTLP）当前未接入；拆服务前需评估补齐。
 
 ### 6.3 并发与加锁
 
@@ -588,7 +590,7 @@ dev 用 Caffeine（进程内），prod 用 Redis（多实例共享）。缓存�
 - security 发布 `LoginEvent`/`LogoutEvent`（`base.event` 契约）→ monitor 记录认证轨迹（§6.2.1）。
 - cms 发布审核/发布事件 → 监听器生成 `sys_notice` 通知（错误码少映射）。
 - 事件事件（除审计写库）在事务/请求线程内同步发布，监听器与主流程同成败；没有事务性发件箱与重试队列。
-- 前端 axios 单例 `withCredentials=true`，401 → single-flight 刷新 → 重放；失败清空登录态。
+- 前端 axios 单例 `withCredentials=true`，401 → single-flight 刷新 → 重放；失败清空登录态；精确语义见 §6.1。
 
 ---
 
@@ -598,8 +600,8 @@ dev 用 Caffeine（进程内），prod 用 Redis（多实例共享）。缓存�
 
 | 工程 | 形态 | 技术栈 | 产物 |
 | --- | --- | --- | --- |
-| `inkwash-api` | Maven 单体多包 | Java 25、Spring Boot 4.1.2、MyBatis 4.1.0 | 可执行 JAR `inkwash-0.5.1.jar` |
-| `inkwash-cmd` | Maven CLI | Java 25、Picocli、JJWT | `inkwash-cmd-0.5.1.jar` |
+| `inkwash-api` | Maven 单体多包 | Java 25、Spring Boot 4.1.2、MyBatis 4.1.0 | 可执行 JAR `inkwash-0.5.2.jar` |
+| `inkwash-cmd` | Maven CLI | Java 25、Picocli、JJWT | `inkwash-cmd-0.5.2.jar` |
 | `inkwash-site` | pnpm workspace | Vue 3.5、Vite 8、Pinia 4 | 静态资源（admin/web） |
 | `database` | SQL 脚本 | MySQL/H2 | schema 与数据 |
 
@@ -633,7 +635,7 @@ inkwash-cmd/
 | `validate` | 校验结果 | 公钥验签；受托公钥指纹核对 |
 | `machine-code` | 32 位 hex 指纹 | 只输出指纹 |
 
-API 只持公钥（`LICENSE_PUBLIC_KEY`，prod 无内置默认公钥）；`expirationDate` 客户端与 API 端都不强制校验（设计决策，见 R3）。
+API 只持公钥：内置公钥随制品发布，可由 `LICENSE_PUBLIC_KEY` 覆盖；`expirationDate` 客户端与 API 端都不强制校验（设计决策，见 R3）。
 
 ### 8.4 inkwash-site
 
@@ -712,7 +714,7 @@ Vite 将 `/api`、`/uploads`、`/oauth2`、`/.well-known` 代理到 `http://loca
 | 故障域 | 单库单 Redis 单点 | 主从/备份；Redis 高可用 |
 | 成本 | 单体+单库低成本 | 先纵向扩容，再按瓶颈拆分 |
 | 部署方式 | JAR + Nginx + SQL | 容器化/自动化脚本；保留回滚版本 |
-| 可观测 | health/info + 日志 + 审计表 | 接入指标/告警/日志聚合；`inkwash.audit.loss` 告警 |
+| 可观测 | health,info,metrics,prometheus + 日志 + 审计表 | 完善指标/告警/日志聚合；`inkwash.audit.loss` 告警 |
 
 JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境变量注入 DB/Redis/JWT/License 公钥。
 
@@ -925,11 +927,11 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | `auth.credential.password.*` | 5 次错误 / 锁 15 分钟 / 3 次触发验证码 |
 | `auth.register.audit` / `default-group-name` | `true` / `Users` |
 | `cors.allowed-origin` | 默认本地 9089/9090/3000；生产 `CORS_ALLOWED_ORIGINS` |
-| `license.public-key` | prod 无内置默认，必须 `LICENSE_PUBLIC_KEY` |
+| `license.public-key` | 内置默认值（可被 `LICENSE_PUBLIC_KEY` 覆盖）；公钥非秘密 |
 | `license.cache-ttl-minutes` | `720` |
 | `file.storage.local.*` | `./uploads` / `/uploads/` |
 | `spring.servlet.multipart.*` | 单文件 50MB / 请求 100MB |
-| `management.endpoints.web.exposure.include` | `health,info` |
+| `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` |
 | `mail.enabled` | dev 仅日志 |
 | `mybatis.type-handlers-package` | 只指向 `.handler` 包（§2.1） |
 

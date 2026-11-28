@@ -39,7 +39,7 @@ cd inkwash-cmd
 mvn clean package -DskipTests
 ```
 
-This produces the executable JAR `target/inkwash-cmd-0.5.1.jar` (requires JDK 25 and Maven installed).
+This produces the executable JAR `target/inkwash-cmd-0.5.2.jar` (requires JDK 25 and Maven installed).
 
 ## Subcommands
 
@@ -55,10 +55,10 @@ This produces the executable JAR `target/inkwash-cmd-0.5.1.jar` (requires JDK 25
 
 ```bash
 # 1. Get the target machine's code (run it on the customer's machine, or have ops report it)
-java -jar inkwash-cmd-0.5.1.jar machine-code
+java -jar inkwash-cmd-0.5.2.jar machine-code
 
 # 2. The administrator issues the license on an **offline issuing machine** (example: professional edition, bound to the customer's machine code)
-java -jar inkwash-cmd-0.5.1.jar generate \
+java -jar inkwash-cmd-0.5.2.jar generate \
   --holder "Company." \
   --email user@example.com \
   --edition professional \

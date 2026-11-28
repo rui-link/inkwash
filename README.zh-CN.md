@@ -117,7 +117,7 @@ jjwt 0.13.0（HS384）· H2（开发）/ MySQL（生产）· Caffeine（开发�
 hutool-captcha  · OWASP Java HTML Sanitizer · AspectJ · JUnit 5 + Mockito 
 
 **前端** —— Vue 3.5 · Vite 8 · Element Plus 2.14 · Tailwind CSS 4 · Pinia 4 · Vue Router 5 ·
-vue-i18n 11 · ECharts 6 · markdown-it 14 · md-editor-v3 6 · cropperjs · axios + axios-retry ·
+vue-i18n 11 · ECharts 6 · markdown-it 14 · md-editor-v3 6 · cropperjs · axios ·
 Vitest 4 · Playwright · oxlint + oxfmt
 
 **CLI** —— Java 25 · Picocli 4.7.7 · Jackson 3 · Jansi
@@ -141,7 +141,7 @@ Vitest 4 · Playwright · oxlint + oxfmt
 
 ```bash
 cd inkwash-cmd && mvn clean package -DskipTests
-java -jar target/inkwash-cmd-0.5.1.jar machine-code    # 本机 32 位十六进制指纹
+java -jar target/inkwash-cmd-0.5.2.jar machine-code    # 本机 32 位十六进制指纹
 ```
 
 把该指纹发到 **dyllons@163.com**，你会收到一份签名后的 `license.dat`。

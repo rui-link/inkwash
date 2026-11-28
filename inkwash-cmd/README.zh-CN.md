@@ -35,7 +35,7 @@ cd inkwash-cmd
 mvn clean package -DskipTests
 ```
 
-生成可执行 JAR `target/inkwash-cmd-0.5.1.jar`（需要安装 JDK 25 与 Maven ）。
+生成可执行 JAR `target/inkwash-cmd-0.5.2.jar`（需要安装 JDK 25 与 Maven ）。
 
 ## 子命令
 
@@ -51,10 +51,10 @@ mvn clean package -DskipTests
 
 ```bash
 # 1. 查目标机器的机器码（发给客户执行，或由运维报告）
-java -jar inkwash-cmd-0.5.1.jar machine-code
+java -jar inkwash-cmd-0.5.2.jar machine-code
 
 # 2. 管理员在**离线签发机**上签发授权（示例：professional 版、绑定客户机器码）
-java -jar inkwash-cmd-0.5.1.jar generate \
+java -jar inkwash-cmd-0.5.2.jar generate \
   --holder "Company." \
   --email user@example.com \
   --edition professional \
