@@ -147,10 +147,14 @@ import {
   checkQrStatus,
   createQrEventSource,
   qrLogin,
+  useQrLogin,
+  sanitizeRedirect,
+  createOAuthMessageHandler,
   getErrorMessage,
+  PHONE_PATTERN,
 } from '@inkwash/share';
 import { ElMessage } from 'element-plus';
-import { ref, reactive, onMounted, onUnmounted, watch } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter, useRoute } from 'vue-router';
 
@@ -169,9 +173,6 @@ const activeTab = ref('password');
 const loading = ref(false);
 const captchaImg = ref('');
 const captchaKey = ref('');
-const qrImage = ref('');
-const qrKey = ref('');
-const qrStatusText = ref(t('login.qrStatus'));
 
 const smsForm = reactive({
   phone: '',
@@ -180,7 +181,6 @@ const smsForm = reactive({
 
 const smsCountdown = ref(0);
 let smsTimer = null;
-let qrEventSource = null;
 
 const passwordForm = reactive({
   username: '',
@@ -217,7 +217,7 @@ const rules = {
       trigger: 'blur',
     },
     {
-      pattern: /^1[3-9]\d{9}$/,
+      pattern: PHONE_PATTERN,
       message: t('login.errPhoneFormat'),
       trigger: 'blur',
     },
@@ -244,82 +244,41 @@ async function fetchCaptcha() {
   }
 }
 
-function closeQrSse() {
-  if (qrEventSource) {
-    qrEventSource.close();
-    qrEventSource = null;
-  }
-}
+const qrClient = { getQrCode, checkQrCode: checkQrStatus, createQrEventSource, qrLogin };
 
-async function handleQrConfirmed(data) {
-  closeQrSse();
-  qrStatusText.value = t('login.qrSuccess');
-  try {
-    await qrLogin(data.ticket);
-    await authStore.bootstrap();
+const {
+  qrImage,
+  qrStatus,
+  qrFailed,
+  start: refreshQrCode,
+  refreshNow: handleQrRefresh,
+  stop: stopQrLogin,
+} = useQrLogin({
+  client: qrClient,
+  origin: undefined,
+  policy: { maxAutoRefresh: Infinity, delaysMs: [0], qrVisible: true, origin: undefined },
+  onSuccess: async () => {
+    await authStore.establishSession({ kind: 'qr' });
     ElMessage.success(t('login.loginSuccess'));
-    const redirect = route.query.redirect || '/';
-    router.push(validateRedirect(redirect));
-  } catch (e) {
+    router.push(sanitizeRedirect(route.query.redirect || '/', window.location.origin));
+  },
+  onError: (e) => {
     ElMessage.error(getErrorMessage(e, t('login.loginFailed')));
-    qrStatusText.value = t('login.qrFailed');
-    refreshQrCode();
-  }
-}
+  },
+});
 
-function handleQrExpired() {
-  qrStatusText.value = t('login.qrExpired');
-  qrImage.value = '';
-  refreshQrCode();
-}
-
-async function refreshQrCode() {
-  closeQrSse();
-  try {
-    const res = await getQrCode('admin');
-    qrImage.value = res.captchaImage || res.image || res.data?.captchaImage || '';
-    qrKey.value = res.captchaId || res.id || res.data?.captchaId || '';
-    qrStatusText.value = qrImage.value ? t('login.qrStatus') : t('login.qrFailed');
-    if (qrImage.value && qrKey.value) {
-      qrEventSource = createQrEventSource(qrKey.value, {
-        onConfirmed: handleQrConfirmed,
-        onExpired: handleQrExpired,
-      });
-    }
-  } catch (e) {
-    console.error('Failed to fetch QR code:', e);
-    qrStatusText.value = t('login.qrFailed');
+const qrStatusText = computed(() => {
+  if (qrFailed.value) return t('login.qrFailed');
+  const status = qrStatus.value;
+  if (status.status === 'scanned') {
+    const who = [status.nickname, status.phone].filter(Boolean).join(' ');
+    return who ? t('login.qrScannedUser', { user: who }) : t('login.qrScanned');
   }
-}
-
-async function handleQrRefresh() {
-  if (!qrImage.value || !qrKey.value) {
-    refreshQrCode();
-    return;
-  }
-  try {
-    const res = await checkQrStatus({ qrCodeId: qrKey.value });
-    if (res.status === 'CONFIRMED') {
-      qrStatusText.value = t('login.qrSuccess');
-      await qrLogin(res.ticket);
-      await authStore.bootstrap();
-      ElMessage.success(t('login.loginSuccess'));
-      const redirect = route.query.redirect || '/';
-      router.push(validateRedirect(redirect));
-    } else if (res.status === 'SCANNED') {
-      const who = [res.nickname, res.phone].filter(Boolean).join(' ');
-      qrStatusText.value = who ? t('login.qrScannedUser', { user: who }) : t('login.qrScanned');
-    } else if (res.status === 'EXPIRED') {
-      qrStatusText.value = t('login.qrExpired');
-      qrImage.value = '';
-      refreshQrCode();
-    } else {
-      qrStatusText.value = t('login.qrStatus');
-    }
-  } catch (e) {
-    qrStatusText.value = t('login.qrCheckFailed');
-  }
-}
+  if (status.status === 'success') return t('login.qrSuccess');
+  if (status.status === 'expired') return t('login.qrExpired');
+  if (status.status === 'checkFailed') return t('login.qrCheckFailed');
+  return t('login.qrStatus');
+});
 
 function handleLocaleChange(locale) {
   settingsStore.changeLocale(locale);
@@ -347,6 +306,27 @@ async function handleSendSmsCode() {
 }
 
 let oauthPopup = null;
+let oauthCloseTimer = null;
+let oauthCompleted = false;
+
+function stopWatchingOAuthPopup() {
+  if (oauthCloseTimer) {
+    clearInterval(oauthCloseTimer);
+    oauthCloseTimer = null;
+  }
+}
+
+async function completeOAuthLogin() {
+  if (oauthCompleted) return;
+  oauthCompleted = true;
+  oauthPopup = null;
+  stopWatchingOAuthPopup();
+
+  const loggedIn = await authStore.establishSession({ kind: 'oauth' });
+  if (!loggedIn) return;
+  ElMessage.success(t('login.loginSuccess'));
+  router.push(sanitizeRedirect(route.query.redirect || '/', window.location.origin));
+}
 
 function handleOAuth2Login(provider) {
   if (provider !== 'github') {
@@ -362,32 +342,22 @@ function handleOAuth2Login(provider) {
     'oauth2',
     `width=${width},height=${height},left=${left},top=${top},menubar=0,toolbar=0,location=0,status=0`,
   );
+  stopWatchingOAuthPopup();
+  if (!oauthPopup) return;
+
+  oauthCompleted = false;
+  // 回调页可能关闭而未送达 postMessage；popup.closed 跨域可读，作为兜底信号。
+  oauthCloseTimer = setInterval(() => {
+    if (oauthPopup?.closed) completeOAuthLogin();
+  }, 100);
 }
 
 function handleOAuth2Message(event) {
-  if (event.source !== oauthPopup) {
-    return;
-  }
-  // 弹窗被同域页面 resume 时 event.source 仍可能命中：origin 必须同源 (review site#8)
-  if (event.origin !== window.location.origin) {
-    return;
-  }
-  if (event.data?.status === 'ok') {
-    oauthPopup = null;
-    authStore.bootstrap().then(() => {
-      ElMessage.success(t('login.loginSuccess'));
-      const redirect = route.query.redirect || '/';
-      router.push(validateRedirect(redirect));
-    });
-  }
-}
-
-function validateRedirect(path) {
-  if (!path || typeof path !== 'string') return '/';
-  if (path === '/') return path;
-  if (/^https?:\/\//.test(path) || path.startsWith('//')) return '/';
-  if (!path.startsWith('/')) return '/';
-  return path;
+  createOAuthMessageHandler({
+    popup: oauthPopup,
+    currentOrigin: window.location.origin,
+    onSuccess: completeOAuthLogin,
+  })(event);
 }
 
 async function handlePasswordLogin() {
@@ -396,15 +366,17 @@ async function handlePasswordLogin() {
 
   loading.value = true;
   try {
-    await authStore.login({
-      authType: 1,
-      identity: passwordForm.username,
-      plainPassword: passwordForm.password,
-      captchaId: captchaKey.value,
-      inputCaptcha: passwordForm.captchaCode,
+    await authStore.establishSession({
+      kind: 'password',
+      credentials: {
+        authType: 1,
+        identity: passwordForm.username,
+        plainPassword: passwordForm.password,
+        captchaId: captchaKey.value,
+        inputCaptcha: passwordForm.captchaCode,
+      },
     });
-    const redirect = route.query.redirect || '/';
-    router.push(validateRedirect(redirect));
+    router.push(sanitizeRedirect(route.query.redirect || '/', window.location.origin));
   } catch (error) {
     ElMessage.error(getErrorMessage(error, t('login.loginFailed')));
     // 验证码已换新, 旧输入必须清空防误按 (review site#6)
@@ -421,13 +393,15 @@ async function handleSmsLogin() {
 
   loading.value = true;
   try {
-    await authStore.login({
-      authType: 2,
-      identity: smsForm.phone,
-      inputSmsCode: smsForm.smsCode,
+    await authStore.establishSession({
+      kind: 'sms',
+      credentials: {
+        authType: 2,
+        identity: smsForm.phone,
+        inputSmsCode: smsForm.smsCode,
+      },
     });
-    const redirect = route.query.redirect || '/';
-    router.push(validateRedirect(redirect));
+    router.push(sanitizeRedirect(route.query.redirect || '/', window.location.origin));
   } catch (error) {
     ElMessage.error(getErrorMessage(error, t('login.loginFailed')));
   } finally {
@@ -439,7 +413,7 @@ watch(activeTab, (tab) => {
   if (tab === 'qr') {
     refreshQrCode();
   } else {
-    closeQrSse();
+    stopQrLogin();
   }
 });
 
@@ -451,7 +425,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (smsTimer) clearInterval(smsTimer);
-  closeQrSse();
+  stopWatchingOAuthPopup();
+  stopQrLogin();
   window.removeEventListener('message', handleOAuth2Message);
 });
 </script>

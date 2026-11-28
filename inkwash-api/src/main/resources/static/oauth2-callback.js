@@ -15,24 +15,24 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-(function () {
-	'use strict';
-	try {
-		var opener = window.opener;
-		if (opener) {
-			opener.postMessage({ status: 'ok' }, '*');
-		}
-	} catch (e) {
-		// 跨域/沙箱拒绝时忽略，页面仍可手动关闭
-	}
-	try {
-		if (window.history && window.history.replaceState) {
-			window.history.replaceState(null, '', window.location.pathname);
-		}
-	} catch (e) {
-		// 忽略
-	}
-	window.setTimeout(function () {
-		try { window.close(); } catch (e) {}
-	}, 800);
+(function() {
+    'use strict';
+    try {
+        var opener = window.opener;
+        if (opener) {
+            opener.postMessage({ status: 'ok' }, '*');
+        }
+    } catch (e) {
+        // 跨域/沙箱拒绝时忽略，页面仍可手动关闭
+    }
+    try {
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname);
+        }
+    } catch (e) {
+        // 忽略
+    }
+    window.setTimeout(function() {
+        try { window.close(); } catch (e) {}
+    }, 800);
 })();
