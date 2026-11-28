@@ -47,7 +47,7 @@ network backend : gateway + api        # api 不发布宿主机端口
   - `AUTH_JWT_SECRET`（至少 48 字节，可用 `openssl rand -base64 48` 生成）
   - `LICENSE_PUBLIC_KEY`
   - 需要 GitHub 登录时填写 `OAUTH2_GITHUB_CLIENT_ID` / `OAUTH2_GITHUB_CLIENT_SECRET`
-  - 需要真实邮件时填写 `SMTP_PASSWORD`
+  - 需要真实邮件时，先取消注释 `application-prod.yaml` 中的 `spring.mail.*` 与 `mail.enabled` / `mail.from` 配置块，再填写 `SMTP_PASSWORD`；否则邮件只记录日志，不会真实发送
 
 - MySQL 与 Redis 默认按 `.env` 指向外部实例；本编排不内置数据库。
 - 注意：容器内的 `localhost` 是容器自身。请把 `MYSQL_URL`、`REDIS_HOST` 改成容器可达的地址，例如宿主机 `host.docker.internal` 或独立数据库/缓存实例域名。
