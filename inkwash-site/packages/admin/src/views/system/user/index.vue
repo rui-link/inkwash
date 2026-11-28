@@ -175,7 +175,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 defineOptions({ name: 'SystemUser' });
 import { userApi, groupApi, getErrorMessage } from '@inkwash/share';
 import { UserStatus, UserStatusMap, Gender, GenderMap, regionOptions } from '@inkwash/share';
-import { formatDate } from '@inkwash/share';
+import { formatDate, PHONE_PATTERN } from '@inkwash/share';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -270,7 +270,7 @@ const rules = computed(() => ({
     dialog.type === 'add'
       ? [
           {
-            pattern: /^1[3-9]\d{9}$/,
+            pattern: PHONE_PATTERN,
             message: t('user.errPhoneFormat'),
             trigger: 'blur',
           },

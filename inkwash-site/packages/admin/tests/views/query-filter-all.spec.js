@@ -28,6 +28,7 @@ const shared = vi.hoisted(() => ({
   Gender: { FEMALE: 1, MALE: 0 },
   GenderMap: { 0: { label: '男' }, 1: { label: '女' } },
   regionOptions: [],
+  PHONE_PATTERN: /^1[3-9]\d{9}$/,
   BaseStatus: { DISABLE: 0, ENABLE: 1 },
   BaseStatusMap: { 0: { label: '禁用' }, 1: { label: '启用' } },
   AuthTypeMap: { PASSWORD: 'password' },

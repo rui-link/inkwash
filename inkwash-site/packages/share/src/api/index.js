@@ -34,14 +34,6 @@ export * from './menu.js';
 export { getCategoryTree as getCategoriesTree, getCategoryDetail as getCategory } from './category.js';
 
 export {
-  getTermList as getTags,
-  getTermDetail as getTag,
-  createTerm as createTag,
-  updateTerm as updateTag,
-  deleteTerm as deleteTag,
-} from './term.js';
-
-export {
   captcha as getCaptcha,
   checkQrCode as checkQrStatus,
   getAccounts as listAccounts,
@@ -49,7 +41,3 @@ export {
 } from './auth.js';
 
 export { getMyAgrees as getMyAgreements, getMyComments as getMyCommented } from './article.js';
-
-export { getCategoryList as getPublicCategories } from './category.js';
-
-export { getTermList as getPublicTerms } from './term.js';

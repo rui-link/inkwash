@@ -53,6 +53,7 @@ vi.mock('@inkwash/share', () => ({
   },
   regionOptions: [],
   formatDate: (v) => v,
+  PHONE_PATTERN: /^1[3-9]\d{9}$/,
 }));
 
 // 重置密码流程带 ElMessageBox.confirm：只替换它，其余保持 element-plus 真实现

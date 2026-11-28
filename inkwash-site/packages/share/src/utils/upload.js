@@ -15,15 +15,5 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-import { uploadFile } from '../api/file.js';
-
 export const COVER_FOLDER_TYPE = 5;
 export const MEDIA_FOLDER_TYPE = 3;
-
-export function uploadCover(file) {
-  return uploadFile(file, COVER_FOLDER_TYPE);
-}
-
-export function uploadMedia(file) {
-  return uploadFile(file, MEDIA_FOLDER_TYPE);
-}

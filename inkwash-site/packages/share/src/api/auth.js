@@ -41,10 +41,6 @@ export function registerByPassword(data) {
   return http.post('/auth/register/password', data);
 }
 
-export function registerBySms(data) {
-  return http.post('/auth/register/sms', data);
-}
-
 export function refreshToken(refreshToken, config = {}) {
   return http.post('/auth/token/refresh', refreshToken ? { refreshToken } : {}, config);
 }

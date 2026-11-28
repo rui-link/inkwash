@@ -162,6 +162,7 @@ import {
   verifyEmail,
   unbindAccount,
   getErrorMessage,
+  PHONE_PATTERN,
 } from '@inkwash/share';
 import { useAuthStore } from '@inkwash/share';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -338,7 +339,7 @@ const phoneRules = {
   phone: [
     { required: true, message: t('accountSecurity.newPhone'), trigger: 'blur' },
     {
-      pattern: /^1[3-9]\d{9}$/,
+      pattern: PHONE_PATTERN,
       message: t('accountSecurity.newPhone'),
       trigger: 'blur',
     },

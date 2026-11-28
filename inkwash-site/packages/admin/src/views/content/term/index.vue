@@ -100,11 +100,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // keep-alive include matches this name; must equal the route meta.componentName
 defineOptions({ name: 'ContentTerm' });
 import {
-  getTags,
-  getTag,
-  createTag,
-  updateTag,
-  deleteTag,
+  getTermList,
+  getTermDetail,
+  createTerm,
+  updateTerm,
+  deleteTerm,
   getErrorMessage,
   formatDateCell,
   BaseStatusMap,
@@ -147,7 +147,7 @@ const rules = {
 const fetchTags = async () => {
   loading.value = true;
   try {
-    const res = await getTags({
+    const res = await getTermList({
       page: pagination.page,
       size: pagination.size,
       name: searchForm.name,
@@ -181,7 +181,7 @@ const handleCreate = () => {
 
 const handleEdit = (row) => {
   dialogMode.value = 'edit';
-  getTag(row.id)
+  getTermDetail(row.id)
     .then((res) => {
       const data = res.data || res;
       Object.assign(form, {
@@ -203,7 +203,7 @@ const handleDelete = (row) => {
     type: 'warning',
   })
     .then(async () => {
-      await deleteTag(row.id);
+      await deleteTerm(row.id);
       ElMessage.success(t('term.deleteSuccess'));
       fetchTags();
     })
@@ -223,10 +223,10 @@ const handleSubmit = async () => {
         remark: form.remark,
       };
       if (dialogMode.value === 'create') {
-        await createTag(data);
+        await createTerm(data);
         ElMessage.success(t('term.createSuccess'));
       } else {
-        await updateTag(form.id, data);
+        await updateTerm(form.id, data);
         ElMessage.success(t('term.updateSuccess'));
       }
       dialogVisible.value = false;
