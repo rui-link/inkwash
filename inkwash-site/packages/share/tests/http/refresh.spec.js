@@ -3,13 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import http from '../../src/http/index.js';
 import { createTokenRefresher } from '../../src/http/refresh.js';
 
-const authMock = vi.hoisted(() => ({
-  refreshToken: vi.fn(() => Promise.resolve({ ok: true })),
-}));
-vi.doMock('../../src/api/auth.js', () => ({
-  refreshToken: authMock.refreshToken,
-}));
-
+const refreshCalls = [];
 const originalAdapter = http.defaults.adapter;
 
 afterEach(() => {
@@ -27,10 +21,14 @@ function mkResponse(status, data, config) {
   };
 }
 
-// 按请求 URL 分发响应：其它请求（/user 校验接口）依次消费 userTurns。
+// 按请求 URL 分发响应：刷新请求单独记录并直接成功，其它请求依次消费 userTurns。
 // 自定义 adapter 需自行对非 2xx 状态走 reject（axios 内置 adapter 内部才调用 settle）。
 function installAdapter(userTurns) {
   http.defaults.adapter = async (config) => {
+    if ((config.url || '').includes('/auth/token/refresh')) {
+      refreshCalls.push(config);
+      return mkResponse(200, { status: 200 }, config);
+    }
     const status = userTurns.length ? userTurns.shift() : 200;
     const response = mkResponse(status, { status }, config);
     if (status >= 400) {
@@ -124,11 +122,37 @@ describe('createTokenRefresher', () => {
 
     expect(refresh).toHaveBeenCalledTimes(1);
   });
+
+  it('silent owner failure still notifies a queued non-silent caller once', async () => {
+    let rejectRefresh;
+    const refresh = vi.fn(
+      () =>
+        new Promise((_, reject) => {
+          rejectRefresh = reject;
+        }),
+    );
+    const onFailure = vi.fn();
+    const refresher = createTokenRefresher({
+      performRefresh: refresh,
+      onRefreshSuccess: vi.fn(),
+      onRefreshFailure: onFailure,
+    });
+
+    const silent = refresher.refreshOnce({ silent: true });
+    const queued = refresher.refreshOnce();
+    const silentResult = expect(silent).rejects.toThrow('refresh failed');
+    const queuedResult = expect(queued).rejects.toThrow('refresh failed');
+    rejectRefresh(new Error('refresh failed'));
+    await Promise.all([silentResult, queuedResult]);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onFailure).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('401 响应拦截器', () => {
   beforeEach(() => {
-    authMock.refreshToken.mockReset();
+    refreshCalls.length = 0;
     localStorage.clear();
     window.location.hash = '#/login'; // forceLogout 时跳过页面跳转（jsdom 不支持导航）
   });
@@ -140,7 +164,8 @@ describe('401 响应拦截器', () => {
     const res = await http.get('/user');
 
     expect(res).toEqual({ status: 200 });
-    expect(authMock.refreshToken).toHaveBeenCalledTimes(1);
+    expect(refreshCalls).toHaveLength(1);
+    expect(refreshCalls[0].__skipAuthRefresh).toBe(true);
     expect(userTurns).toHaveLength(0);
   });
 
@@ -152,7 +177,7 @@ describe('401 响应拦截器', () => {
     await expect(a).resolves.toEqual({ status: 200 });
     await expect(b).resolves.toEqual({ status: 200 });
 
-    expect(authMock.refreshToken).toHaveBeenCalledTimes(1);
+    expect(refreshCalls).toHaveLength(1);
     expect(userTurns).toHaveLength(0);
   });
 
@@ -167,7 +192,7 @@ describe('401 响应拦截器', () => {
         response: { status: 401 },
       });
 
-      expect(authMock.refreshToken).toHaveBeenCalledTimes(1);
+      expect(refreshCalls).toHaveLength(1);
       expect(sessionEnded).toHaveBeenCalledTimes(1);
     } finally {
       window.removeEventListener('inkwash:session-ended', sessionEnded);
@@ -191,7 +216,7 @@ describe('401 响应拦截器', () => {
         response: { status: 401 },
       });
 
-      expect(authMock.refreshToken).not.toHaveBeenCalled();
+      expect(refreshCalls).toHaveLength(0);
       expect(sessionEnded).not.toHaveBeenCalled();
       expect(fakeLocation.href).toBe('http://localhost/');
       expect(userTurns).toHaveLength(0);

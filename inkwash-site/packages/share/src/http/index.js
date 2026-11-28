@@ -98,11 +98,11 @@ function forceLogout() {
 // 同一旧 cookie 的第二次轮换会被判定为重用（reuse detection）并吊销整个 token 家族，
 // 导致 F5 后必然强制登出。__skipAuthRefresh 让刷新 401 交由协调器的
 // onRefreshFailure（silent 调用时不触发）处理，而不是在拦截器里直接 forceLogout。
+// Refresh is issued here, not imported from api/auth.js: that module already
+// imports this file statically, so a dynamic import cannot split it into a
+// separate chunk and only creates an http <-> auth cycle.
 const refresher = createTokenRefresher({
-  performRefresh: async () => {
-    const { refreshToken } = await import('../api/auth.js');
-    return refreshToken(undefined, { __skipAuthRefresh: true });
-  },
+  performRefresh: () => http.post('/auth/token/refresh', {}, { __skipAuthRefresh: true }),
   onRefreshSuccess: () => {},
   onRefreshFailure: forceLogout,
 });

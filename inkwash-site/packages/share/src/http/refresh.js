@@ -18,7 +18,8 @@
 /**
  * 令牌静默刷新协调器：保证同一时刻只有一个刷新请求在途，并发 401 请求排队等待，
  * 刷新成功后续跑（由调用方重放原请求），失败则统一拒绝并通知失败。
- * `{ silent: true }` 的调用不通知 onRefreshFailure（如匿名访客 bootstrap 探测）。
+ * `{ silent: true }` 的调用自身不通知 onRefreshFailure（如匿名访客 bootstrap 探测），
+ * 但同批排队等待的非静默调用仍会触发唯一一次通知。
  */
 export function createTokenRefresher({ performRefresh, onRefreshSuccess, onRefreshFailure }) {
   let isRefreshing = false;
@@ -26,21 +27,26 @@ export function createTokenRefresher({ performRefresh, onRefreshSuccess, onRefre
 
   function flushQueue(error) {
     const pending = queue.splice(0);
+    let notified = false;
     for (const p of pending) {
-      if (error) p.reject(error);
-      else p.resolve();
+      if (error) {
+        if (p.silent === false) notified = true;
+        p.reject(error);
+      } else p.resolve();
     }
+    if (error && notified) onRefreshFailure();
+    return notified;
   }
 
-  function waitForRefresh() {
+  function waitForRefresh(silent) {
     return new Promise((resolve, reject) => {
-      queue.push({ resolve, reject });
+      queue.push({ resolve, reject, silent });
     });
   }
 
   function refreshOnce({ silent = false } = {}) {
     if (isRefreshing) {
-      return waitForRefresh();
+      return waitForRefresh(silent);
     }
     isRefreshing = true;
     return performRefresh()
@@ -49,8 +55,8 @@ export function createTokenRefresher({ performRefresh, onRefreshSuccess, onRefre
         flushQueue(null);
       })
       .catch((err) => {
-        flushQueue(err);
-        if (!silent) onRefreshFailure();
+        const queuedNotified = flushQueue(err);
+        if (!silent && !queuedNotified) onRefreshFailure();
         throw err;
       })
       .finally(() => {
