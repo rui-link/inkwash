@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-import { getMe, login, logout, refreshToken } from '../../src/api/auth.js';
+import { getMe, getProfile, login, logout } from '../../src/api/auth.js';
 import http from '../../src/http/index.js';
 import { useAuthStore } from '../../src/stores/auth.js';
 
@@ -11,7 +11,6 @@ vi.mock('../../src/api/auth.js', () => ({
   getMe: vi.fn(),
   getProfile: vi.fn(),
   getPermissions: vi.fn(),
-  refreshToken: vi.fn(),
 }));
 
 function unauthorizedError() {
@@ -21,6 +20,20 @@ function unauthorizedError() {
 }
 
 const cachedUser = { username: 'u', nickname: 'U' };
+const originalAdapter = http.defaults.adapter;
+let refreshCalls;
+
+function response(config, status) {
+  return { status, statusText: String(status), headers: {}, data: { status }, config, request: {} };
+}
+
+function httpError(config, status) {
+  const error = new Error('Request failed with status code ' + status);
+  error.response = response(config, status);
+  error.config = config;
+  error.isAxiosError = true;
+  return error;
+}
 
 function seedCache() {
   localStorage.setItem(
@@ -39,6 +52,11 @@ describe('useAuthStore bootstrap', () => {
     setActivePinia(createPinia());
     localStorage.clear();
     vi.clearAllMocks();
+    refreshCalls = [];
+  });
+
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter;
   });
 
   it('marks the session active and restores cached user info when /auth/me succeeds', async () => {
@@ -70,7 +88,10 @@ describe('useAuthStore bootstrap', () => {
 
   it('does not require a token refresh when /auth/me 401s as a guest', async () => {
     getMe.mockRejectedValue(unauthorizedError());
-    refreshToken.mockRejectedValue(Object.assign(new Error('no session'), { response: { status: 400 } }));
+    http.defaults.adapter = async (config) => {
+      refreshCalls.push(config);
+      throw httpError(config, 400);
+    };
 
     const store = useAuthStore();
     const ok = await store.bootstrap();
@@ -79,23 +100,24 @@ describe('useAuthStore bootstrap', () => {
     expect(store.isLoggedIn).toBe(false);
     expect(getMe).toHaveBeenCalledTimes(1);
     expect(getMe).toHaveBeenCalledWith({ __skipAuthRefresh: true });
-    expect(refreshToken).toHaveBeenCalledTimes(1);
-    expect(refreshToken).toHaveBeenCalledWith(undefined, {
-      __skipAuthRefresh: true,
-    });
+    expect(refreshCalls).toHaveLength(1);
+    expect(refreshCalls[0].__skipAuthRefresh).toBe(true);
   });
 
   it('silently restores the session when the refresh cookie is valid but the access token expired', async () => {
     seedCache();
     getMe.mockRejectedValueOnce(unauthorizedError()).mockResolvedValueOnce({ userId: 1, identity: 'admin' });
-    refreshToken.mockResolvedValue({});
+    http.defaults.adapter = async (config) => {
+      refreshCalls.push(config);
+      return response(config, 200);
+    };
 
     const store = useAuthStore();
     const ok = await store.bootstrap();
 
     expect(ok).toBe(true);
     expect(store.isLoggedIn).toBe(true);
-    expect(refreshToken).toHaveBeenCalledTimes(1);
+    expect(refreshCalls).toHaveLength(1);
     expect(getMe).toHaveBeenCalledTimes(2);
   });
 
@@ -142,7 +164,6 @@ describe('useAuthStore bootstrap', () => {
   });
 
   it('routes the bootstrap silent refresh and the interceptor 401 refresh through one single-flight request', async () => {
-    const originalAdapter = http.defaults.adapter;
     getMe.mockRejectedValueOnce(unauthorizedError()).mockResolvedValue({ userId: 1, identity: 'admin' });
 
     // One shared, slow refresh promise: both channels must await the SAME in-flight call,
@@ -152,36 +173,29 @@ describe('useAuthStore bootstrap', () => {
     const refreshPromise = new Promise((resolve) => {
       resolveRefresh = resolve;
     });
-    refreshToken.mockReturnValue(refreshPromise);
 
     let userCalls = 0;
     http.defaults.adapter = async (config) => {
-      const status = config.url.includes('/user') && ++userCalls === 1 ? 401 : 200;
-      const response = { status, statusText: String(status), headers: {}, data: { status }, config, request: {} };
-      if (status >= 400) {
-        const error = new Error('Request failed with status code ' + status);
-        error.response = response;
-        error.config = config;
-        error.isAxiosError = true;
-        throw error;
+      if ((config.url || '').includes('/auth/token/refresh')) {
+        refreshCalls.push(config);
+        await refreshPromise;
+        return response(config, 200);
       }
-      return response;
+      const status = config.url.includes('/user') && ++userCalls === 1 ? 401 : 200;
+      if (status >= 400) throw httpError(config, status);
+      return response(config, status);
     };
 
-    try {
-      const store = useAuthStore();
-      const boot = store.bootstrap();
-      const req = http.get('/user');
-      await new Promise((r) => setTimeout(r, 0));
-      resolveRefresh({});
-      const [ok, res] = await Promise.all([boot, req]);
+    const store = useAuthStore();
+    const boot = store.bootstrap();
+    const req = http.get('/user');
+    await new Promise((r) => setTimeout(r, 0));
+    resolveRefresh({});
+    const [ok, res] = await Promise.all([boot, req]);
 
-      expect(ok).toBe(true);
-      expect(res).toEqual({ status: 200 });
-      expect(refreshToken).toHaveBeenCalledTimes(1);
-    } finally {
-      http.defaults.adapter = originalAdapter;
-    }
+    expect(ok).toBe(true);
+    expect(res).toEqual({ status: 200 });
+    expect(refreshCalls).toHaveLength(1);
   });
 });
 
@@ -201,6 +215,18 @@ describe('useAuthStore login/logout/session events', () => {
 
     expect(login).toHaveBeenCalledTimes(1);
     expect(getMe).toHaveBeenCalledTimes(1);
+    expect(store.isLoggedIn).toBe(true);
+  });
+
+  it('establishes a QR session with one bootstrap and no ticket exchange', async () => {
+    getMe.mockResolvedValue({ userId: 1, identity: 'admin' });
+    const store = useAuthStore();
+
+    await store.establishSession({ kind: 'qr', credentials: { ticket: 'qr-ticket' } });
+
+    expect(getMe).toHaveBeenCalledTimes(1);
+    expect(getMe).toHaveBeenCalledWith({ __skipAuthRefresh: true });
+    expect(getProfile).not.toHaveBeenCalled();
     expect(store.isLoggedIn).toBe(true);
   });
 

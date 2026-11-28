@@ -172,6 +172,18 @@ export const useAuthStore = defineStore('auth', () => {
     });
   }
 
+  /**
+   * 按登录渠道建立会话，只复用现有调用序列，不合并路径：
+   * - password / sms：login 接口 + bootstrap + 后台用户信息
+   * - qr / oauth：扫码组件或弹窗已完成换票/写入 Cookie，只 bootstrap
+   */
+  async function establishSession({ kind, credentials } = {}) {
+    if (kind === 'password' || kind === 'sms') {
+      return login(credentials);
+    }
+    return bootstrap();
+  }
+
   async function logout() {
     try {
       await logoutApi();
@@ -212,6 +224,7 @@ export const useAuthStore = defineStore('auth', () => {
     userInfoLoaded,
     lastSyncedAt,
     login,
+    establishSession,
     logout,
     getUserInfo,
     bootstrap,

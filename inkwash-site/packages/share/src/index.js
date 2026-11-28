@@ -23,6 +23,8 @@ export * from './stores/index.js';
 
 export * from './utils/index.js';
 
+export * from './login/index.js';
+
 export { default as UserAvatar } from './components/UserAvatar.vue';
 export { default as AvatarUploader } from './components/AvatarUploader.vue';
 export { MdEditor } from 'md-editor-v3';
