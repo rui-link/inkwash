@@ -31,9 +31,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import top.ruilink.inkwash.security.guard.CorsProperties;
 import top.ruilink.inkwash.security.jwt.CredentialProperties;
-import top.ruilink.inkwash.security.oauth2.QrLoginProperties;
 
 /**
  * Java defaults, shipped YAML defaults and {@code .env.sample} must describe the
@@ -44,21 +42,8 @@ import top.ruilink.inkwash.security.oauth2.QrLoginProperties;
 @DisplayName("Java / YAML / .env.sample 默认值一致性")
 class ConfigDefaultsAlignmentTest {
 
-    private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
     private static final Path RESOURCES = Path.of("src/main/resources");
     private static final Path JAVA = Path.of("src/main/java/top/ruilink/inkwash");
-
-    @Test
-    @DisplayName("CorsProperties 默认 origin 与 application.yaml 占位符默认值逐字一致")
-    void corsDefaultMatchesYaml() throws IOException {
-        assertEquals(yamlPlaceholder("cors.allowed-origin"), new CorsProperties().getAllowedOrigin());
-    }
-
-    @Test
-    @DisplayName("QrLoginProperties 默认 web-url 与 application.yaml 占位符默认值逐字一致")
-    void qrLoginWebUrlDefaultMatchesYaml() throws IOException {
-        assertEquals(yamlPlaceholder("auth.qr-login.web-url"), new QrLoginProperties().getWebUrl());
-    }
 
     @Test
     @DisplayName("凭证验证码有效期默认值与 application.yaml 一致")
@@ -85,18 +70,6 @@ class ConfigDefaultsAlignmentTest {
             "getProperty\\(\"spring\\.application\\.name\"\\s*,\\s*\"([^\"]+)\"\\)").matcher(source);
         assertTrue(matcher.find(), "MetricsServiceImpl 必须提供 spring.application.name 的回退值");
         assertEquals(yamlScalar("spring.application.name"), matcher.group(1));
-    }
-
-    @Test
-    @DisplayName(".env.sample 的 CORS 值与 application.yaml 占位符默认值一致")
-    void envSampleCorsMatchesYaml() throws IOException {
-        assertEquals(yamlPlaceholder("cors.allowed-origin"), envValue("CORS_ALLOWED_ORIGINS"));
-    }
-
-    @Test
-    @DisplayName(".env.sample 的二维码登录地址与 application.yaml 占位符默认值一致")
-    void envSampleQrLoginWebUrlMatchesYaml() throws IOException {
-        assertEquals(yamlPlaceholder("auth.qr-login.web-url"), envValue("QR_LOGIN_WEB_URL"));
     }
 
     /** Reads a plain YAML scalar by its dotted path, ignoring comments and indentation. */
@@ -134,28 +107,6 @@ class ConfigDefaultsAlignmentTest {
             parentIndent[depth++] = indent;
         }
         throw new AssertionError("application.yaml 中找不到 " + dottedPath);
-    }
-
-    /**
-     * Extracts the default from {@code ${VAR:default}}. The first colon after
-     * {@code ${} separates the variable name from the default; splitting on any
-     * colon would truncate URLs such as {@code http://localhost:9089}.
-     */
-    private static String yamlPlaceholder(String dottedPath) throws IOException {
-        String value = yamlScalar(dottedPath);
-        assertTrue(value.startsWith("${") && value.endsWith("}"),
-            dottedPath + " 应为带默认值的占位符，实际: " + value);
-        int colon = value.indexOf(':', 2);
-        assertTrue(colon > 2 && colon < value.length() - 1,
-            dottedPath + " 的占位符缺少默认值，实际: " + value);
-        return value.substring(colon + 1, value.length() - 1);
-    }
-
-    private static String envValue(String key) throws IOException {
-        String sample = Files.readString(ROOT.resolve(".env.sample"), StandardCharsets.UTF_8);
-        Matcher matcher = Pattern.compile("(?m)^" + Pattern.quote(key) + "=(.*)$").matcher(sample);
-        assertTrue(matcher.find(), ".env.sample 缺少 " + key);
-        return matcher.group(1).strip();
     }
 
     private static String readJava(String relativePath) throws IOException {

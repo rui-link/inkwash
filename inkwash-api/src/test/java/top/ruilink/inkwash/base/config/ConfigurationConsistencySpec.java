@@ -55,7 +55,7 @@ class ConfigurationConsistencySpec {
 
     private static final Path JAVA = Path.of("src/main/java/top/ruilink/inkwash");
     private static final Path RESOURCES = Path.of("src/main/resources");
-    private static final Path ROOT = Path.of("..");
+    private static final Path ROOT = Path.of(".").toAbsolutePath().normalize();
 
     @Test
     @DisplayName("cache.type 只在 CacheConsts 中定义，六个条件注解引用同一常量")

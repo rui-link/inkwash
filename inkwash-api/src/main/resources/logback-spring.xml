@@ -7,41 +7,46 @@
     pattern 携带 MDC traceId 以便跨系统检索。
 -->
 <configuration>
-  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+	<include resource="org/springframework/boot/logging/logback/defaults.xml" />
 
-  <springProfile name="prod">
-    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+	<springProfile name="prod">
+		<include
+			resource="org/springframework/boot/logging/logback/console-appender.xml" />
 
-    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-      <file>logs/inkwash.log</file>
-      <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-        <fileNamePattern>logs/inkwash.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
-        <maxFileSize>100MB</maxFileSize>
-        <maxHistory>30</maxHistory>
-        <totalSizeCap>3GB</totalSizeCap>
-      </rollingPolicy>
-      <encoder>
-        <charset>UTF-8</charset>
-        <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} [%X{traceId:-}] - %msg%n%wEx</pattern>
-      </encoder>
-    </appender>
+		<appender name="FILE"
+			class="ch.qos.logback.core.rolling.RollingFileAppender">
+			<file>logs/inkwash.log</file>
+			<rollingPolicy
+				class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+				<fileNamePattern>logs/inkwash.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
+				<maxFileSize>100MB</maxFileSize>
+				<maxHistory>30</maxHistory>
+				<totalSizeCap>3GB</totalSizeCap>
+			</rollingPolicy>
+			<encoder>
+				<charset>UTF-8</charset>
+				<pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level
+					%logger{36} [%X{traceId:-}] - %msg%n%wEx</pattern>
+			</encoder>
+		</appender>
 
-    <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
-      <queueSize>1024</queueSize>
-      <discardingThreshold>0</discardingThreshold>
-      <appender-ref ref="FILE"/>
-    </appender>
+		<appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+			<queueSize>1024</queueSize>
+			<discardingThreshold>0</discardingThreshold>
+			<appender-ref ref="FILE" />
+		</appender>
 
-    <root level="INFO">
-      <appender-ref ref="CONSOLE"/>
-      <appender-ref ref="ASYNC_FILE"/>
-    </root>
-  </springProfile>
+		<root level="INFO">
+			<appender-ref ref="CONSOLE" />
+			<appender-ref ref="ASYNC_FILE" />
+		</root>
+	</springProfile>
 
-  <springProfile name="!prod">
-    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
-    <root level="INFO">
-      <appender-ref ref="CONSOLE"/>
-    </root>
-  </springProfile>
+	<springProfile name="!prod">
+		<include
+			resource="org/springframework/boot/logging/logback/console-appender.xml" />
+		<root level="INFO">
+			<appender-ref ref="CONSOLE" />
+		</root>
+	</springProfile>
 </configuration>

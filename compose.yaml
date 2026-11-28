@@ -16,8 +16,8 @@ services:
     image: inkwash/api:local
     restart: unless-stopped
     env_file:
-      # 仓库根目录的 .env；不存在时仍可启动（生产参数必须由部署环境注入）
-      - path: .env
+      # inkwash-api 模块目录下的 .env；不存在时仍可启动（生产参数必须由部署环境注入）
+      - path: inkwash-api/.env
         required: false
     environment:
       SPRING_PROFILES_ACTIVE: prod

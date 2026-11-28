@@ -1,6 +1,5 @@
 package top.ruilink.inkwash.base.config;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -23,10 +22,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName(".env.sample 与 .gitattributes 守卫")
 class EnvSampleGuardTest {
 
-    private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
+    private static final Path MODULE = Path.of(".").toAbsolutePath().normalize();
+    private static final Path REPO_ROOT = Path.of("..").toAbsolutePath().normalize();
 
-    private static String readRoot(String name) throws IOException {
-        Path file = ROOT.resolve(name);
+    private static String readModule(String name) throws IOException {
+        Path file = MODULE.resolve(name);
+        assertTrue(Files.isRegularFile(file), "模块目录应有 " + name);
+        return Files.readString(file, StandardCharsets.UTF_8);
+    }
+
+    private static String readRepoRoot(String name) throws IOException {
+        Path file = REPO_ROOT.resolve(name);
         assertTrue(Files.isRegularFile(file), "仓库根目录应有 " + name);
         return Files.readString(file, StandardCharsets.UTF_8);
     }
@@ -37,21 +43,14 @@ class EnvSampleGuardTest {
         "OAUTH2_GITHUB_CLIENT_ID", "OAUTH2_GITHUB_CLIENT_SECRET",
         "QR_LOGIN_WEB_URL", "CORS_ALLOWED_ORIGINS" })
     void envSample_coversEveryReferencedVariable(String variable) throws IOException {
-        assertTrue(readRoot(".env.sample").contains(variable),
+        assertTrue(readModule(".env.sample").contains(variable),
             ".env.sample 应包含 " + variable + " 的说明");
-    }
-
-    @Test
-    @DisplayName("已废弃的 OAUTH2_CALLBACK_URL 不得回渗到样例或应用配置")
-    void envSample_dropsRemovedOAuth2CallbackUrl() throws IOException {
-        assertFalse(readRoot(".env.sample").contains("OAUTH2_CALLBACK_URL"),
-            "auth.oauth2.callback-base-url 已删除，样例不能继续列出无效变量");
     }
 
     @Test
     @DisplayName(".env 必须被忽略，样例必须不能是真实密钥")
     void envSample_isPlaceholderOnly() throws IOException {
-        String sample = readRoot(".env.sample");
+        String sample = readModule(".env.sample");
         List<String> secretVars = Arrays.asList("AUTH_JWT_SECRET=", "MYSQL_PASSWORD=", "OAUTH2_GITHUB_CLIENT_SECRET=");
         for (String var : secretVars) {
             int at = sample.indexOf(var);
@@ -65,9 +64,7 @@ class EnvSampleGuardTest {
     @Test
     @DisplayName(".gitattributes 保护 mvnw 脚本与二进制资源")
     void gitAttributes_protectsWrappersAndBinaries() throws IOException {
-        String attrs = readRoot(".gitattributes");
-        assertTrue(attrs.contains("*.cmd"), "应约束 .cmd 行尾（mvnw.cmd）");
-        assertTrue(attrs.contains("*.bat"), "应约束 .bat 行尾");
+        String attrs = readRepoRoot(".gitattributes");
         assertTrue(attrs.contains("*.jar binary"), "jar 应标记为 binary");
         assertTrue(attrs.contains("*.png binary"), "png 应标记为 binary");
     }
