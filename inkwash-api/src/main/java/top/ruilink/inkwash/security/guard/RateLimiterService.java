@@ -63,7 +63,10 @@ public class RateLimiterService {
      */
     public boolean tryConsume(String key, int count, int durationSeconds) {
         Bucket bucket = buckets.get(key,
-            k -> Bucket.builder().addLimit(Bandwidth.simple(count, Duration.ofSeconds(durationSeconds))).build());
+            _ -> Bucket.builder()
+                .addLimit(Bandwidth.builder().capacity(count)
+                    .refillGreedy(count, Duration.ofSeconds(durationSeconds)).build())
+                .build());
         return bucket.tryConsume(1);
     }
 
