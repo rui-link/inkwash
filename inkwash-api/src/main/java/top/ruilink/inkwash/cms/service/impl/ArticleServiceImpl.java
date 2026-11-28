@@ -19,7 +19,6 @@ package top.ruilink.inkwash.cms.service.impl;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
@@ -50,7 +49,6 @@ import top.ruilink.inkwash.cms.convert.TermConverter;
 import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.domain.Category;
 import top.ruilink.inkwash.cms.domain.Term;
-import top.ruilink.inkwash.cms.enums.ArticleStatus;
 import top.ruilink.inkwash.cms.event.ArticleNoticeEvent;
 import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CategoryMapper;
@@ -59,6 +57,7 @@ import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.mapper.InteractionMapper;
 import top.ruilink.inkwash.cms.mapper.TermMapper;
 import top.ruilink.inkwash.cms.service.ArticleService;
+import top.ruilink.inkwash.cms.service.ArticleTransitionPolicy;
 import top.ruilink.inkwash.cms.service.ArticleViewResolver;
 import top.ruilink.inkwash.cms.service.SensitiveService;
 import top.ruilink.inkwash.security.guard.XssUtil;
@@ -249,10 +248,9 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         Long currentUserId = CurrentUserProvider.getCurrentUserId();
-
-        if (!article.getAuthorId().equals(currentUserId)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_owner");
-        }
+        ArticleTransitionPolicy.Transition transition = ArticleTransitionPolicy
+            .forAction(ArticleTransitionPolicy.Action.SUBMIT);
+        ArticleTransitionPolicy.assertActorAllowed(transition, article, currentUserId, false);
 
         // One read, not two: the matcher owns the word list it was built from, so
         // resolving
@@ -266,8 +264,7 @@ public class ArticleServiceImpl implements ArticleService {
         article.submit();
         article.setUpdater(currentUserId);
         applyTransition(article, expected);
-        eventPublisher.publishEvent(new ArticleNoticeEvent(article.getId(), article.getTitle(), article.getAuthorId(),
-            ArticleStatus.PENDING.getCode(), currentUserId, currentNickname(), null));
+        publishNotice(article, transition, currentUserId, null);
         log.info("提交文章审核, articleId={}, authorId={}", articleId, currentUserId);
         return toView(article);
     }
@@ -281,9 +278,9 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         Long currentUserId = CurrentUserProvider.getCurrentUserId();
-        if (!article.getAuthorId().equals(currentUserId)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_owner");
-        }
+        ArticleTransitionPolicy.Transition transition = ArticleTransitionPolicy
+            .forAction(ArticleTransitionPolicy.Action.RESUBMIT);
+        ArticleTransitionPolicy.assertActorAllowed(transition, article, currentUserId, false);
 
         assertNoSensitiveWords(article);
 
@@ -292,8 +289,7 @@ public class ArticleServiceImpl implements ArticleService {
         article.setUpdater(currentUserId);
         applyTransition(article, expected);
         // 重提也要让审核员收到待审核提醒。
-        eventPublisher.publishEvent(new ArticleNoticeEvent(article.getId(), article.getTitle(), article.getAuthorId(),
-            ArticleStatus.PENDING.getCode(), currentUserId, currentNickname(), null));
+        publishNotice(article, transition, currentUserId, null);
         log.info("驳回后重新送审, articleId={}, authorId={}", articleId, currentUserId);
         return toView(article);
     }
@@ -306,15 +302,15 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        if (!article.canReview()) {
-            throw new BusinessException("error.article.review_requires_pending");
+        ArticleTransitionPolicy.Transition transition = ArticleTransitionPolicy
+            .forAction(approved ? ArticleTransitionPolicy.Action.APPROVE : ArticleTransitionPolicy.Action.REJECT);
+        if (article.getStatus() != transition.from()) {
+            throw new BusinessException(transition.errorCode());
         }
 
         // 自我审核防护：作者不得审核自己提交的文章（职责分离）
         Long currentUserId = CurrentUserProvider.getCurrentUserId();
-        if (Objects.equals(article.getAuthorId(), currentUserId)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_reviewable_self");
-        }
+        ArticleTransitionPolicy.assertActorAllowed(transition, article, currentUserId, false);
 
         int expected = article.getStatus().getCode();
         if (approved) {
@@ -324,8 +320,7 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         applyTransition(article, expected);
-        eventPublisher.publishEvent(new ArticleNoticeEvent(article.getId(), article.getTitle(), article.getAuthorId(),
-            article.getStatus().getCode(), currentUserId, currentNickname(), proposal));
+        publishNotice(article, transition, currentUserId, proposal);
 
         log.info("审核文章, articleId={}, approved={}", articleId, approved);
         return toView(article);
@@ -339,20 +334,20 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("error.article.not_found");
         }
 
-        if (!article.canPublish()) {
-            throw new BusinessException("error.article.publish_requires_approved");
+        ArticleTransitionPolicy.Transition transition = ArticleTransitionPolicy
+            .forAction(ArticleTransitionPolicy.Action.PUBLISH);
+        if (article.getStatus() != transition.from()) {
+            throw new BusinessException(transition.errorCode());
         }
 
         // 自我发布防护：作者不得发布自己提交的文章
-        if (Objects.equals(article.getAuthorId(), CurrentUserProvider.getCurrentUserId())) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "error.article.not_publishable_self");
-        }
+        Long currentUserId = CurrentUserProvider.getCurrentUserId();
+        ArticleTransitionPolicy.assertActorAllowed(transition, article, currentUserId, false);
 
         int expected = article.getStatus().getCode();
         article.publish();
         applyTransition(article, expected);
-        eventPublisher.publishEvent(new ArticleNoticeEvent(article.getId(), article.getTitle(), article.getAuthorId(),
-            ArticleStatus.PUBLISHED.getCode(), null, null, null));
+        publishNotice(article, transition, currentUserId, null);
 
         log.info("发布文章, articleId={}", articleId);
         return toView(article);
@@ -368,6 +363,9 @@ public class ArticleServiceImpl implements ArticleService {
 
         Long currentUserId = CurrentUserProvider.getCurrentUserId();
         boolean isAdmin = CurrentUserProvider.isAdmin();
+        ArticleTransitionPolicy.Transition transition = ArticleTransitionPolicy
+            .forAction(ArticleTransitionPolicy.Action.RETRACT);
+        ArticleTransitionPolicy.assertActorAllowed(transition, article, currentUserId, isAdmin);
 
         int expected = article.getStatus().getCode();
         article.retract(currentUserId, isAdmin);
@@ -491,6 +489,19 @@ public class ArticleServiceImpl implements ArticleService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Publishes the notice event described by the transition row. A transition
+     * without an operator flag (publish) emits null operator, name and opinion;
+     * retract has no event status and never reaches this method.
+     */
+    private void publishNotice(Article article, ArticleTransitionPolicy.Transition transition, Long operatorId,
+        String opinion) {
+        Long eventOperator = transition.eventHasOperator() ? operatorId : null;
+        String eventOperatorName = transition.eventHasOperator() ? currentNickname() : null;
+        eventPublisher.publishEvent(new ArticleNoticeEvent(article.getId(), article.getTitle(), article.getAuthorId(),
+            transition.eventStatus().getCode(), eventOperator, eventOperatorName, opinion));
     }
 
     private void syncTerms(Article article) {

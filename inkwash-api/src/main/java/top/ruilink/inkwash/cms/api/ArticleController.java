@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.annotation.JsonView;
@@ -48,6 +47,7 @@ import top.ruilink.inkwash.cms.api.view.ArticleView;
 import top.ruilink.inkwash.cms.api.view.CommentView;
 import top.ruilink.inkwash.cms.api.view.TallyView;
 import top.ruilink.inkwash.cms.service.ArticleService;
+import top.ruilink.inkwash.cms.service.ArticleTransitionPolicy;
 import top.ruilink.inkwash.cms.service.CommentService;
 import top.ruilink.inkwash.cms.service.InteractionService;
 
@@ -271,9 +271,7 @@ public class ArticleController {
             throw new BusinessException("error.validation.param");
         }
         boolean approved = request.getApproved();
-        if (!approved && !StringUtils.hasText(request.getOpinion())) {
-            throw new BusinessException("error.validation.param");
-        }
+        ArticleTransitionPolicy.validateOpinion(approved, request.getOpinion());
         ArticleView result = articleService.reviewArticle(id, approved, approved ? "" : request.getOpinion());
         return ResponseEntity.ok(result);
     }
