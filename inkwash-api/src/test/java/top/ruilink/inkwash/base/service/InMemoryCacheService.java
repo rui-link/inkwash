@@ -46,7 +46,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public void put(String key, Object value, Duration ttl) {
+    public void putEntry(String key, Object value, Duration ttl) {
         expiries.put(key, ttl);
         store.put(key, new Entry(value, deadlineOf(ttl)));
     }
@@ -61,7 +61,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public <T> T get(String key, Class<T> type) {
+    public <T> T getEntry(String key, Class<T> type) {
         Entry entry = liveEntry(key);
         return entry != null && type.isInstance(entry.value()) ? type.cast(entry.value()) : null;
     }
@@ -103,7 +103,7 @@ public final class InMemoryCacheService implements CacheService {
     }
 
     @Override
-    public Long getLong(String key) {
+    public Long getLongValue(String key) {
         Entry entry = liveEntry(key);
         return entry != null && entry.value() instanceof Number number ? number.longValue() : null;
     }

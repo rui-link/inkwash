@@ -32,7 +32,7 @@ public interface CacheService {
      * Writes with an explicit TTL. Every cache entry must expire; there is no
      * no-TTL overload, so a caller cannot accidentally create a permanent key.
      */
-    void put(String key, Object value, Duration ttl);
+    void putEntry(String key, Object value, Duration ttl);
 
     /**
      * Atomically writes only when the key is absent. Returns {@code true} when this
@@ -41,7 +41,7 @@ public interface CacheService {
      */
     boolean putIfAbsent(String key, Object value, Duration ttl);
 
-    <T> T get(String key, Class<T> type);
+    <T> T getEntry(String key, Class<T> type);
 
     void delete(String key);
 
@@ -59,13 +59,13 @@ public interface CacheService {
 
     /**
      * Arms (or re-arms) a TTL for an existing or future key, so counter-style keys
-     * created outside {@link #put(String, Object, Duration)} stay bounded. Returns {@code false} in Redis
+     * created outside {@link #putEntry(String, Object, Duration)} stay bounded. Returns {@code false} in Redis
      * when the key does not exist; the Caffeine back-end schedules eviction and
      * also applies to keys written afterwards.
      */
     boolean setTtl(String key, Duration ttl);
 
-    Long getLong(String key);
+    Long getLongValue(String key);
 
     /**
      * Atomically adds a member to the set stored under {@code key} and (re)arms

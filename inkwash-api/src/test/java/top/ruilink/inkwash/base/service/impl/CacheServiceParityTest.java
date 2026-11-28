@@ -50,8 +50,8 @@ class CacheServiceParityTest {
     @DisplayName("Caffeine 实现按 CacheConsts 的 general/generalTtl 名称解析缓存，不再持有私有字面量")
     void caffeineResolvesCachesByNameFromCacheConsts() {
         CaffeineCacheServiceImpl service = caffeine();
-        service.put("parity-key", "value", Duration.ofMinutes(1));
-        assertEquals("value", service.get("parity-key", String.class));
+        service.putEntry("parity-key", "value", Duration.ofMinutes(1));
+        assertEquals("value", service.getEntry("parity-key", String.class));
 
         // The implementation asks the manager for the CacheConsts name: when only
         // GENERAL_CACHE is registered, a write still needs GENERAL_TTL_CACHE and
@@ -60,7 +60,7 @@ class CacheServiceParityTest {
         partialManager.setCacheNames(List.of(GENERAL_CACHE));
         CaffeineCacheServiceImpl withoutTtlCache = new CaffeineCacheServiceImpl(partialManager);
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-            () -> withoutTtlCache.put("parity-key", "value", Duration.ofMinutes(1)));
+            () -> withoutTtlCache.putEntry("parity-key", "value", Duration.ofMinutes(1)));
         assertTrue(failure.getMessage().contains(GENERAL_TTL_CACHE), failure.getMessage());
     }
 

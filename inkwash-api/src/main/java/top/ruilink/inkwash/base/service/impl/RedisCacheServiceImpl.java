@@ -64,7 +64,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void put(String key, Object value, Duration ttl) {
+    public void putEntry(String key, Object value, Duration ttl) {
         try {
             String json = objectMapper.writeValueAsString(value);
             redisTemplate.opsForValue().set(key, json, ttl);
@@ -88,7 +88,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public <T> T get(String key, Class<T> type) {
+    public <T> T getEntry(String key, Class<T> type) {
         String json = redisTemplate.opsForValue().get(key);
         if (json == null)
             return null;
@@ -135,7 +135,7 @@ public class RedisCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public Long getLong(String key) {
+    public Long getLongValue(String key) {
         String val = redisTemplate.opsForValue().get(key);
         if (val == null)
             return null;

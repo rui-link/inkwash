@@ -55,7 +55,7 @@ public class VerifyCodeStore {
      */
     public void save(String key, String code, long expireMinutes) {
         Duration ttl = ttlOf(expireMinutes);
-        cacheService.put(AuthConsts.VERIFY_CODE_PREFIX + key,
+        cacheService.putEntry(AuthConsts.VERIFY_CODE_PREFIX + key,
             new Entry(code, System.currentTimeMillis() + ttl.toMillis(), ttl.toSeconds()), ttl);
         cacheService.delete(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
     }
@@ -68,7 +68,7 @@ public class VerifyCodeStore {
         if (key == null || code == null) {
             return false;
         }
-        Entry entry = cacheService.get(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
+        Entry entry = cacheService.getEntry(AuthConsts.VERIFY_CODE_PREFIX + key, Entry.class);
         if (entry == null || entry.isExpired()) {
             discard(key);
             return false;
@@ -83,7 +83,7 @@ public class VerifyCodeStore {
         }
         cacheService.incrementAndGet(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, 1);
         cacheService.setTtl(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key, Duration.ofSeconds(Math.max(1, entry.ttlSeconds())));
-        Long attempts = cacheService.getLong(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
+        Long attempts = cacheService.getLongValue(AuthConsts.VERIFY_CODE_ATTEMPTS_PREFIX + key);
         if (attempts != null && attempts >= MAX_ATTEMPTS) {
             discard(key);
         }

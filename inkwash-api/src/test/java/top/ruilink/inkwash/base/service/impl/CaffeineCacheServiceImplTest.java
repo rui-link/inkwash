@@ -51,7 +51,7 @@ class CaffeineCacheServiceImplTest {
 
     @Test
     void containsKey_OnTtlCache_WhenPresent_ReturnsTrue() {
-        service.put("ttl-key", "value", Duration.ofMinutes(1));
+        service.putEntry("ttl-key", "value", Duration.ofMinutes(1));
 
         assertTrue(service.containsKey("ttl-key"));
     }
@@ -63,13 +63,13 @@ class CaffeineCacheServiceImplTest {
 
     @Test
     void containsKey_ChecksWithoutMutatingOrCreatingEntries() {
-        service.put("ttl-key", "value", Duration.ofMinutes(1));
+        service.putEntry("ttl-key", "value", Duration.ofMinutes(1));
 
         assertTrue(service.containsKey("ttl-key"));
         assertFalse(service.containsKey("missing-key"));
         assertEquals(0, nativeCacheSize(GENERAL_CACHE));
         assertEquals(1, nativeCacheSize(GENERAL_TTL_CACHE));
-        assertEquals("value", service.get("ttl-key", String.class));
+        assertEquals("value", service.getEntry("ttl-key", String.class));
     }
 
     @Test
@@ -77,7 +77,7 @@ class CaffeineCacheServiceImplTest {
         assertTrue(service.putIfAbsent("cas-key", "first", Duration.ofMinutes(1)));
 
         assertTrue(service.containsKey("cas-key"));
-        assertEquals("first", service.get("cas-key", String.class));
+        assertEquals("first", service.getEntry("cas-key", String.class));
     }
 
     @Test
@@ -86,7 +86,7 @@ class CaffeineCacheServiceImplTest {
 
         assertFalse(service.putIfAbsent("cas-key", "second", Duration.ofMinutes(1)));
 
-        assertEquals("first", service.get("cas-key", String.class));
+        assertEquals("first", service.getEntry("cas-key", String.class));
     }
 
     @Test
@@ -114,7 +114,7 @@ class CaffeineCacheServiceImplTest {
         Thread.sleep(700);
 
         assertFalse(service.containsKey("counter-key"));
-        assertNull(service.get("counter-key", Object.class));
+        assertNull(service.getEntry("counter-key", Object.class));
     }
 
     @Test
@@ -127,20 +127,20 @@ class CaffeineCacheServiceImplTest {
 
     @Test
     void putWithTtl_valueExpiresAfterTtl() throws Exception {
-        service.put("expiring-key", "value", Duration.ofMillis(200));
+        service.putEntry("expiring-key", "value", Duration.ofMillis(200));
 
         assertTrue(service.containsKey("expiring-key"));
-        assertEquals("value", service.get("expiring-key", String.class));
+        assertEquals("value", service.getEntry("expiring-key", String.class));
 
         Thread.sleep(700);
 
         assertFalse(service.containsKey("expiring-key"));
-        assertNull(service.get("expiring-key", Object.class));
+        assertNull(service.getEntry("expiring-key", Object.class));
     }
 
     @Test
     void putWithTtl_physicallyEvictsEntryAfterTtl() throws Exception {
-        service.put("expiring-key", "value", Duration.ofMillis(200));
+        service.putEntry("expiring-key", "value", Duration.ofMillis(200));
 
         awaitSize(GENERAL_TTL_CACHE, 1, 1000);
         awaitSize(GENERAL_TTL_CACHE, 0, 3000);
@@ -148,7 +148,7 @@ class CaffeineCacheServiceImplTest {
 
     @Test
     void putWithNullTtl_appliesCacheWideDefaultTtl() {
-        service.put("default-key", "value", null);
+        service.putEntry("default-key", "value", null);
 
         Instant deadline = service.deadlineOf("default-key");
         assertNotNull(deadline);
@@ -161,13 +161,13 @@ class CaffeineCacheServiceImplTest {
 
     @Test
     void putWithLongerTtl_supersedesEarlierShorterTtl() throws Exception {
-        service.put("key", "value", Duration.ofMillis(100));
-        service.put("key", "value2", Duration.ofMinutes(5));
+        service.putEntry("key", "value", Duration.ofMillis(100));
+        service.putEntry("key", "value2", Duration.ofMinutes(5));
 
         Thread.sleep(400);
 
         assertTrue(service.containsKey("key"));
-        assertEquals("value2", service.get("key", String.class));
+        assertEquals("value2", service.getEntry("key", String.class));
     }
 
     @Test
@@ -175,7 +175,7 @@ class CaffeineCacheServiceImplTest {
         service.incrementAndGet("counter", 2L);
         service.incrementAndGet("counter", 3L);
 
-        assertEquals(5L, service.getLong("counter"));
+        assertEquals(5L, service.getLongValue("counter"));
     }
 
     @Test
@@ -184,7 +184,7 @@ class CaffeineCacheServiceImplTest {
 
         service.incrementAndGet("counter", 5L);
 
-        assertEquals(12L, service.getLong("counter"));
+        assertEquals(12L, service.getLongValue("counter"));
     }
 
     @Test
@@ -193,7 +193,7 @@ class CaffeineCacheServiceImplTest {
 
         service.incrementAndGet("counter", 4L);
 
-        assertEquals(4L, service.getLong("counter"));
+        assertEquals(4L, service.getLongValue("counter"));
     }
 
     @Test
@@ -244,7 +244,7 @@ class CaffeineCacheServiceImplTest {
     @Test
     @DisplayName("getAndRemove 原子取出并删除，第二次调用拿不到")
     void getAndRemove_claimsValueOnce() {
-        service.put("ticket-key", "ticket-value", Duration.ofMinutes(1));
+        service.putEntry("ticket-key", "ticket-value", Duration.ofMinutes(1));
 
         assertEquals("ticket-value", service.getAndRemove("ticket-key", String.class));
         assertFalse(service.containsKey("ticket-key"));
@@ -255,7 +255,7 @@ class CaffeineCacheServiceImplTest {
     @DisplayName("50 线程并发 getAndRemove 同一 key：只有一个线程拿到值")
     void getAndRemove_concurrentClaim_onlyOneWinner() throws Exception {
         int threads = 50;
-        service.put("ticket-key", "single-use", Duration.ofMinutes(1));
+        service.putEntry("ticket-key", "single-use", Duration.ofMinutes(1));
         var pool = Executors.newFixedThreadPool(threads);
         var latch = new CountDownLatch(1);
         var winners = new AtomicInteger();

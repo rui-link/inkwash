@@ -222,7 +222,7 @@ class CaptchaServiceImplTest {
     @Test
     @DisplayName("实例 A 签发的图形验证码，实例 B 可校验（多实例验收）")
     void captchaIssuedOnOneInstance_verifiesOnAnother() {
-        cache.put(AuthConsts.CAPTCHA_PREFIX + "captcha-1", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
+        cache.putEntry(AuthConsts.CAPTCHA_PREFIX + "captcha-1", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
             Duration.ofMinutes(5));
         CaptchaServiceImpl instanceB = newService(cache);
 
@@ -250,7 +250,7 @@ class CaptchaServiceImplTest {
     @Test
     @DisplayName("concurrent correct captcha verification consumes code once")
     void concurrentCorrectVerifyCaptcha_ConsumesCodeExactlyOnce() throws Exception {
-        cache.put(AuthConsts.CAPTCHA_PREFIX + "captcha-race", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
+        cache.putEntry(AuthConsts.CAPTCHA_PREFIX + "captcha-race", new CaptchaServiceImpl.CaptchaEntry("AbCd"),
             Duration.ofMinutes(5));
         CaptchaServiceImpl instanceB = newService(cache);
 

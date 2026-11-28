@@ -65,7 +65,7 @@ class RedisCacheServiceImplTest {
     void put_serializationFailure_throws() {
         when(objectMapper.writeValueAsString(any())).thenThrow(serializeFailure());
 
-        assertThrows(IllegalStateException.class, () -> service.put("k", "v", Duration.ofSeconds(10)));
+        assertThrows(IllegalStateException.class, () -> service.putEntry("k", "v", Duration.ofSeconds(10)));
         verify(redisTemplate, never()).opsForValue();
     }
 
@@ -75,7 +75,7 @@ class RedisCacheServiceImplTest {
         when(objectMapper.writeValueAsString("v")).thenReturn("\"v\"");
         when(redisTemplate.opsForValue()).thenReturn(ops);
 
-        service.put("k", "v", Duration.ofSeconds(10));
+        service.putEntry("k", "v", Duration.ofSeconds(10));
 
         verify(ops).set("k", "\"v\"", Duration.ofSeconds(10));
     }
@@ -138,7 +138,7 @@ class RedisCacheServiceImplTest {
         when(template.opsForValue()).thenReturn(ops);
         when(ops.get("jwt:user-fams:1")).thenReturn("[\"fam-1\",\"fam-2\"]");
 
-        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("jwt:user-fams:1",
+        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).getEntry("jwt:user-fams:1",
             Object.class);
 
         assertInstanceOf(List.class, value, "get(Object.class) 必须返回 List，否则 revokeAllForUser 读到空索引");
@@ -178,7 +178,7 @@ class RedisCacheServiceImplTest {
         when(template.opsForValue()).thenReturn(ops);
         when(ops.get("k")).thenReturn("{\"a\":1}");
 
-        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).get("k", Object.class);
+        Object value = new RedisCacheServiceImpl(template, JsonMapper.builder().build()).getEntry("k", Object.class);
 
         assertInstanceOf(Map.class, value);
     }
@@ -212,6 +212,6 @@ class RedisCacheServiceImplTest {
         when(ops.get("k")).thenReturn("{bad json");
         when(objectMapper.readValue("{bad json", String.class)).thenThrow(serializeFailure());
 
-        assertNull(service.get("k", String.class));
+        assertNull(service.getEntry("k", String.class));
     }
 }

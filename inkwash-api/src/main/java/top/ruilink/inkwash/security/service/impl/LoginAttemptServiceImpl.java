@@ -60,13 +60,13 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
         String attemptKey = AuthConsts.LOGIN_ATTEMPT_PREFIX + username;
         cacheService.incrementAndGet(attemptKey, 1);
         cacheService.setTtl(attemptKey, Duration.ofMinutes(credentialConfig.getPassword().getLockMinutes()));
-        Long count = cacheService.getLong(attemptKey);
+        Long count = cacheService.getLongValue(attemptKey);
         if (count == null)
             count = 1L;
 
         if (count >= credentialConfig.getPassword().getMaxErrorTimes()) {
-            cacheService.put(lockKey, true, Duration.ofMinutes(credentialConfig.getPassword().getLockMinutes()));
-            cacheService.put(AuthConsts.LOGIN_LOCKTIME_PREFIX + username,
+            cacheService.putEntry(lockKey, true, Duration.ofMinutes(credentialConfig.getPassword().getLockMinutes()));
+            cacheService.putEntry(AuthConsts.LOGIN_LOCKTIME_PREFIX + username,
                 LocalDateTime.now().plusMinutes(credentialConfig.getPassword().getLockMinutes()).toString(),
                 Duration.ofMinutes(credentialConfig.getPassword().getLockMinutes()));
             log.warn("账号登录失败次数过多，已锁定, username={}, lockMinutes={}", username,
@@ -102,7 +102,7 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
     public int getRemainingAttempts(String username) {
         if (isLocked(username))
             return -1;
-        Long count = cacheService.getLong(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
+        Long count = cacheService.getLongValue(AuthConsts.LOGIN_ATTEMPT_PREFIX + username);
         int c = count == null ? 0 : count.intValue();
         return Math.max(0, credentialConfig.getPassword().getMaxErrorTimes() - c);
     }

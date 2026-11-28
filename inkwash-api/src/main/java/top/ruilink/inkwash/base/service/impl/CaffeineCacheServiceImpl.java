@@ -73,7 +73,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public void put(String key, Object value, Duration ttl) {
+    public void putEntry(String key, Object value, Duration ttl) {
         getTtlCache().put(key, value);
         scheduleEviction(key, normalizeTtl(ttl));
     }
@@ -129,7 +129,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public <T> T get(String key, Class<T> type) {
+    public <T> T getEntry(String key, Class<T> type) {
         Object value = doGet(key);
         if (value != null && type.isInstance(value)) {
             return type.cast(value);
@@ -258,7 +258,7 @@ public class CaffeineCacheServiceImpl implements CacheService {
     }
 
     @Override
-    public Long getLong(String key) {
+    public Long getLongValue(String key) {
         // Cache.get(String) yields a ValueWrapper, not the value; unwrap before the
         // type checks.
         Cache.ValueWrapper wrapper = getCache().get(key);

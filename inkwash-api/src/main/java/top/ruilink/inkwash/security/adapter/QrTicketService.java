@@ -80,12 +80,12 @@ public class QrTicketService {
         Duration ttl = ttl();
 
         for (int attempt = 0; attempt < ISSUE_ATTEMPTS; attempt++) {
-            String existing = cacheService.get(issuedKey, String.class);
+            String existing = cacheService.getEntry(issuedKey, String.class);
             if (existing != null) {
-                Ticket current = cacheService.get(TICKET_PREFIX + existing, Ticket.class);
+                Ticket current = cacheService.getEntry(TICKET_PREFIX + existing, Ticket.class);
                 if (current != null && !current.isExpired() && credential.equals(current.credential())) {
-                    cacheService.put(TICKET_PREFIX + existing, current, ttl);
-                    cacheService.put(issuedKey, existing, ttl);
+                    cacheService.putEntry(TICKET_PREFIX + existing, current, ttl);
+                    cacheService.putEntry(issuedKey, existing, ttl);
                     return existing;
                 }
                 String claimed = cacheService.getAndRemove(issuedKey, String.class);
@@ -96,14 +96,14 @@ public class QrTicketService {
             }
             String ticket = randomTicket();
             Ticket ticketValue = new Ticket(qrCodeId, credential, expiresAt());
-            cacheService.put(TICKET_PREFIX + ticket, ticketValue, ttl);
+            cacheService.putEntry(TICKET_PREFIX + ticket, ticketValue, ttl);
             if (cacheService.putIfAbsent(issuedKey, ticket, ttl)) {
                 return ticket;
             }
             cacheService.delete(TICKET_PREFIX + ticket);
-            String winner = cacheService.get(issuedKey, String.class);
+            String winner = cacheService.getEntry(issuedKey, String.class);
             if (winner != null) {
-                Ticket winnerTicket = cacheService.get(TICKET_PREFIX + winner, Ticket.class);
+                Ticket winnerTicket = cacheService.getEntry(TICKET_PREFIX + winner, Ticket.class);
                 if (winnerTicket != null && !winnerTicket.isExpired()
                     && credential.equals(winnerTicket.credential())) {
                     return winner;
@@ -127,7 +127,7 @@ public class QrTicketService {
             return null;
         }
         String issuedKey = ISSUED_PREFIX + consumed.qrCodeId();
-        if (ticket.equals(cacheService.get(issuedKey, String.class))) {
+        if (ticket.equals(cacheService.getEntry(issuedKey, String.class))) {
             cacheService.delete(issuedKey);
         }
         return consumed.isExpired() ? null : consumed;

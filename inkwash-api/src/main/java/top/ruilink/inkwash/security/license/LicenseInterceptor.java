@@ -170,7 +170,7 @@ public class LicenseInterceptor implements HandlerInterceptor {
         }
 
         // Cache the successful signature result across instances
-        cacheService.put(sigCacheKey(), new SignatureCache(result.getStatus().name()), getCacheTtl());
+        cacheService.putEntry(sigCacheKey(), new SignatureCache(result.getStatus().name()), getCacheTtl());
 
         // Tier check runs on every request (but we cache the result)
         if (!checkTierAccess(request, response, path, result.getLicenseData())) {
@@ -192,7 +192,7 @@ public class LicenseInterceptor implements HandlerInterceptor {
         // Only successes are cached so a lowered user count takes effect without
         // waiting out the TTL (no negative caching).
         if (tierResult.allowed()) {
-            cacheService.put(tierCacheKey(module),
+            cacheService.putEntry(tierCacheKey(module),
                 new TierCache(tierResult.currentUserCount(), tierResult.maxUsers(), tierResult.edition(),
                     tierResult.allowedModules()),
                 getCacheTtl());

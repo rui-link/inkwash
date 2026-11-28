@@ -87,7 +87,7 @@ class TokenServiceImplTest {
         lenient().doAnswer(inv -> {
             cacheStore.put(inv.getArgument(0, String.class), inv.getArgument(1));
             return null;
-        }).when(cacheService).put(anyString(), any(), any(Duration.class));
+        }).when(cacheService).putEntry(anyString(), any(), any(Duration.class));
         lenient().when(cacheService.putIfAbsent(anyString(), any(), any(Duration.class))).thenAnswer(inv -> {
             String key = inv.getArgument(0, String.class);
             if (cacheStore.containsKey(key)) {
@@ -103,8 +103,7 @@ class TokenServiceImplTest {
         lenient().doAnswer(inv -> {
             String key = inv.getArgument(0, String.class);
             @SuppressWarnings("unchecked")
-            Set<String> set = (Set<String>) cacheStore.computeIfAbsent(key,
-                k -> new LinkedHashSet<String>());
+            Set<String> set = (Set<String>) cacheStore.computeIfAbsent(key, _ -> new LinkedHashSet<String>());
             set.add(inv.getArgument(1, String.class));
             return null;
         }).when(cacheService).addSetMember(anyString(), anyString(), any(Duration.class));
@@ -338,7 +337,7 @@ class TokenServiceImplTest {
             assertEquals("error.auth.token_reuse_detected", loser.getMessageKey());
 
             // 输者必须撤销整个令牌家族，被盗令牌不得继续换新
-            verify(cacheService).put(eq("jwt:revoked:fam-1"), any(), any(Duration.class));
+            verify(cacheService).putEntry(eq("jwt:revoked:fam-1"), any(), any(Duration.class));
         }
 
         @Test
@@ -386,7 +385,7 @@ class TokenServiceImplTest {
 
             tokenServiceImpl.revokeFamily("refresh-token");
 
-            verify(cacheService).put(eq("jwt:revoked:fam-1"), eq(true), any(Duration.class));
+            verify(cacheService).putEntry(eq("jwt:revoked:fam-1"), eq(true), any(Duration.class));
         }
 
         @Test
@@ -396,7 +395,7 @@ class TokenServiceImplTest {
 
             assertDoesNotThrow(() -> tokenServiceImpl.revokeFamily("bad-token"));
 
-            verify(cacheService, never()).put(anyString(), any(), any(Duration.class));
+            verify(cacheService, never()).putEntry(anyString(), any(), any(Duration.class));
         }
     }
 

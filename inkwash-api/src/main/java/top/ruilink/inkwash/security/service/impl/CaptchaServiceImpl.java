@@ -109,7 +109,7 @@ public class CaptchaServiceImpl implements CaptchaService {
         String captchaId = UUID.randomUUID().toString();
         String captchaImage = "data:image/png;base64," + captcha.getImageBase64();
 
-        cacheService.put(AuthConsts.CAPTCHA_PREFIX + captchaId, new CaptchaEntry(captchaValue), captchaTtl());
+        cacheService.putEntry(AuthConsts.CAPTCHA_PREFIX + captchaId, new CaptchaEntry(captchaValue), captchaTtl());
 
         CaptchaView captchaView = new CaptchaView();
         captchaView.setCaptchaId(captchaId);
@@ -125,7 +125,7 @@ public class CaptchaServiceImpl implements CaptchaService {
             return false;
         }
         String key = AuthConsts.CAPTCHA_PREFIX + captchaId;
-        CaptchaEntry entry = cacheService.get(key, CaptchaEntry.class);
+        CaptchaEntry entry = cacheService.getEntry(key, CaptchaEntry.class);
         if (entry == null) {
             log.warn("图形验证码不存在或已过期, captchaId={}", captchaId);
             return false;
@@ -186,7 +186,7 @@ public class CaptchaServiceImpl implements CaptchaService {
                 String qrCodeImage = "data:image/png;base64,"
                     + Base64.getEncoder().encodeToString(outputStream.toByteArray());
 
-                cacheService.put(qrKey(qrCodeId), new QrCodeEntry(sseToken), qrTtl());
+                cacheService.putEntry(qrKey(qrCodeId), new QrCodeEntry(sseToken), qrTtl());
 
                 CaptchaView captchaView = new CaptchaView();
                 captchaView.setCaptchaId(qrCodeId);
@@ -204,7 +204,7 @@ public class CaptchaServiceImpl implements CaptchaService {
 
     @Override
     public boolean checkSseToken(String qrCodeId, String sseToken) {
-        QrCodeEntry entry = cacheService.get(qrKey(qrCodeId), QrCodeEntry.class);
+        QrCodeEntry entry = cacheService.getEntry(qrKey(qrCodeId), QrCodeEntry.class);
         if (entry == null || !StringUtils.hasText(sseToken)) {
             return false;
         }
@@ -263,7 +263,7 @@ public class CaptchaServiceImpl implements CaptchaService {
         if (!isQrCodeValid(qrCodeId)) {
             return null;
         }
-        return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_SCANNED_SUFFIX, Long.class);
+        return cacheService.getEntry(qrKey(qrCodeId) + AuthConsts.QR_SCANNED_SUFFIX, Long.class);
     }
 
     @Override
@@ -280,13 +280,13 @@ public class CaptchaServiceImpl implements CaptchaService {
         if (!isQrCodeValid(qrCodeId)) {
             return null;
         }
-        return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_TOKEN_SUFFIX, String.class);
+        return cacheService.getEntry(qrKey(qrCodeId) + AuthConsts.QR_TOKEN_SUFFIX, String.class);
     }
 
     @Override
     public void setQrToken(String qrCodeId, String token) {
         if (isQrCodeValid(qrCodeId)) {
-            cacheService.put(qrKey(qrCodeId) + AuthConsts.QR_TOKEN_SUFFIX, token, qrTtl());
+            cacheService.putEntry(qrKey(qrCodeId) + AuthConsts.QR_TOKEN_SUFFIX, token, qrTtl());
         }
     }
 
@@ -295,7 +295,7 @@ public class CaptchaServiceImpl implements CaptchaService {
         if (!isQrCodeValid(qrCodeId)) {
             return null;
         }
-        return cacheService.get(qrKey(qrCodeId) + AuthConsts.QR_CONFIRMED_SUFFIX, Long.class);
+        return cacheService.getEntry(qrKey(qrCodeId) + AuthConsts.QR_CONFIRMED_SUFFIX, Long.class);
     }
 
     private static String qrKey(String qrCodeId) {
