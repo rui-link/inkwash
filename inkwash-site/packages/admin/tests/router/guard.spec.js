@@ -22,8 +22,10 @@ const { getUserMenus, getPreference } = vi.hoisted(() => ({
 
 vi.mock('@inkwash/share', async () => {
   const { useAuthStore } = await import('../../../share/src/stores/auth.js');
+  const { hasAuthority } = await import('../../../share/src/utils/permission.js');
   return {
     useAuthStore,
+    hasAuthority,
     getUserMenus,
     getPreference,
     abortAllRequests: vi.fn(),

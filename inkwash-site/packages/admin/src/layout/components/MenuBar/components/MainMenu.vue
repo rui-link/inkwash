@@ -35,7 +35,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 </template>
 
 <script setup>
-import { useAppStore, useAuthStore } from '@inkwash/share';
+import { useAppStore, useAuthStore, hasAuthority } from '@inkwash/share';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -56,11 +56,9 @@ const props = defineProps({
 });
 
 const permissionMenuList = computed(() => {
-  if (authStore.isAdmin) return props.menuList;
   return (props.menuList || []).filter((route) => {
     if (!route.meta?.authority) return true;
-    const auths = Array.isArray(route.meta.authority) ? route.meta.authority : [route.meta.authority];
-    return auths.some((p) => authStore.perms.includes(p));
+    return hasAuthority(authStore, route.meta.authority, 'perms');
   });
 });
 

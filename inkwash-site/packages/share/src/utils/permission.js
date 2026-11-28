@@ -18,6 +18,19 @@
 import { useAuthStore } from '../stores/auth.js';
 
 /**
+ * 权限判定单一入口：isAdmin 短路 → string 包含 → array 任一命中。
+ * `*:*` / `*` 只通过 isAdmin 生效，不做通配处理。
+ *
+ * @returns {boolean}
+ */
+export function hasAuthority(auth, value, field) {
+  if (auth.isAdmin) return true;
+  if (typeof value === 'string') return Boolean(auth[field]?.includes(value));
+  if (Array.isArray(value)) return value.some((member) => auth[field]?.includes(member));
+  return false;
+}
+
+/**
  * 权限判断工具。
  *
  * 注意：Pinia 的 store 必须在 setup() 或 onMounted 之后的已安装 Pinia 上下文中访问。
@@ -37,25 +50,11 @@ export function usePermission() {
   }
 
   function hasPerm(permission) {
-    if (authStore.isAdmin) return true;
-    if (typeof permission === 'string') {
-      return authStore.perms.includes(permission);
-    }
-    if (Array.isArray(permission)) {
-      return permission.some((p) => authStore.perms.includes(p));
-    }
-    return false;
+    return hasAuthority(authStore, permission, 'perms');
   }
 
   function hasRole(role) {
-    if (authStore.isAdmin) return true;
-    if (typeof role === 'string') {
-      return authStore.roles.includes(role);
-    }
-    if (Array.isArray(role)) {
-      return role.some((r) => authStore.roles.includes(r));
-    }
-    return false;
+    return hasAuthority(authStore, role, 'roles');
   }
 
   return { hasPerm, hasRole };

@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-import { useAuthStore, getUserMenus, abortAllRequests } from '@inkwash/share';
+import { useAuthStore, getUserMenus, abortAllRequests, hasAuthority } from '@inkwash/share';
 import { createRouter, createWebHashHistory } from 'vue-router';
 
 import Layout from '@/layout/index.vue';
@@ -232,10 +232,8 @@ router.beforeEach(async (to) => {
       return { path: '/' };
     } else if (to.path === '/') {
       return { path: '/home', replace: true };
-    } else if (to.meta?.authority && !authStore.isAdmin) {
-      const authority = Array.isArray(to.meta.authority) ? to.meta.authority : [to.meta.authority];
-      const hasAuthority = authority.some((p) => authStore.perms.includes(p));
-      return hasAuthority ? true : '/403';
+    } else if (to.meta?.authority) {
+      return hasAuthority(authStore, to.meta.authority, 'perms') ? true : '/403';
     }
     return true;
   } else {
