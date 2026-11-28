@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.InetAddress;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -28,14 +29,33 @@ class HardwareFingerprinterTest {
     }
 
     @Test
-    void canonicalIsV2AndOmitsOsVersion() {
-        String canonical = HardwareFingerprinter.fingerprint().fingerprint();
-        String osVersion = System.getProperty("os.version");
+    void canonicalAndSourceUseOnlyStableInputs() throws Exception {
+        List<String> macs = HardwareFingerprinter.collectMacAddresses();
+        String osName = trimProperty("os.name");
+        String osArch = trimProperty("os.arch");
+        String hostname = hostnameOrEmpty();
+        String expectedCanonical = String.join("|", macs.isEmpty() ? "" : String.join(",", macs), osName, osArch,
+            hostname);
+        String expectedSource = "macs=" + macs.size() + ",os=" + osName + " " + osArch + ",hostname="
+            + (hostname.isEmpty() ? "-" : hostname);
+        FingerprintResult sample = HardwareFingerprinter.fingerprint();
 
-        assertTrue(canonical.startsWith("v2|"), "canonical must carry the v2 marker, got: " + canonical);
-        assertTrue(!canonical.contains(osVersion),
-            "L-03: os.version must not participate in the fingerprint input (OS upgrades revoke licenses), got: "
-                + canonical);
+        assertEquals(expectedCanonical, sample.fingerprint());
+        assertEquals(expectedSource, sample.source());
+        assertFalse(sample.fingerprint().startsWith("v2|"));
+    }
+
+    private static String trimProperty(String key) {
+        String value = System.getProperty(key);
+        return value == null ? "" : value.trim();
+    }
+
+    private static String hostnameOrEmpty() throws Exception {
+        try {
+            return String.valueOf(InetAddress.getLocalHost().getHostName());
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /**

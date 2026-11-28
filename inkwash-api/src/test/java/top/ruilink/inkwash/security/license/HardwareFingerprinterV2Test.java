@@ -21,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.InetAddress;
+import java.util.List;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,15 +36,34 @@ import org.junit.jupiter.api.Test;
 class HardwareFingerprinterV2Test {
 
     @Test
-    @DisplayName("v2：canonical 以 v2| 开头且不含 os.version 参与项")
-    void canonicalIsV2AndOmitsOsVersion() {
-        String canonical = HardwareFingerprinter.fingerprint().fingerprint();
-        String osVersion = System.getProperty("os.version");
+    @DisplayName("canonical 与 source 不再包含 VERSION_MARKER 或 os.version")
+    void canonicalAndSourceUseOnlyStableInputs() throws Exception {
+        List<String> macs = HardwareFingerprinter.collectMacAddresses();
+        String osName = trimProperty("os.name");
+        String osArch = trimProperty("os.arch");
+        String hostname = hostnameOrEmpty();
+        String expectedCanonical = String.join("|", macs.isEmpty() ? "" : String.join(",", macs), osName, osArch,
+            hostname);
+        String expectedSource = "macs=" + macs.size() + ",os=" + osName + " " + osArch + ",hostname="
+            + (hostname.isEmpty() ? "-" : hostname);
+        FingerprintResult sample = HardwareFingerprinter.fingerprint();
 
-        assertTrue(canonical.startsWith("v2|"), "canonical must carry the v2 marker, got: " + canonical);
-        assertFalse(canonical.contains(osVersion),
-            "L-03: os.version must not participate in the fingerprint input (OS upgrades revoke licenses), got: "
-                + canonical);
+        assertEquals(expectedCanonical, sample.fingerprint());
+        assertEquals(expectedSource, sample.source());
+        assertFalse(sample.fingerprint().startsWith("v2|"));
+    }
+
+    private static String trimProperty(String key) {
+        String value = System.getProperty(key);
+        return value == null ? "" : value.trim();
+    }
+
+    private static String hostnameOrEmpty() throws Exception {
+        try {
+            return String.valueOf(InetAddress.getLocalHost().getHostName());
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     @Test
@@ -51,5 +73,23 @@ class HardwareFingerprinterV2Test {
         assertEquals(32, a.length());
         assertTrue(a.matches("[0-9a-f]{32}"));
         assertEquals(a, HardwareFingerprinter.machineCode(), "machine code must be stable within the same JVM");
+    }
+
+    @Test
+    @DisplayName("采样结果暴露 hasMac，与本次物理网卡采集结果一致（与 CLI 对齐）")
+    void sampledFingerprintExposesHasMac() {
+        FingerprintResult sample = HardwareFingerprinter.fingerprint();
+
+        assertEquals(!HardwareFingerprinter.collectMacAddresses().isEmpty(), sample.hasMac(),
+            "hasMac must report whether a physical NIC contributed to this sample");
+    }
+
+    @Test
+    @DisplayName("一次采样即可派生机器码，与重新枚举的结果一致（L-17，与 CLI 对齐）")
+    void sampledMachineCodeMatchesStandaloneCall() {
+        FingerprintResult sample = HardwareFingerprinter.fingerprint();
+
+        assertEquals(HardwareFingerprinter.machineCode(), sample.machineCode());
+        assertEquals(HardwareFingerprinter.machineCode(sample.fingerprint()), sample.machineCode());
     }
 }

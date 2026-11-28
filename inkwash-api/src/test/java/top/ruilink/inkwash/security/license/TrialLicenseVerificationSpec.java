@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Base64;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import tools.jackson.databind.node.ObjectNode;
 import top.ruilink.inkwash.security.license.LicenseValidator.LicenseVerifyResult;
 
 /**
@@ -74,6 +74,15 @@ class TrialLicenseVerificationSpec {
             assertNotNull(in, "仓库应随包附带试用授权，使新用户 clone 后无需手工步骤即可体验完整功能");
             trialLicense = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
         }
+    }
+
+    private String withEnvelope(java.util.function.Consumer<tools.jackson.databind.node.ObjectNode> mutation)
+        throws Exception {
+        var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+        String envelopeJson = new String(java.util.Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
+        var envelope = (tools.jackson.databind.node.ObjectNode) mapper.readTree(envelopeJson);
+        mutation.accept(envelope);
+        return java.util.Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
     }
 
     @Test
@@ -131,16 +140,56 @@ class TrialLicenseVerificationSpec {
     @DisplayName("信封新增/未知字段不影响 API 校验")
     void unknownEnvelopeFieldsAreIgnored() throws Exception {
         var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
-        String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
-        var envelope = (ObjectNode) mapper.readTree(envelopeJson);
+        String envelopeJson = new String(java.util.Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
+        var envelope = (tools.jackson.databind.node.ObjectNode) mapper.readTree(envelopeJson);
         envelope.put("version", 1);
         envelope.put("alg", "SHA256withRSA");
         envelope.put("kid", "0".repeat(64));
         envelope.put("futureField", "ignored");
-        String extended = Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
+        String extended = java.util.Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
 
         LicenseVerifyResult result = validator.verify(extended, null);
 
         assertTrue(result.isSuccess(), "未知信封字段应被忽略，实际状态：" + result.getStatus() + " / " + result.getMessage());
+    }
+
+    @Test
+    @DisplayName("未知信封版本必须被 API 拒绝，与 CLI 的 fail-closed 语义一致")
+    void unsupportedEnvelopeVersionIsRejected() throws Exception {
+        String future = withEnvelope(envelope -> envelope.put("version", 2));
+
+        LicenseVerifyResult result = validator.verify(future, null);
+
+        assertFalse(result.isSuccess());
+        assertEquals(LicenseValidator.VerifyStatus.INVALID_FORMAT, result.getStatus());
+        assertEquals("Unsupported license envelope version: 2", result.getMessage());
+    }
+
+    @Test
+    @DisplayName("未知签名算法必须被 API 拒绝，与 CLI 的 fail-closed 语义一致")
+    void unsupportedAlgorithmIsRejected() throws Exception {
+        String badAlg = withEnvelope(envelope -> envelope.put("alg", "MD5withRSA"));
+
+        LicenseVerifyResult result = validator.verify(badAlg, null);
+
+        assertFalse(result.isSuccess());
+        assertEquals(LicenseValidator.VerifyStatus.INVALID_FORMAT, result.getStatus());
+        assertEquals("Unsupported license signature algorithm: MD5withRSA", result.getMessage());
+    }
+
+    @Test
+    @DisplayName("内置 license 的 kid 与配置公钥一致，证明签名密钥未漂移")
+    void licenseEnvelopeIdentifiesConfiguredKey() throws Exception {
+        String configured = licenseProperties.getPublicKey();
+        byte[] der = Base64.getDecoder().decode(configured);
+        String expectedKid = java.util.HexFormat.of()
+            .formatHex(MessageDigest.getInstance("SHA-256").digest(der));
+        String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
+        var envelope = (tools.jackson.databind.node.ObjectNode) tools.jackson.databind.json.JsonMapper.builder().build()
+            .readTree(envelopeJson);
+
+        assertEquals(1, envelope.get("version").asInt());
+        assertEquals("SHA256withRSA", envelope.get("alg").asString());
+        assertEquals(expectedKid, envelope.get("kid").asString());
     }
 }

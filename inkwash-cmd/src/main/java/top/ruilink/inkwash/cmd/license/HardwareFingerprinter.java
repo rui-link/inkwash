@@ -48,18 +48,12 @@ import java.util.Locale;
  * the api verifier usually run in different JVMs (often different JDKs) on the
  * same host, so JVM identity would break cross-JVM determinism - the exact
  * failure mode this shared implementation exists to remove.</li>
- * <li>A {@code v2|} marker prefixes the canonical string so an algorithm change
- * can be compared by version instead of silently breaking (v2 dropped
- * {@code os.version} from the input, review cmd L-03).</li>
  * </ul>
  *
  * @author Dyllon
  * @since 0.5.1
  */
 public final class HardwareFingerprinter {
-
-    /** Version marker: bump whenever the canonical join or source set changes. */
-    private static final String VERSION_MARKER = "v2|";
 
     /** Stable, role-independent join separator between canonical parts. */
     private static final String SEP = "|";
@@ -77,12 +71,6 @@ public final class HardwareFingerprinter {
     /**
      * Canonical description of this host's stable identifiers. Deterministic per
      * host; never contains timestamps or randomness.
-     *
-     * <p>
-     * v2 (review cmd L-03): {@code os.version} no longer participates in the input.
-     * An OS upgrade would silently invalidate every issued license, and the OS
-     * build-report alone adds near-zero machine-identity value. v1 machine codes
-     * and licenses become invalid as part of this change.
      */
     public static FingerprintResult fingerprint() {
         List<String> macs = collectMacAddresses();
@@ -91,10 +79,9 @@ public final class HardwareFingerprinter {
         String hostname = hostnameOrEmpty();
 
         String macPart = macs.isEmpty() ? "" : String.join(",", macs);
-        String canonical = VERSION_MARKER + String.join(SEP, macPart, osName, osArch, hostname);
+        String canonical = String.join(SEP, macPart, osName, osArch, hostname);
 
-        String osVersion = safeProperty("os.version");
-        String source = "macs=" + macs.size() + ",os=" + osName + " " + osVersion + " " + osArch + ",hostname="
+        String source = "macs=" + macs.size() + ",os=" + osName + " " + osArch + ",hostname="
             + (hostname.isEmpty() ? "-" : hostname);
         return new FingerprintResult(canonical, source, !macs.isEmpty());
     }

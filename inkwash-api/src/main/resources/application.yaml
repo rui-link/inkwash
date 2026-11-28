@@ -26,6 +26,8 @@ spring:
       max-request-size: 100MB
   # 虚拟线程（JDK 25）：Web 请求处理属 IO 密集，吞吐明显受益。
   # 注意：进入 synchronized 块或使用 JDBC 连接池时会短暂 pinned 载体线程，
+  # HikariCP 连接获取与归还处即如此；高并发压测时关注 carrier 线程占满情况，
+  # 必要时可通过 Hikari 的 maximum-pool-size 上调（默认 10）。
   threads:
     virtual:
       enabled: true
@@ -78,6 +80,7 @@ auth:
 
 # 邮件（SMTP）通道
 # 开发环境默认关闭真实发送：mail.enabled=false 时验证码/邮件仅本地存储并打印日志，便于无 SMTP 联调。
+# 开启真实发送需配置 spring.mail.host/port/username/password 并设置 mail.enabled=true（生产配置见 application-prod.yaml）。
 mail:
   enabled: false # 是否启用真实 SMTP 发送（false = 开发回退：仅记录，不真实发送）
 
@@ -87,16 +90,17 @@ logging:
     top.ruilink.inkwash: DEBUG
     org.springframework.security: DEBUG
 
-# CORS 配置，部署方通过 CORS_ALLOWED_ORIGINS 覆盖；
+# CORS 配置（allowed-origin 同时复用为 H-FS-3 CSRF Origin 白名单）
+# 部署方通过 CORS_ALLOWED_ORIGINS 覆盖；不要把任何内网地址写进本文件。
 cors:
-  allowed-origin: ${CORS_ALLOWED_ORIGINS:http://localhost:9089,http://localhost:9090}
+  allowed-origin: ${CORS_ALLOWED_ORIGINS:http://localhost:9089,http://localhost:9090,http://localhost:3000}
   allowed-headers: Authorization,Content-Type,Accept,X-Requested-With
   allow-credentials: true
   max-age: 3600
 
 # License配置
 license:
-  public-key: ${LICENSE_PUBLIC_KEY:}
+  public-key: ${LICENSE_PUBLIC_KEY:MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApdYMhU8EitKu9kc2IcQkTn0hXmVBAklqvhltqTR1XO6SphjnVQOrPaoamkByc3udVDcfg2RcJ0tX2iaCUaIw5zVTr6ilKcYappEr5LJ5Ey4j3gaQKDJAh04Wgzl5Ta5oiGD+x/FLhwVfY2u+nMOCr1mwDpGBA3QGmYnZC0H74S8U00dX8lUlH22S0ZovLAYU6/qWChartT91XbsA+jA4z8TAXST+8KGNQuLF3CpG/uqypBiNQRdiBEcnvNp305cSwPjfhAVQ1kHBp8v6h0OovNp9KO/s/wR5SmyWAAnlknmenYjRKOTrVREfQJ4E9a+FLoS9V3OTgHLke9SudqNl8QIDAQAB}
   cache-ttl-minutes: 720
   excluded-paths:
     - /api/license/

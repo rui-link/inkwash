@@ -49,6 +49,12 @@ import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 @Component
 public class LicenseValidator {
 
+    /** Envelope schema understood by this validator; mirrors the CLI verifier. */
+    private static final int SUPPORTED_ENVELOPE_VERSION = 1;
+
+    /** Signature algorithm understood by both the API and the CLI verifier. */
+    private static final String SIGNATURE_ALGORITHM = "SHA256withRSA";
+
     private final LicenseProperties licenseProperties;
 
     private PublicKey publicKey;
@@ -99,6 +105,19 @@ public class LicenseValidator {
 
             if (licenseFile.getContent() == null || licenseFile.getSignature() == null) {
                 return LicenseVerifyResult.error("Invalid license file structure", VerifyStatus.INVALID_FORMAT);
+            }
+
+            // L-18 parity with the CLI verifier: optional envelope metadata is
+            // accepted only when this validator understands it. Unknown fields
+            // stay ignored, but a present unsupported version or algorithm must
+            // fail closed instead of being parsed with today's semantics.
+            if (licenseFile.getVersion() != null && licenseFile.getVersion() > SUPPORTED_ENVELOPE_VERSION) {
+                return LicenseVerifyResult.error("Unsupported license envelope version: " + licenseFile.getVersion(),
+                    VerifyStatus.INVALID_FORMAT);
+            }
+            if (licenseFile.getAlg() != null && !SIGNATURE_ALGORITHM.equalsIgnoreCase(licenseFile.getAlg())) {
+                return LicenseVerifyResult.error("Unsupported license signature algorithm: " + licenseFile.getAlg(),
+                    VerifyStatus.INVALID_FORMAT);
             }
 
             // Step 3: Verify signature
@@ -259,13 +278,17 @@ public class LicenseValidator {
 
     /**
      * License file structure. Newer CLI releases add version/alg/kid to the
-     * envelope;
+     * envelope; unknown fields are ignored, but known fields must match the CLI
+     * verifier's supported values.
      */
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class LicenseFile {
         private String content;
         private String signature;
+        private Integer version;
+        private String alg;
+        private String kid;
     }
 
     /**

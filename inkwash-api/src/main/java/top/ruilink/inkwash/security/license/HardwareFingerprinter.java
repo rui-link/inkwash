@@ -41,9 +41,6 @@ import java.util.Locale;
  */
 public final class HardwareFingerprinter {
 
-    /** Version marker: bump whenever the canonical join or source set changes. */
-    private static final String VERSION_MARKER = "v2|";
-
     /** Stable, role-independent join separator between canonical parts. */
     private static final String SEP = "|";
 
@@ -68,12 +65,11 @@ public final class HardwareFingerprinter {
         String hostname = hostnameOrEmpty();
 
         String macPart = macs.isEmpty() ? "" : String.join(",", macs);
-        String canonical = VERSION_MARKER + String.join(SEP, macPart, osName, osArch, hostname);
+        String canonical = String.join(SEP, macPart, osName, osArch, hostname);
 
-        String osVersion = safeProperty("os.version");
-        String source = "macs=" + macs.size() + ",os=" + osName + " " + osVersion + " " + osArch + ",hostname="
+        String source = "macs=" + macs.size() + ",os=" + osName + " " + osArch + ",hostname="
             + (hostname.isEmpty() ? "-" : hostname);
-        return new FingerprintResult(canonical, source);
+        return new FingerprintResult(canonical, source, !macs.isEmpty());
     }
 
     /**
@@ -82,7 +78,15 @@ public final class HardwareFingerprinter {
      * historically printed, so license-binding semantics stay stable.
      */
     public static String machineCode() {
-        String canonical = fingerprint().fingerprint();
+        return machineCode(fingerprint().fingerprint());
+    }
+
+    /**
+     * Hash an already captured canonical fingerprint. Callers that also need the
+     * source diagnostics use this to avoid a second adapter enumeration (review cmd
+     * L-17).
+     */
+    public static String machineCode(String canonical) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(canonical.getBytes(StandardCharsets.UTF_8));
