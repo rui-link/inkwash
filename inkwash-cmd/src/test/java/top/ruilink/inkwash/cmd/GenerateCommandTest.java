@@ -333,8 +333,7 @@ class GenerateCommandTest {
     void generate_Pkcs1Key_PrintsConversionGuidance(@TempDir Path dir) throws Exception {
         Path badKey = dir.resolve("pkcs1.pem");
         String body = Base64.getEncoder().encodeToString("not-a-real-key".getBytes(StandardCharsets.UTF_8));
-        Files.writeString(badKey,
-            "-----BEGIN RSA PRIVATE KEY-----\n" + body + "\n-----END RSA PRIVATE KEY-----\n");
+        Files.writeString(badKey, "-----BEGIN RSA PRIVATE KEY-----\n" + body + "\n-----END RSA PRIVATE KEY-----\n");
 
         RunResult result = runGenerate("-o", "Acme", "-e", "a@example.com", "-t", "TRIAL", "--edition", "trial",
             "--days", "10", "--private-key-file", badKey.toString());

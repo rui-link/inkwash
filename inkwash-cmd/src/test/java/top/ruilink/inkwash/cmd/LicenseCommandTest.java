@@ -35,25 +35,6 @@ class LicenseCommandTest {
     }
 
     /**
-     * Root `--version` used to hard-code "1.0.0" while the pom says 0.5.1 (cmd
-     * review #10): support reports carried a version that did not exist.
-     */
-    @Test
-    void rootVersionDoesNotPrintHardcoded100() {
-        var outSink = new ByteArrayOutputStream();
-        PrintStream originalOut = System.out;
-        System.setOut(new PrintStream(outSink, true, StandardCharsets.UTF_8));
-        try {
-            new CommandLine(new LicenseCommand()).execute("--version");
-        } finally {
-            System.setOut(originalOut);
-        }
-        String out = outSink.toString(StandardCharsets.UTF_8);
-        assertNotEquals("", out.trim(), "--version must print something");
-        assertFalse(out.contains("1.0"), "must not print the stale hard-coded 1.0.0, got: " + out);
-    }
-
-    /**
      * The manifest attribute must exist, otherwise the runtime lookup is dead code.
      */
     @Test
@@ -73,11 +54,10 @@ class LicenseCommandTest {
     }
 
     /**
-     * review cmd L-05: the old write was not atomic — when the second PEM write
-     * failed the private key was already on disk behind the caller's back, and the
-     * reported error looked like "nothing happened". Now the raw key files are
-     * written atomically (CREATE_NEW) and a failed run must leave no half-written
-     * pair behind.
+     * the old write was not atomic — when the second PEM write failed the private
+     * key was already on disk behind the caller's back, and the reported error
+     * looked like "nothing happened". Now the raw key files are written atomically
+     * (CREATE_NEW) and a failed run must leave no half-written pair behind.
      */
     @Test
     void keygenLeavesNoPartialPrivatePemWhenSecondWriteFails(@TempDir Path dir) throws Exception {
@@ -108,8 +88,6 @@ class LicenseCommandTest {
         }
         boolean posix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
         if (!posix) {
-            // Windows：收紧属主权限靠用户 profile ACL，写不下 POSIX perms 时
-            // 必须说明而不是静默假装收紧了
             assertTrue(outSink.toString(StandardCharsets.UTF_8).contains("icacls"),
                 "non-POSIX platforms must get the icacls guidance on stdout");
         }

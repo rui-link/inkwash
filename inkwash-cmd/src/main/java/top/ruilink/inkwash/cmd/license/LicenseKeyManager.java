@@ -127,8 +127,8 @@ public class LicenseKeyManager {
             String publicKeyStr = Base64.getEncoder().encodeToString(publicKey.getEncoded());
 
             log.debug("=== Generated RSA Key Pair ===");
-            log.debug("Private Key fingerprint: {}", Base64.getEncoder().encodeToString(Arrays
-                .copyOf(MessageDigest.getInstance("SHA-256").digest(privateKey.getEncoded()), 8)));
+            log.debug("Private Key fingerprint: {}", Base64.getEncoder().encodeToString(
+                Arrays.copyOf(MessageDigest.getInstance("SHA-256").digest(privateKey.getEncoded()), 8)));
             log.debug("Public Key: {}", publicKeyStr);
             log.debug("==============================");
 

@@ -133,7 +133,7 @@ class XssFilterTest {
         AtomicInteger readsBeforeChain = new AtomicInteger(-1);
         AtomicInteger bytesSeenByChain = new AtomicInteger();
 
-        FilterChain chain = (req, res) -> {
+        FilterChain chain = (req, _) -> {
             readsBeforeChain.set(request.stream.reads());
             bytesSeenByChain.set(req.getInputStream().readAllBytes().length);
         };
