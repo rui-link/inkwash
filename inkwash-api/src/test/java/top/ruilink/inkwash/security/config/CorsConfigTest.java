@@ -21,8 +21,8 @@ class CorsConfigTest {
     @Test
     @DisplayName("parseOrigins trims and drops empty entries")
     void parseOrigins_TrimsAndDropsEmpty() {
-        List<String> origins = CorsConfig.parseOrigins(" http://localhost:9089 , http://localhost:3000, ");
-        assertEquals(List.of("http://localhost:9089", "http://localhost:3000"), origins);
+        List<String> origins = CorsConfig.parseOrigins(" http://localhost:9089 , http://localhost:9088, ");
+        assertEquals(List.of("http://localhost:9089", "http://localhost:9088"), origins);
     }
 
     @Test

@@ -98,7 +98,7 @@ class PropertiesBindingSpec {
     void defaultsMatchPreviousValueAnnotations() {
         runner.run(context -> {
             CorsProperties cors = context.getBean(CorsProperties.class);
-            assertEquals("http://localhost:9089,http://localhost:9090,http://localhost:3000", cors.getAllowedOrigin());
+            assertEquals("http://localhost:9089,http://localhost:9090", cors.getAllowedOrigin());
             assertTrue(cors.isAllowCredentials());
             assertEquals(3600, cors.getMaxAge());
 

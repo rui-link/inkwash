@@ -926,7 +926,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | `auth.cookie.*` | secure dev=false、prod 强制 true；SameSite Lax |
 | `auth.credential.password.*` | 5 次错误 / 锁 15 分钟 / 3 次触发验证码 |
 | `auth.register.audit` / `default-group-name` | `true` / `Users` |
-| `cors.allowed-origin` | 默认本地 9089/9090/3000；生产 `CORS_ALLOWED_ORIGINS` |
+| `cors.allowed-origin` | 默认本地 9089/9090；如需预留本地来源使用 9088；生产 `CORS_ALLOWED_ORIGINS` |
 | `license.public-key` | 内置默认值（可被 `LICENSE_PUBLIC_KEY` 覆盖）；公钥非秘密 |
 | `license.cache-ttl-minutes` | `720` |
 | `file.storage.local.*` | `./uploads` / `/uploads/` |

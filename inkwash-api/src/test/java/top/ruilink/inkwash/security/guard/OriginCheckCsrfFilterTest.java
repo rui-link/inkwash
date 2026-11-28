@@ -40,7 +40,7 @@ class OriginCheckCsrfFilterTest {
     @BeforeEach
     void setUp() {
         CorsProperties corsProperties = new CorsProperties();
-        corsProperties.setAllowedOrigin("http://localhost:9089, http://localhost:3000, http://localhost:9090 ");
+        corsProperties.setAllowedOrigin("http://localhost:9089, http://localhost:9088, http://localhost:9090 ");
         corsConfig = new CorsConfig(corsProperties);
         properties = new AuthCookieProperties();
         filter = new OriginCheckCsrfFilter(corsConfig, properties);
@@ -173,7 +173,7 @@ class OriginCheckCsrfFilterTest {
     void post_WithPortMismatch() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/logout");
         useAccessCookie(request);
-        request.addHeader("Origin", "http://localhost:9088");
+        request.addHeader("Origin", "http://localhost:9087");
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertFalse(run(request, response).invoked);
         assertEquals(403, response.getStatus());

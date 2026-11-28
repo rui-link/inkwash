@@ -72,7 +72,7 @@ public class CorsConfig {
      * like a populated allowlist and nothing fails.
      *
      * <p>
-     * Verified against the current configuration, which contains five exact origins
+     * Verified against the shipped configuration, which contains exact origins
      * and no wildcard. A wildcard here is always a misconfiguration rather than an
      * intent: legitimate deployments need exact origins because credentials are
      * allowed.

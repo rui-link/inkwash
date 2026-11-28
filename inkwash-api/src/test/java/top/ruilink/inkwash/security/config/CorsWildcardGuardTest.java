@@ -84,7 +84,7 @@ class CorsWildcardGuardTest {
     @DisplayName("精确来源列表通过校验")
     void exactOriginsPass() throws Exception {
         CorsConfig config = configWith(
-            "http://localhost:9089,http://localhost:9090,http://localhost:3000,https://cms.example.com");
+            "http://localhost:9089,http://localhost:9090,http://localhost:9088,https://cms.example.com");
 
         assertDoesNotThrow(config::rejectWildcardOrigins);
         assertEquals(4, config.getAllowedOrigins().size());

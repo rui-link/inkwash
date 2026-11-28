@@ -40,7 +40,7 @@ public class CorsProperties {
 
     /** Comma separated allowlist, matched as scheme://host[:port]. */
     @NotBlank
-    private String allowedOrigin = "http://localhost:9089,http://localhost:9090,http://localhost:3000";
+    private String allowedOrigin = "http://localhost:9089,http://localhost:9090";
 
     private List<String> allowedHeaders = List.of("*");
 
