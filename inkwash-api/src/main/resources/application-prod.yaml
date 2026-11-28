@@ -14,6 +14,12 @@ spring:
     url: ${MYSQL_URL:jdbc:mysql://localhost:3306/inkwash?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 60000
 
   # ===== 邮件（SMTP）通道：生产必须配置，否则邮件不会真实发送（仅记录日志）=====
   # 按需取消注释并填入真实 SMTP 服务信息（不要明文提交密码，使用环境变量）：
@@ -34,14 +40,16 @@ spring:
   #         ssl:
   #           enable: true
 
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:}
-      timeout: 60000
+# HttpOnly cookie 生产环境强制 Secure
+# 需要经 HTTP 调试自托管时用环境变量覆盖：AUTH_COOKIE_SECURE=false
+auth:
+  cookie:
+    secure: true
 
-  # 数据库初始化统一由 DatabaseInitializer 处理；生产库由迁移流程维护。
+# 生产环境启用真实邮件发送（配合上方 spring.mail.* 配置）
+# mail:
+#   enabled: true
+#   from: no-reply@example.com
 
 # Actuator 安全配置（生产环境）
 management:
@@ -62,22 +70,3 @@ logging:
     top.ruilink.inkwash: INFO
     org.springframework.security: WARN
     org.springframework.web: WARN
-
-# HttpOnly cookie 生产环境强制 Secure
-# 需要经 HTTP 调试自托管时用环境变量覆盖：AUTH_COOKIE_SECURE=false
-auth:
-  cookie:
-    secure: true
-  jwt:
-    # 生产环境必须通过 AUTH_JWT_SECRET 环境变量提供真实密钥；
-    # 此处无默认值——未设置时占位符无法解析，启动即失败（fail closed）。
-    secret: ${AUTH_JWT_SECRET}
-
-# license.public-key 只在 application.yaml 声明一次（内置默认值，可被 LICENSE_PUBLIC_KEY 覆盖）。
-# 不要在这里再写 `public-key: ${LICENSE_PUBLIC_KEY:}`：空默认值会把 base 中的公钥覆盖成空串。
-# 公钥本身不是秘密，随制品发布即可。
-
-# 生产环境启用真实邮件发送（配合上方 spring.mail.* 配置）
-# mail:
-#   enabled: true
-#   from: no-reply@example.com

@@ -25,9 +25,6 @@ spring:
       max-file-size: 50MB
       max-request-size: 100MB
   # 虚拟线程（JDK 25）：Web 请求处理属 IO 密集，吞吐明显受益。
-  # 注意：进入 synchronized 块或使用 JDBC 连接池时会短暂 pinned 载体线程，
-  # HikariCP 连接获取与归还处即如此；高并发压测时关注 carrier 线程占满情况，
-  # 必要时可通过 Hikari 的 maximum-pool-size 上调（默认 10）。
   threads:
     virtual:
       enabled: true
@@ -69,8 +66,6 @@ auth:
     # 签名密钥：默认留空，必须由环境变量提供。
     # 生成方式：openssl rand -base64 48
     # 要求：至少 48 字节（算法已固定为 HS384，见 JwtProperties）。
-    # base 不内置默认密钥：未设置 AUTH_JWT_SECRET 时（prod / 直接运行 jar）启动即失败。
-    # dev profile 的默认密钥在 application-dev.yaml 中提供。
     secret: ${AUTH_JWT_SECRET:}
     access-expire-time: 86400000 # 令牌过期时间，单位：毫秒（此处1天）
     refresh-expire-time: 604800000 # 刷新令牌过期时间，单位：毫秒（此处7天）
@@ -90,10 +85,9 @@ logging:
     top.ruilink.inkwash: DEBUG
     org.springframework.security: DEBUG
 
-# CORS 配置（allowed-origin 同时复用为 H-FS-3 CSRF Origin 白名单）
-# 部署方通过 CORS_ALLOWED_ORIGINS 覆盖；不要把任何内网地址写进本文件。
+# CORS 配置，部署方通过 CORS_ALLOWED_ORIGINS 覆盖；不要把任何内网地址写进本文件。
 cors:
-  allowed-origin: ${CORS_ALLOWED_ORIGINS:http://localhost:9089,http://localhost:9090,http://localhost:3000}
+  allowed-origin: ${CORS_ALLOWED_ORIGINS:http://localhost:9089,http://localhost:9090}
   allowed-headers: Authorization,Content-Type,Accept,X-Requested-With
   allow-credentials: true
   max-age: 3600

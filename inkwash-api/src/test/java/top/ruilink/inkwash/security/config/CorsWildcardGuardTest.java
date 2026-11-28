@@ -113,6 +113,6 @@ class CorsWildcardGuardTest {
 
         CorsConfig config = configWith(raw);
         assertDoesNotThrow(config::rejectWildcardOrigins, "随包配置必须能通过启动校验，否则应用起不来");
-        assertTrue(config.getAllowedOrigins().size() >= 3, "实际配置应包含多个精确来源（含管理端、门户、文件服务）");
+        assertEquals(2, config.getAllowedOrigins().size(), "实际配置应包含管理端与门户两个精确来源");
     }
 }
