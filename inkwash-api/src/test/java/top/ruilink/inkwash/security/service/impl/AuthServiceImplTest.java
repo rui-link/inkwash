@@ -54,6 +54,7 @@ import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
+import top.ruilink.inkwash.security.service.login.LoginCompletion;
 import top.ruilink.inkwash.security.service.login.LoginStrategyFactory;
 import top.ruilink.inkwash.security.service.PasswordPolicyService;
 import top.ruilink.inkwash.system.config.RegisterProperties;
@@ -93,6 +94,8 @@ class AuthServiceImplTest {
     @Mock
     private LoginStrategyFactory loginStrategyFactory;
     @Mock
+    private LoginCompletion loginCompletion;
+    @Mock
     private QrEventSink qrEventSinkAdapter;
 
     private AuthServiceImpl service() {
@@ -104,8 +107,8 @@ class AuthServiceImplTest {
 
     private AuthServiceImpl service(JwtProperties jwtProperties) {
         AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
-        return new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService, eventPublisher,
-            userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
+        return new AuthServiceImpl(captchaService, tokenService, accountService, eventPublisher,
+            userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion, cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
             new RateLimitProperties(), qrEventSinkAdapter);
     }

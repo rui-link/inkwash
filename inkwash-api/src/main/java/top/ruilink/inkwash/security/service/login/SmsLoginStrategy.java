@@ -60,6 +60,11 @@ public class SmsLoginStrategy extends AbstractLoginStrategy {
     }
 
     @Override
+    public AuthType authType() {
+        return AuthType.SMS_CODE;
+    }
+
+    @Override
     public boolean supports(LoginParam loginParam) {
         return loginParam instanceof SmsLoginParam;
     }

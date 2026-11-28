@@ -71,12 +71,47 @@ public final class SecurityUtil {
         throw new BusinessException("error.auth.current_user_unavailable");
     }
 
+    /**
+     * Gets the current authenticated caller's username, or {@code null} when nobody
+     * is authenticated or the request is anonymous.
+     *
+     * @return the principal name of the authenticated caller, or {@code null} when
+     *         nobody is authenticated or the request is anonymous
+     */
     public static String getCurrentUsername() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null) {
-            throw new BusinessException("error.auth.current_user_unavailable");
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
         }
-        return authentication.getName();
+        String name = authentication.getName();
+        // Anonymous sessions carry the reserved name "anonymousUser": report null instead so callers treat it as signed-out, not as a username.
+        return "anonymousUser".equals(name) ? null : name;
+    }
+
+    /**
+     * Gets the current user's nickname, falling back to the current username when
+     * the resolved user carries no nickname.
+     *
+     * <p>
+     * Anonymous sessions carry the reserved name {@code anonymousUser} and therefore
+     * resolve to {@code null}; the username fallback yields {@code null} for them.
+     * </p>
+     *
+     * @return the nickname, the principal name, or {@code null} for anonymous callers
+     */
+    public static String getCurrentNickname() {
+        try {
+            SysUserDetails userDetails = getCurrentUserDetails();
+            if (userDetails != null && userDetails.getUser() != null) {
+                String nickname = userDetails.getUser().getNickname();
+                if (nickname != null && !nickname.isBlank()) {
+                    return nickname;
+                }
+            }
+        } catch (RuntimeException e) {
+            // fall back to the principal name below
+        }
+        return getCurrentUsername();
     }
 
     /**

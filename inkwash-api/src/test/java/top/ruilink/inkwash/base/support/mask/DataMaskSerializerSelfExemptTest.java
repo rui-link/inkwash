@@ -30,6 +30,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import top.ruilink.inkwash.base.annotation.DataMask;
+import top.ruilink.inkwash.base.provider.CurrentUserLookup;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -152,11 +153,10 @@ class DataMaskSerializerSelfExemptTest {
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
         // ISS-048: DataMaskSerializer no longer calls SecurityUtil; it reads
-        // CurrentUserProvider, which the security layer installs at startup. Uninstall
-        // here so
-        // the "no provider installed" default can be asserted and does not leak between
-        // tests.
-        CurrentUserProvider.initial(null);
+        // CurrentUserProvider, which the security layer installs at startup. Install
+        // nothing here so the "no provider installed" default can be asserted and does
+        // not leak between tests.
+        CurrentUserProvider.install(null);
     }
 
     /**
@@ -172,11 +172,13 @@ class DataMaskSerializerSelfExemptTest {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new UsernamePasswordAuthenticationToken(String.valueOf(userId), null, List.of()));
         SecurityContextHolder.setContext(context);
-        CurrentUserProvider.initial(() -> {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            return authentication == null || !authentication.isAuthenticated() ? null
-                : Long.parseLong(authentication.getName());
-        });
+        CurrentUserProvider.install(new CurrentUserLookup(
+            () -> {
+                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+                return authentication == null || !authentication.isAuthenticated() ? null
+                    : Long.parseLong(authentication.getName());
+            },
+            null, null, () -> false, () -> false, () -> false, _ -> false, null));
     }
 
     @Test
@@ -210,7 +212,7 @@ class DataMaskSerializerSelfExemptTest {
 
     @Test
     void maskingIsUnaffectedWhenNobodyIsSignedIn() {
-        CurrentUserProvider.initial(null);
+        CurrentUserProvider.install(null);
         String json = MAPPER.writeValueAsString(new OptedInView(7L, "13800138000"));
 
         assertTrue(json.contains("138****8000"), "匿名访问一律脱敏: " + json);

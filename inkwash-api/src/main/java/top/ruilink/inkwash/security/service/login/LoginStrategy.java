@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.security.service.login;
 
+import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 
 /**
@@ -26,6 +27,12 @@ import top.ruilink.inkwash.security.api.param.LoginParam;
  * @since 0.5.1
  */
 public interface LoginStrategy {
+
+    /**
+     * The login channel type this strategy owns, derived from the parameter
+     * type it supports.
+     */
+    AuthType authType();
 
     /**
      * Whether this strategy supports the given login parameter type.

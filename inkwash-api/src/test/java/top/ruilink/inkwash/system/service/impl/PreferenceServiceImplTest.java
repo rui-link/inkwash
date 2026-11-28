@@ -22,6 +22,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import top.ruilink.inkwash.base.provider.CurrentUserLookup;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.api.param.PreferenceParam;
 import top.ruilink.inkwash.system.api.view.PreferenceView;
@@ -51,13 +52,13 @@ class PreferenceServiceImplTest {
     void setUp() {
         // CurrentUserProvider 的用户来源由 security 模块安装；单测里没有 Spring
         // 上下文，必须自己装回来，否则依赖测试执行顺序（装过才过）。
-        CurrentUserProvider.initial(() -> 1L);
+        CurrentUserProvider.install(new CurrentUserLookup(() -> 1L, null, null, () -> false, () -> false, () -> false, _ -> false, null));
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("1", null));
     }
 
     @AfterEach
     void tearDown() {
-        CurrentUserProvider.initial(null);
+        CurrentUserProvider.install(null);
         SecurityContextHolder.clearContext();
     }
 

@@ -2,6 +2,7 @@ package top.ruilink.inkwash.security.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
@@ -147,6 +148,7 @@ class SecurityUtilTest {
         @DisplayName("Returns name")
         void getCurrentUsername_ReturnsName() {
             when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
             when(authentication.getName()).thenReturn("testuser");
 
             String result = SecurityUtil.getCurrentUsername();
@@ -155,11 +157,13 @@ class SecurityUtilTest {
         }
 
         @Test
-        @DisplayName("No auth throws BusinessException")
-        void getCurrentUsername_NoAuth_Throws() {
+        @DisplayName("No auth returns null")
+        void getCurrentUsername_NoAuth_ReturnsNull() {
             when(securityContext.getAuthentication()).thenReturn(null);
 
-            assertThrows(BusinessException.class, () -> SecurityUtil.getCurrentUsername());
+            String result = SecurityUtil.getCurrentUsername();
+
+            assertNull(result);
         }
     }
 
@@ -255,6 +259,61 @@ class SecurityUtilTest {
             when(securityContext.getAuthentication()).thenReturn(null);
 
             assertFalse(SecurityUtil.isAuthenticated());
+        }
+    }
+
+    @Nested
+    @DisplayName("getCurrentNickname tests")
+    class GetCurrentNicknameTests {
+
+        @Test
+        @DisplayName("Returns the nickname from SysUserDetails")
+        void getCurrentNickname_FromSysUserDetails_ReturnsNickname() {
+            SysUserDetails userDetails = createUserDetails(1L, "ink-wash", "admin");
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+
+            String result = SecurityUtil.getCurrentNickname();
+
+            assertEquals("ink-wash", result);
+        }
+
+        @Test
+        @DisplayName("Falls back to the username when the nickname is blank")
+        void getCurrentNickname_BlankNickname_FallsBackToUsername() {
+            SysUserDetails userDetails = createUserDetails(1L, "  ", "admin");
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.getPrincipal()).thenReturn(userDetails);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getName()).thenReturn("fallback-user");
+
+            String result = SecurityUtil.getCurrentNickname();
+
+            assertEquals("fallback-user", result);
+        }
+
+        @Test
+        @DisplayName("Anonymous user falls back to null")
+        void getCurrentNickname_AnonymousUser_ReturnsNull() {
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getName()).thenReturn("anonymousUser");
+
+            String result = SecurityUtil.getCurrentNickname();
+
+            assertNull(result);
+        }
+
+        @Test
+        @DisplayName("No user details fall back to the username")
+        void getCurrentNickname_NoUserDetails_FallsBackToUsername() {
+            when(securityContext.getAuthentication()).thenReturn(authentication);
+            when(authentication.isAuthenticated()).thenReturn(true);
+            when(authentication.getName()).thenReturn("fallback-user");
+
+            String result = SecurityUtil.getCurrentNickname();
+
+            assertEquals("fallback-user", result);
         }
     }
 }

@@ -45,12 +45,8 @@ import top.ruilink.inkwash.base.support.mask.MaskUtil;
 import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.security.api.param.LoginParam;
-import top.ruilink.inkwash.security.api.param.OAuth2LoginParam;
-import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordRegisterParam;
-import top.ruilink.inkwash.security.api.param.QrLoginParam;
 import top.ruilink.inkwash.security.api.param.SmsCodeParam;
-import top.ruilink.inkwash.security.api.param.SmsLoginParam;
 import top.ruilink.inkwash.security.api.param.SmsRegisterParam;
 import top.ruilink.inkwash.security.api.view.CaptchaView;
 import top.ruilink.inkwash.security.api.view.QrCodeStatusView;
@@ -61,9 +57,9 @@ import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.AuthService;
 import top.ruilink.inkwash.security.service.CaptchaService;
-import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
+import top.ruilink.inkwash.security.service.login.LoginCompletion;
 import top.ruilink.inkwash.security.service.login.LoginResult;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.domain.SysAccount;
@@ -86,7 +82,6 @@ import top.ruilink.inkwash.system.service.UserService;
 public class AuthServiceImpl implements AuthService {
 
     private final CaptchaService captchaService;
-    private final LoginAttemptService loginAttemptService;
     private final TokenService tokenService;
     private final AccountService accountService;
     private final ApplicationEventPublisher eventPublisher;
@@ -94,6 +89,7 @@ public class AuthServiceImpl implements AuthService {
     private final IdentityService identityService;
     private final top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService;
     private final top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory;
+    private final LoginCompletion loginCompletion;
     private final AuthCookieService authCookieService;
     private final JwtTokenProvider tokenProvider;
     private final RegisterProperties registerProperties;
@@ -101,16 +97,16 @@ public class AuthServiceImpl implements AuthService {
     private final RateLimitProperties rateLimitProperties;
     private final QrEventSink qrEventSink;
 
-    public AuthServiceImpl(CaptchaService captchaService, LoginAttemptService loginAttemptService,
+    public AuthServiceImpl(CaptchaService captchaService, 
         TokenService tokenService, AccountService accountService, ApplicationEventPublisher eventPublisher,
         UserService userService, IdentityService identityService,
         top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService,
         top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory,
+        LoginCompletion loginCompletion,
         AuthCookieService authCookieService, JwtTokenProvider tokenProvider, RegisterProperties registerProperties,
         RateLimiterService rateLimiterService, RateLimitProperties rateLimitProperties,
         QrEventSink qrEventSink) {
         this.captchaService = captchaService;
-        this.loginAttemptService = loginAttemptService;
         this.tokenService = tokenService;
         this.accountService = accountService;
         this.eventPublisher = eventPublisher;
@@ -118,6 +114,7 @@ public class AuthServiceImpl implements AuthService {
         this.identityService = identityService;
         this.passwordPolicyService = passwordPolicyService;
         this.loginStrategyFactory = loginStrategyFactory;
+        this.loginCompletion = loginCompletion;
         this.authCookieService = authCookieService;
         this.tokenProvider = tokenProvider;
         this.registerProperties = registerProperties;
@@ -165,38 +162,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AccountView login(LoginParam loginParam) {
         try {
-            AuthType authType = resolveAuthType(loginParam);
+            AuthType authType = loginStrategyFactory.resolveAuthType(loginParam);
             log.info("login called with authType={}", authType);
 
             LoginResult result = loginStrategyFactory.getStrategy(loginParam).authenticate(loginParam);
 
-            // Login succeeded, record it
-            loginAttemptService.recordLoginSuccess(result.subject());
-
-            // Load the user information
-            SysUser user = userService.getById(result.userId());
-            if (user == null || !UserStatus.ENABLE.equals(user.getStatus())) {
-                throw new BusinessException("error.user.not_found");
-            }
-
-            // Generate the tokens
-            AccountView accountView = tokenService.generateTokens(user.getId(), result.subject(),
-                result.authType().getCode());
-
-            log.info("用户登录成功, userId={}, username={}, authType={}", user.getId(), result.subject(), authType);
-
-            // Record the login log
-            recordLoginInfo(currentPrincipal(),
-                new LoginContext(user.getId(), result.subject(), result.authType(), requestIp(), requestUserAgent()),
-                true, null);
-
-            return accountView;
+            return loginCompletion.complete(result, currentPrincipal(), requestIp(), requestUserAgent());
         } catch (Exception e) {
             log.warn("登录失败: {}", e.getMessage());
-            AuthType authType = resolveAuthType(loginParam);
+            AuthType failureAuthType = loginStrategyFactory.resolveAuthType(loginParam);
             try {
                 recordLoginInfo(currentPrincipal(),
-                    new LoginContext(null, loginParam.identity(), authType, requestIp(), requestUserAgent()), false,
+                    new LoginContext(null, loginParam.identity(), failureAuthType, requestIp(), requestUserAgent()), false,
                     e.getMessage());
             } catch (Exception ignored) {
                 log.warn("记录登录日志失败: {}", ignored.getMessage());
@@ -223,26 +200,6 @@ public class AuthServiceImpl implements AuthService {
     private static HttpServletRequest currentRequest() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         return attrs != null ? attrs.getRequest() : null;
-    }
-
-    private static AuthType resolveAuthType(LoginParam loginParam) {
-        AuthType authType = loginParam.authType();
-        if (authType != null) {
-            return authType;
-        }
-        if (loginParam instanceof PasswordLoginParam) {
-            return AuthType.PASSWORD;
-        }
-        if (loginParam instanceof SmsLoginParam) {
-            return AuthType.SMS_CODE;
-        }
-        if (loginParam instanceof QrLoginParam) {
-            return AuthType.QR_CODE;
-        }
-        if (loginParam instanceof OAuth2LoginParam) {
-            return AuthType.OAUTH2;
-        }
-        return AuthType.PASSWORD;
     }
 
     // ========== Token refresh ==========

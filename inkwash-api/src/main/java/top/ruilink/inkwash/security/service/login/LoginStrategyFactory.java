@@ -21,6 +21,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
+import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 
@@ -42,5 +43,21 @@ public class LoginStrategyFactory {
     public LoginStrategy getStrategy(LoginParam loginParam) {
         return strategies.stream().filter(s -> s.supports(loginParam)).findFirst()
             .orElseThrow(() -> new BusinessException("error.auth.unsupported_type"));
+    }
+
+    /**
+     * Resolves the login channel for the given parameter. An explicit auth type
+     * wins; otherwise the registered strategy owning the parameter decides.
+     */
+    public AuthType resolveAuthType(LoginParam loginParam) {
+        AuthType authType = loginParam.authType();
+        if (authType != null) {
+            return authType;
+        }
+        return strategies.stream()
+            .filter(s -> s.supports(loginParam))
+            .findFirst()
+            .map(LoginStrategy::authType)
+            .orElseGet(() -> AuthType.PASSWORD);
     }
 }

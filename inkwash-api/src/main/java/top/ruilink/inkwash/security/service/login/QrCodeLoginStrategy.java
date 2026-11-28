@@ -49,6 +49,11 @@ public class QrCodeLoginStrategy extends AbstractLoginStrategy {
     }
 
     @Override
+    public AuthType authType() {
+        return AuthType.QR_CODE;
+    }
+
+    @Override
     public boolean supports(LoginParam loginParam) {
         return loginParam instanceof QrLoginParam;
     }

@@ -25,6 +25,7 @@ import top.ruilink.inkwash.security.service.LoginAttemptService;
 import top.ruilink.inkwash.security.service.PasswordPolicyService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
+import top.ruilink.inkwash.security.service.login.LoginCompletion;
 import top.ruilink.inkwash.security.service.login.LoginStrategyFactory;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.service.AccountService;
@@ -57,6 +58,8 @@ class AuthServiceSmsRateLimitTest {
     @Mock
     private LoginStrategyFactory loginStrategyFactory;
     @Mock
+    private LoginCompletion loginCompletion;
+    @Mock
     private QrEventSink qrEventSinkAdapter;
 
     private AuthServiceImpl service;
@@ -67,8 +70,9 @@ class AuthServiceSmsRateLimitTest {
         jwtProperties.setHeader("Authorization");
         jwtProperties.setTokenPrefix("Bearer");
         AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
-        service = new AuthServiceImpl(captchaService, loginAttemptService, tokenService, accountService,
-            eventPublisher, userService, identityService, passwordPolicyService, loginStrategyFactory, cookieService,
+        service = new AuthServiceImpl(captchaService, tokenService, accountService,
+            eventPublisher, userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion,
+            cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
             new RateLimitProperties(), qrEventSinkAdapter);
     }

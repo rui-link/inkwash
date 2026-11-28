@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import lombok.extern.slf4j.Slf4j;
+import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 import top.ruilink.inkwash.security.api.param.OAuth2LoginParam;
@@ -40,6 +41,11 @@ public class OAuth2LoginStrategy implements LoginStrategy {
 
     public OAuth2LoginStrategy(OAuth2LoginService oauth2LoginService) {
         this.oauth2LoginService = oauth2LoginService;
+    }
+
+    @Override
+    public AuthType authType() {
+        return AuthType.OAUTH2;
     }
 
     @Override

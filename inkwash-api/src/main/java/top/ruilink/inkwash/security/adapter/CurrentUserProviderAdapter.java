@@ -17,10 +17,9 @@
  */
 package top.ruilink.inkwash.security.adapter;
 
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import top.ruilink.inkwash.base.provider.CurrentUserLookup;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
@@ -32,6 +31,11 @@ import top.ruilink.inkwash.base.provider.CurrentUserProvider;
  * calls {@code CurrentUserProvider} instead of {@code SecurityUtil}, which
  * restores the layering the design document requires (ISS-048).
  *
+ * <p>
+ * The adapter is a pure assembly point: it maps the single identity source
+ * ({@code SecurityUtil}) onto the {@link CurrentUserLookup} bundle. All
+ * fallback and authority rules live in {@code SecurityUtil} alone.
+ *
  * @author Dyllon
  * @since 0.5.1
  */
@@ -39,31 +43,14 @@ import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 public class CurrentUserProviderAdapter {
 
     public CurrentUserProviderAdapter() {
-        CurrentUserProvider.initial(SecurityUtil::getCurrentUserIdOrNull);
-        CurrentUserProvider.initRequiredUserId(SecurityUtil::getCurrentUserId);
-        CurrentUserProvider.initUsername(() -> {
-            // Anonymous sessions carry the reserved name "anonymousUser": report
-            // null instead so callers treat it as signed-out, not as a username.
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            if (authentication == null || !authentication.isAuthenticated()) {
-                return null;
-            }
-            String name = authentication.getName();
-            return "anonymousUser".equals(name) ? null : name;
-        });
-        CurrentUserProvider.initAdmin(SecurityUtil::isAdmin);
-        CurrentUserProvider.initEditor(SecurityUtil::isEditor);
-        CurrentUserProvider.initAuthority(SecurityUtil::hasAuthority);
-        CurrentUserProvider.initNickname(() -> {
-            try {
-                String nickname = SecurityUtil.getCurrentUser().getNickname();
-                if (nickname != null && !nickname.isBlank()) {
-                    return nickname;
-                }
-            } catch (RuntimeException e) {
-                // fall back to the principal name below
-            }
-            return CurrentUserProvider.getCurrentUsername();
-        });
+        CurrentUserProvider.install(new CurrentUserLookup(
+            SecurityUtil::getCurrentUserIdOrNull,
+            SecurityUtil::getCurrentUserId,
+            SecurityUtil::getCurrentUsername,
+            SecurityUtil::isAuthenticated,
+            SecurityUtil::isAdmin,
+            SecurityUtil::isEditor,
+            SecurityUtil::hasAuthority,
+            SecurityUtil::getCurrentNickname));
     }
 }

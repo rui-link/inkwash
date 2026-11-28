@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.base.domain;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -30,6 +31,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import top.ruilink.inkwash.base.provider.CurrentUserLookup;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 
 /**
@@ -86,23 +88,21 @@ class BaseLayerBoundaryTest {
         assertTrue(Files.exists(installer), "security 侧必须有装配类，否则运行期拿不到当前用户");
 
         String installerSrc = Files.readString(installer, StandardCharsets.UTF_8);
-        assertTrue(installerSrc.contains("CurrentUserProvider.initial("), "装配类必须调用 CurrentUserProvider.initial(...)");
+        assertTrue(installerSrc.contains("CurrentUserProvider.install("), "装配类必须调用 CurrentUserProvider.install(CurrentUserLookup)");
         assertTrue(installerSrc.contains("SecurityUtil::getCurrentUserIdOrNull"), "实现应委托给 SecurityUtil，保持唯一身份来源");
-        assertTrue(installerSrc.contains("CurrentUserProvider.initRequiredUserId(SecurityUtil::getCurrentUserId)"),
-            "严格取 id 的窄口也必须由 security 装配");
-        assertTrue(installerSrc.contains("CurrentUserProvider.initAuthority(SecurityUtil::hasAuthority)"),
-            "权限窄口也必须由 security 装配");
+        assertTrue(installerSrc.contains("SecurityUtil::getCurrentNickname"), "昵称兜底规则也必须由 SecurityUtil 单一实现");
+        assertFalse(installerSrc.contains("CurrentUserProvider.initial("), "旧的 install* 装配方法应已删除");
     }
 
     @Test
     @DisplayName("CurrentUserProvider 未装配时按匿名处理，不抛异常")
     void uninstalledProviderIsAnonymous() {
-        CurrentUserProvider.initial(null);
+        CurrentUserProvider.install(null);
         org.junit.jupiter.api.Assertions.assertNull(CurrentUserProvider.getCurrentUserIdOrNull());
 
-        CurrentUserProvider.initial(() -> 42L);
+        CurrentUserProvider.install(new CurrentUserLookup(() -> 42L, null, null, () -> false, () -> false, () -> false, _ -> false, null));
         org.junit.jupiter.api.Assertions.assertEquals(42L, CurrentUserProvider.getCurrentUserIdOrNull());
 
-        CurrentUserProvider.initial(null);
+        CurrentUserProvider.install(null);
     }
 }

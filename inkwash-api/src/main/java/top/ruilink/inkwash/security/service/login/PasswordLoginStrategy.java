@@ -67,6 +67,11 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
     }
 
     @Override
+    public AuthType authType() {
+        return AuthType.PASSWORD;
+    }
+
+    @Override
     public boolean supports(LoginParam loginParam) {
         return loginParam instanceof PasswordLoginParam;
     }

@@ -34,6 +34,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
+import top.ruilink.inkwash.base.provider.CurrentUserLookup;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.api.param.NoticeReadParam;
 import top.ruilink.inkwash.system.service.NoticeService;
@@ -58,12 +59,12 @@ class NoticeControllerTest {
     @BeforeEach
     void installUser() {
         // The controller reaches the caller via CurrentUserProvider since D5
-        CurrentUserProvider.initial(() -> USER_ID);
+        CurrentUserProvider.install(new CurrentUserLookup(() -> USER_ID, null, null, () -> false, () -> false, () -> false, _ -> false, null));
     }
 
     @AfterEach
     void resetUser() {
-        CurrentUserProvider.initial(null);
+        CurrentUserProvider.install(null);
     }
 
     @Test
