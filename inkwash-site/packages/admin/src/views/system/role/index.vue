@@ -97,14 +97,26 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     </el-dialog>
 
     <!-- Permission Assignment Dialog -->
-    <el-dialog v-model="permDialog.visible" :title="$t('role.assignPermissions')" width="500px" destroy-on-close>
-      <el-tree
-        ref="permTreeRef"
-        :data="permissionTree"
-        :props="{ label: 'name', children: 'children' }"
-        show-checkbox
-        node-key="id"
-        :default-checked-keys="permDialog.checkedKeys" />
+    <el-dialog v-model="permDialog.visible" :title="$t('role.assignPermissions')" width="720px" destroy-on-close>
+      <el-input v-model="permFilter" class="perm-filter" :placeholder="$t('permission.searchPlaceholder')" clearable />
+      <div class="perm-tree-box">
+        <el-tree
+          ref="permTreeRef"
+          :data="permissionTreeData"
+          :props="{ label: 'name', children: 'children' }"
+          show-checkbox
+          default-expand-all
+          node-key="id"
+          :filter-node-method="filterPermissionNode"
+          :default-checked-keys="permDialog.checkedKeys">
+          <template #default="{ node, data }">
+            <span class="perm-node">
+              <span>{{ node.label }}</span>
+              <span v-if="data.authority" class="perm-authority"> {{ data.authority }} · {{ data.actionLabel }} </span>
+            </span>
+          </template>
+        </el-tree>
+      </div>
       <template #footer>
         <el-button @click="permDialog.visible = false">{{ $t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSavePermissions">{{ $t('common.confirm') }}</el-button>
@@ -119,7 +131,7 @@ defineOptions({ name: 'SystemRole' });
 import { roleApi, permissionApi, getErrorMessage } from '@inkwash/share';
 import { BaseStatus, BaseStatusMap } from '@inkwash/share';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { ref, reactive, onMounted } from 'vue';
+import { computed, ref, reactive, onMounted, nextTick, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import Pagination from '@/components/Pagination/index.vue';
@@ -130,6 +142,7 @@ const loading = ref(false);
 const tableData = ref([]);
 const total = ref(0);
 const permissionTree = ref([]);
+const permFilter = ref('');
 const permTreeRef = ref(null);
 const submitting = ref(false);
 
@@ -178,6 +191,68 @@ const rules = {
 };
 
 const formRef = ref(null);
+
+function labelOrRaw(key, raw) {
+  if (!raw) return t('common.unknown');
+  return t(key, raw) || raw;
+}
+
+function permissionParts(permission) {
+  const authority = typeof permission.authority === 'string' ? permission.authority : '';
+  const [module = '', resource = '', action = ''] = authority.split(':');
+  return { authority, module, resource, action };
+}
+
+const permissionTreeData = computed(() => {
+  const modules = [];
+  const moduleIndex = new Map();
+  for (const entry of permissionTree.value) {
+    const permission = entry && typeof entry === 'object' ? entry : {};
+    const name = typeof permission.name === 'string' ? permission.name : '';
+    const { authority, module, resource, action } = permissionParts(permission);
+    const moduleId = `module:${module}`;
+    let moduleNode = moduleIndex.get(moduleId);
+    if (!moduleNode) {
+      const suffix = module ? module[0].toUpperCase() + module.slice(1) : '';
+      moduleNode = {
+        id: moduleId,
+        name: labelOrRaw(`permission.module${suffix}`, module),
+        children: [],
+      };
+      moduleIndex.set(moduleId, moduleNode);
+      modules.push(moduleNode);
+    }
+
+    const resourceId = `resource:${module}:${resource}`;
+    let resourceNode = moduleNode.children.find((child) => child.id === resourceId);
+    if (!resourceNode) {
+      resourceNode = {
+        id: resourceId,
+        name: labelOrRaw(`permission.resources.${resource}`, resource),
+        children: [],
+      };
+      moduleNode.children.push(resourceNode);
+    }
+
+    resourceNode.children.push({
+      id: permission.id,
+      name: name || t('common.unknown'),
+      authority,
+      actionLabel: labelOrRaw(`permission.actions.${action}`, action),
+    });
+  }
+  return modules;
+});
+
+function filterPermissionNode(value, data) {
+  if (!value) return true;
+  const keyword = value.trim().toLowerCase();
+  return `${data.name || ''} ${data.authority || ''}`.toLowerCase().includes(keyword);
+}
+
+watch(permFilter, (value) => {
+  permTreeRef.value?.filter(value);
+});
 
 async function fetchData() {
   loading.value = true;
@@ -261,6 +336,7 @@ async function handleSubmit() {
 async function handleAssignPermissions(row) {
   permDialog.roleId = row.id;
   permDialog.checkedKeys = [];
+  permFilter.value = '';
   await fetchPermissions();
   try {
     const detail = await roleApi.getRoleDetail(row.id);
@@ -269,14 +345,16 @@ async function handleAssignPermissions(row) {
     permDialog.checkedKeys = row.permissions?.map((p) => p.id) || [];
   }
   permDialog.visible = true;
+  await nextTick();
+  permTreeRef.value?.setCheckedKeys(permDialog.checkedKeys);
+  permTreeRef.value?.filter(permFilter.value);
 }
 
 async function handleSavePermissions() {
-  const checkedNodes = permTreeRef.value?.getCheckedKeys() || [];
-  const halfCheckedNodes = permTreeRef.value?.getHalfCheckedKeys() || [];
+  const checkedLeafIds = permTreeRef.value?.getCheckedKeys(true) || [];
   await roleApi.assignPermissions({
     roleId: permDialog.roleId,
-    permIds: [...checkedNodes, ...halfCheckedNodes],
+    permIds: checkedLeafIds,
   });
   ElMessage.success(t('role.permsAssigned'));
   permDialog.visible = false;
@@ -314,3 +392,25 @@ onMounted(() => {
   fetchData();
 });
 </script>
+
+<style lang="scss" scoped>
+.perm-filter {
+  margin-bottom: 12px;
+}
+
+.perm-tree-box {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.perm-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.perm-authority {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+</style>
