@@ -138,9 +138,10 @@ async function handleSubmit() {
   submitting.value = true;
   try {
     // 意见只在驳回分支携带；通过时 body 不带 opinion（后端契约同步）
-    await articleApi.reviewArticle(article.value.id, reviewResult.value
-      ? { approved: true }
-      : { approved: false, opinion: rejectOpinion.value });
+    await articleApi.reviewArticle(
+      article.value.id,
+      reviewResult.value ? { approved: true } : { approved: false, opinion: rejectOpinion.value },
+    );
     ElMessage.success(reviewResult.value ? t('article.approved') : t('article.rejected'));
     router.push('/cms/article');
   } catch (e) {

@@ -8,18 +8,24 @@ const {
   commitArticle,
   resubmitArticle,
   getCategoriesTree,
-  getTags,
+  getTermList,
   getArticle,
   uploadFile,
+  COVER_FOLDER_TYPE,
+  MEDIA_FOLDER_TYPE,
+  sanitizeMarkdownHtml,
 } = vi.hoisted(() => ({
   createArticle: vi.fn(),
   updateArticle: vi.fn(),
   commitArticle: vi.fn(),
   resubmitArticle: vi.fn(),
   getCategoriesTree: vi.fn(),
-  getTags: vi.fn(),
+  getTermList: vi.fn(),
   getArticle: vi.fn(),
   uploadFile: vi.fn(),
+  COVER_FOLDER_TYPE: 5,
+  MEDIA_FOLDER_TYPE: 3,
+  sanitizeMarkdownHtml: vi.fn((html) => html.replace(/<script[\s\S]*?<\/script>/gi, '')),
 }));
 
 vi.mock('@inkwash/share', () => ({
@@ -28,13 +34,23 @@ vi.mock('@inkwash/share', () => ({
   commitArticle,
   resubmitArticle,
   getCategoriesTree,
-  getTags,
+  getTermList,
   getArticle,
   uploadFile,
+  COVER_FOLDER_TYPE,
+  MEDIA_FOLDER_TYPE,
+  sanitizeMarkdownHtml,
   getErrorMessage: (e, fallback = '') => fallback,
   MdEditor: {
     name: 'MdEditor',
-    props: ['modelValue', 'height', 'toolbars', 'readonly', 'placeholder'],
+    props: {
+      modelValue: {},
+      height: {},
+      toolbars: {},
+      readonly: {},
+      placeholder: {},
+      sanitize: { type: Function, default: (html) => html },
+    },
     emits: ['update:modelValue', 'on-upload-img'],
     template: `<textarea class="md-stub" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
   },
@@ -56,7 +72,7 @@ function findButton(wrapper, label) {
 
 async function mountEditor(articleId = null) {
   getCategoriesTree.mockResolvedValue([{ id: 1, name: '分类1' }]);
-  getTags.mockResolvedValue({ list: [] });
+  getTermList.mockResolvedValue({ list: [] });
   const wrapper = mount(ArticleEditor, {
     props: { articleId },
     global: {
@@ -159,6 +175,14 @@ describe('admin ArticleEditor', () => {
     expect(updateArticle).toHaveBeenCalledWith(42, expect.any(Object));
     expect(commitArticle).toHaveBeenCalledTimes(2);
     expect(wrapper.emitted('saved')).toBeTruthy();
+  });
+
+  it('passes the shared sanitizer into the MdEditor preview', async () => {
+    const wrapper = await mountEditor(null);
+    const editor = wrapper.findComponent({ name: 'MdEditor' });
+
+    expect(editor.props('sanitize')).toBe(sanitizeMarkdownHtml);
+    expect(editor.props('sanitize')('<script>alert(1)</script><b>ok</b>')).not.toContain('<script');
   });
 });
 

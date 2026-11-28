@@ -34,9 +34,7 @@ const vHtmlFiles = vueFiles.filter((file) => /v-html\s*=/.test(fs.readFileSync(f
 
 describe('v-html sanitisation guard', () => {
   it('only the known Markdown consumers use v-html', () => {
-    const withVHtml = vHtmlFiles
-      .map((file) => path.relative(packagesDir, file).split(path.sep).join('/'))
-      .sort();
+    const withVHtml = vHtmlFiles.map((file) => path.relative(packagesDir, file).split(path.sep).join('/')).sort();
 
     expect(withVHtml).toEqual([...ALLOWED_V_HTML_FILES].sort());
   });

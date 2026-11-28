@@ -7,41 +7,47 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 const {
   getPublicArticle,
   getCategoriesTree,
-  getPublicTerms,
+  getTermList,
   createUserArticle,
   updateUserArticle,
   commitArticle,
   resubmitArticle,
-  uploadCover,
-  uploadMedia,
+  uploadFile,
+  COVER_FOLDER_TYPE,
+  MEDIA_FOLDER_TYPE,
   getErrorMessage,
   ArticleStatus,
+  sanitizeMarkdownHtml,
 } = vi.hoisted(() => ({
   getPublicArticle: vi.fn(),
   getCategoriesTree: vi.fn(),
-  getPublicTerms: vi.fn(),
+  getTermList: vi.fn(),
   createUserArticle: vi.fn(),
   updateUserArticle: vi.fn(),
   commitArticle: vi.fn(),
   resubmitArticle: vi.fn(),
-  uploadCover: vi.fn(),
-  uploadMedia: vi.fn(),
+  uploadFile: vi.fn(),
+  COVER_FOLDER_TYPE: 5,
+  MEDIA_FOLDER_TYPE: 3,
   getErrorMessage: vi.fn(),
   ArticleStatus: { DRAFT: 1, PENDING: 2, APPROVED: 3, REJECTED: 4, PUBLISHED: 5, RETRACTED: 6 },
+  sanitizeMarkdownHtml: vi.fn((html) => html.replace(/<script[\s\S]*?<\/script>/gi, '')),
 }));
 
 vi.mock('@inkwash/share', () => ({
   getPublicArticle,
   getCategoriesTree,
-  getPublicTerms,
+  getTermList,
   createUserArticle,
   updateUserArticle,
   commitArticle,
   resubmitArticle,
-  uploadCover,
-  uploadMedia,
+  uploadFile,
+  COVER_FOLDER_TYPE,
+  MEDIA_FOLDER_TYPE,
   getErrorMessage,
   ArticleStatus,
+  sanitizeMarkdownHtml,
 }));
 
 import ArticleEditor from '@/views/user/ArticleEditor.vue';
@@ -63,7 +69,13 @@ function articleFixture(status, extra = {}) {
 
 const MdEditorStub = {
   name: 'MdEditor',
-  props: ['modelValue', 'height', 'toolbars', 'placeholder'],
+  props: {
+    modelValue: {},
+    height: {},
+    toolbars: {},
+    placeholder: {},
+    sanitize: { type: Function, default: (html) => html },
+  },
   emits: ['update:modelValue', 'on-upload-img'],
   template: `<textarea class="md-stub" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" />`,
 };
@@ -71,7 +83,7 @@ const MdEditorStub = {
 async function mountEditor({ url = '/articles/9/edit', article = articleFixture(1) } = {}) {
   getPublicArticle.mockResolvedValue(article);
   getCategoriesTree.mockResolvedValue([]);
-  getPublicTerms.mockResolvedValue({ list: [] });
+  getTermList.mockResolvedValue({ list: [] });
   createUserArticle.mockResolvedValue({ id: 42 });
   updateUserArticle.mockResolvedValue({});
   commitArticle.mockResolvedValue({});
@@ -239,6 +251,14 @@ describe('web article editor page', () => {
 
     expect(findButton(wrapper, '保存草稿')).toBeUndefined();
     expect(findButton(wrapper, '重新提交')).toBeTruthy();
+  });
+
+  it('passes the shared sanitizer into the MdEditor preview', async () => {
+    const { wrapper } = await mountEditor();
+    const editor = wrapper.findComponent({ name: 'MdEditor' });
+
+    expect(editor.props('sanitize')).toBe(sanitizeMarkdownHtml);
+    expect(editor.props('sanitize')('<script>alert(1)</script><b>ok</b>')).not.toContain('<script');
   });
 });
 

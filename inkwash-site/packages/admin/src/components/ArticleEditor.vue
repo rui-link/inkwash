@@ -87,6 +87,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             :height="500"
             :toolbars="editorToolbars"
             :readonly="isEdit && !canEdit"
+            :sanitize="sanitizeMarkdownHtml"
             @on-upload-img="handleUploadImage"
             :placeholder="$t('article.markdownPlaceholder')" />
         </div>
@@ -122,10 +123,13 @@ import {
   commitArticle,
   resubmitArticle,
   getCategoriesTree,
-  getTags,
+  getTermList,
   getArticle,
   uploadFile,
+  COVER_FOLDER_TYPE,
+  MEDIA_FOLDER_TYPE,
   getErrorMessage,
+  sanitizeMarkdownHtml,
   MdEditor,
 } from '@inkwash/share';
 import { ElMessage } from 'element-plus';
@@ -201,9 +205,6 @@ const rules = computed(() => ({
   content: [{ required: true, message: t('article.content'), trigger: 'blur' }],
 }));
 
-const MEDIA_FOLDER_TYPE = 3;
-const COVER_FOLDER_TYPE = 5;
-
 const editorToolbars = [
   'bold',
   'italic',
@@ -229,7 +230,7 @@ const editorToolbars = [
 
 onMounted(async () => {
   try {
-    const [catRes, tagRes] = await Promise.all([getCategoriesTree(), getTags({ page: 1, size: 100 })]);
+    const [catRes, tagRes] = await Promise.all([getCategoriesTree(), getTermList({ page: 1, size: 100 })]);
     categories.value = Array.isArray(catRes) ? catRes : [];
     tags.value = tagRes.list || [];
   } catch {

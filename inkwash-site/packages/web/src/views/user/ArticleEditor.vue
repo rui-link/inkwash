@@ -89,6 +89,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
               :height="500"
               :toolbars="editorToolbars"
               :placeholder="$t('article.markdownPlaceholder')"
+              :sanitize="sanitizeMarkdownHtml"
               @on-upload-img="handleUploadImage" />
             <div class="media-actions">
               <span class="media-label">{{ $t('article.uploadMedia') }}</span>
@@ -142,15 +143,17 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import {
   getPublicArticle,
   getCategoriesTree,
-  getPublicTerms,
+  getTermList,
   createUserArticle,
   updateUserArticle,
   commitArticle,
   resubmitArticle,
-  uploadCover,
-  uploadMedia,
+  uploadFile,
+  COVER_FOLDER_TYPE,
+  MEDIA_FOLDER_TYPE,
   getErrorMessage,
   ArticleStatus,
+  sanitizeMarkdownHtml,
 } from '@inkwash/share';
 import { ElMessage } from 'element-plus';
 import { ref, reactive, onMounted, computed, watch } from 'vue';
@@ -223,7 +226,7 @@ const rules = {
 
 onMounted(async () => {
   try {
-    const [catRes, termRes] = await Promise.all([getCategoriesTree(), getPublicTerms()]);
+    const [catRes, termRes] = await Promise.all([getCategoriesTree(), getTermList()]);
     categories.value = Array.isArray(catRes) ? catRes : [];
     terms.value = termRes.list || [];
   } catch {
@@ -335,7 +338,7 @@ async function onCoverSelected(event) {
   if (!file) return;
   uploadingCover.value = true;
   try {
-    const res = await uploadCover(file);
+    const res = await uploadFile(file, COVER_FOLDER_TYPE);
     form.coverUrl = res.url;
     ElMessage.success(t('common.uploadSuccess'));
   } catch (e) {
@@ -349,7 +352,7 @@ async function handleUploadImage(files, callback) {
   try {
     const urls = [];
     for (const file of files) {
-      const res = await uploadMedia(file);
+      const res = await uploadFile(file, MEDIA_FOLDER_TYPE);
       urls.push(res.url);
     }
     callback(urls);
@@ -363,7 +366,7 @@ async function onMediaSelected(event, type) {
   event.target.value = '';
   if (!file) return;
   try {
-    const res = await uploadMedia(file);
+    const res = await uploadFile(file, MEDIA_FOLDER_TYPE);
     const escapedUrl = res.url
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
