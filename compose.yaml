@@ -10,9 +10,6 @@ x-logging: &default-logging
 services:
   # 后端 API：仅加入 backend 网络，不向宿主机暴露端口
   api:
-    build:
-      context: ./inkwash-api
-      dockerfile: Dockerfile
     image: inkwash/api:local
     restart: unless-stopped
     env_file:
@@ -47,10 +44,6 @@ services:
 
   # 用户端 Web
   web:
-    build:
-      context: ./inkwash-site
-      dockerfile: Dockerfile
-      target: web
     image: inkwash/web:local
     restart: unless-stopped
     expose:
@@ -72,10 +65,6 @@ services:
 
   # 管理端 Admin（构建 base=/admin/，由网关剥离前缀）
   admin:
-    build:
-      context: ./inkwash-site
-      dockerfile: Dockerfile
-      target: admin
     image: inkwash/admin:local
     restart: unless-stopped
     expose:
@@ -97,15 +86,12 @@ services:
 
   # 唯一入口：反向代理 + 静态路由
   gateway:
-    image: nginxinc/nginx-unprivileged:1.27-alpine
+    image: inkwash/gateway:local
     restart: unless-stopped
     ports:
       - "80:8080"
-      # 需要 HTTPS 时解除注释，并挂载证书目录（在下方 nginx.conf 中配置 443）
+      # 需要 HTTPS 时解除注释，并在镜像内的 nginx.conf 中配置 443 与证书
       # - "443:8080"
-    volumes:
-      - ./inkwash-site/nginx/gateway.conf:/etc/nginx/nginx.conf:ro
-      # - ./inkwash-site/nginx/certs:/etc/nginx/certs:ro
     depends_on:
       api:
         condition: service_healthy

@@ -81,7 +81,84 @@ pnpm dev:admin                  # 管理端 → http://localhost:9090
 | `admin` | `Super99*` |
 | `system` | `Super99*` |
 
-生产部署（MySQL + Redis、环境变量、License 公钥注入等全量说明）见 [`inkwash-api`](inkwash-api/README.zh-CN.md#环境配置)。
+应用配置（MySQL + Redis、环境变量、License 公钥注入）见 [`inkwash-api`](inkwash-api/README.zh-CN.md#环境配置)。容器部署步骤如下。
+
+## Docker 部署（生产）
+
+`compose.yaml` 只做运行时编排，不含任何 `build` 段，要求四个镜像已提前构建。先在宿主机/CI 生成构建产物，再打包成以非 root 用户 `player`（UID/GID 10001）运行的最小镜像。
+
+### 1. 前置条件
+
+- JDK 25、Node.js ≥ 22.12 + pnpm 9、Docker Engine 24+、Docker Compose v2.24+（需要 `env_file.required`）。
+- MySQL 8 与 Redis 必须**从容器内能访问**。容器里的 `localhost` 是容器自身，请在 `.env` 中改用 `host.docker.internal` 或真实服务域名。
+- 准备环境变量文件：
+
+  ```bash
+  cp inkwash-api/.env.sample inkwash-api/.env
+  ```
+
+  至少填写 `MYSQL_URL` / `MYSQL_USERNAME` / `MYSQL_PASSWORD`、`REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`、`AUTH_JWT_SECRET`（`openssl rand -base64 48`，≥ 48 字节）与 `LICENSE_PUBLIC_KEY`。纯 HTTP 本地联调时还需设置 `AUTH_COOKIE_SECURE=false`。`inkwash-api/.env` 已被 Git 忽略，切勿提交。
+
+### 2. 构建产物（Docker 之外）
+
+```bash
+# 后端 → inkwash-api/target/inkwash-0.5.2.jar
+cd inkwash-api && ./mvnw -B -ntp -Pprod -DskipTests clean package && cd ..
+
+# 前端 → inkwash-site/packages/{web,admin}/dist
+cd inkwash-site
+pnpm install --frozen-lockfile
+pnpm --filter inkwash-web build
+pnpm --filter inkwash-admin exec vite build --base=/admin/
+cd ..
+```
+
+管理端的 `--base=/admin/` 必须与 `inkwash-site/nginx/gateway.conf` 中的 `/admin/` 前缀剥离成对维护。
+
+### 3. 构建镜像
+
+```bash
+docker build -t inkwash/api:local     inkwash-api
+docker build -t inkwash/web:local     --target web     inkwash-site
+docker build -t inkwash/admin:local   --target admin   inkwash-site
+docker build -t inkwash/gateway:local --target gateway inkwash-site
+```
+
+API 镜像只是把现成的 fat jar 拆成 Spring Boot 分层；前端镜像只复制构建好的 `dist`。镜像内不运行 Maven、Node 或编译器。
+
+### 4. 启动与验证
+
+```bash
+docker compose config           # 校验 compose 与解析后的路径
+docker compose up -d             # 直接用已构建镜像启动
+docker compose ps               # 四个服务都应为 healthy
+docker compose logs -f api
+```
+
+- 用户端：<http://localhost/>
+- 管理端：<http://localhost/admin/>
+- API：<http://localhost/api/...>
+
+停止用 `docker compose down` —— **不要加 `-v`**，否则会删除上传文件与日志卷。
+
+### 5. 运行时约定
+
+- **全部非 root**：API 与三个 nginx 服务都以 `player`（10001）运行。Nginx 监听 8080，pid 与临时目录都放在 tmpfs `/tmp` 下。
+- **API 不发布宿主机端口**：只有网关暴露 `:80`。临时检查可执行 `docker compose exec api curl -fsS http://127.0.0.1:9080/actuator/health/readiness`。
+- **可写路径**：所有服务均 `read_only: true`；API 的上传与日志使用命名卷，挂载在 `/app/uploads`、`/app/logs`。
+- **日志**：prod 异步滚动写入 `logs/inkwash.log`，单文件 10MB、保留 15 天、总量 150MB，同时输出到 stdout 供 `docker compose logs` 查看。
+- **健康检查**：`gateway` 等 `api` readiness 通过后放行流量；`stop_grace_period: 40s` 覆盖 30s 优雅停机。
+- **密钥**：全部通过 `inkwash-api/.env` 在运行时注入，镜像内不含任何凭据。
+
+### 6. 常见问题
+
+| 现象 | 排查 |
+| --- | --- |
+| `gateway` 一直不启动 | 看 `docker compose ps` 中 `api` 是否 healthy；`docker compose logs api` 查数据库/Redis/JWT 配置 |
+| 访问 `/api/...` 404 | 网关不能剥离 `/api`（后端路由自带该前缀） |
+| `/admin/` 静态资源 404 | 管理端 `dist` 必须用 `--base=/admin/` 构建，且网关 rewrite 生效 |
+| 上传 413 | 同时检查 `gateway.conf` 的 `client_max_body_size` 与 `spring.servlet.multipart.*` |
+| 健康检查失败但应用已启动 | readiness 依赖数据库/Redis，先修外部依赖；启动慢可调大 `start_period` |
 
 ## 界面
 

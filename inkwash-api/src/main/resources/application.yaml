@@ -106,6 +106,10 @@ license:
 
 # Actuator / 可观测性配置
 management:
+  health:
+    # 邮件是辅助通道：SMTP 凭据状态不决定应用整体健康，发送失败由邮件链路日志体现。
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

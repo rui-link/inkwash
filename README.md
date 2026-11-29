@@ -81,7 +81,84 @@ pnpm dev:admin                  # Admin console → http://localhost:9090
 | `admin` | `Super99*` |
 | `system` | `Super99*` |
 
-For production deployment (MySQL + Redis, environment variables, license public key injection, and the full picture) see [`inkwash-api`](inkwash-api/README.md#environment-configuration).
+For application configuration (MySQL + Redis, environment variables, license public key injection) see [`inkwash-api`](inkwash-api/README.md#environment-configuration). For container deployment, continue below.
+
+## Docker Deployment (Production)
+
+`compose.yaml` only orchestrates runtime: it has no `build` sections and expects the four images to exist already. Build artifacts on the host/CI first, then build minimal images that run as the non-root `player` user (UID/GID 10001).
+
+### 1. Prerequisites
+
+- JDK 25, Node.js ≥ 22.12 + pnpm 9, Docker Engine 24+, Docker Compose v2.24+ (`env_file.required`).
+- External MySQL 8 and Redis reachable **from inside the containers**. A container's `localhost` is itself; use `host.docker.internal` or a real service hostname in `.env`.
+- Environment file:
+
+  ```bash
+  cp inkwash-api/.env.sample inkwash-api/.env
+  ```
+
+  Fill at least `MYSQL_URL` / `MYSQL_USERNAME` / `MYSQL_PASSWORD`, `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`, `AUTH_JWT_SECRET` (`openssl rand -base64 48`, ≥ 48 bytes), and `LICENSE_PUBLIC_KEY`. For plain-HTTP local testing also set `AUTH_COOKIE_SECURE=false`. `inkwash-api/.env` is git-ignored — never commit it.
+
+### 2. Build artifacts (outside Docker)
+
+```bash
+# Backend → inkwash-api/target/inkwash-0.5.2.jar
+cd inkwash-api && ./mvnw -B -ntp -Pprod -DskipTests clean package && cd ..
+
+# Frontend → inkwash-site/packages/{web,admin}/dist
+cd inkwash-site
+pnpm install --frozen-lockfile
+pnpm --filter inkwash-web build
+pnpm --filter inkwash-admin exec vite build --base=/admin/
+cd ..
+```
+
+The admin `--base=/admin/` must stay paired with the `/admin/` prefix rewrite in `inkwash-site/nginx/gateway.conf`.
+
+### 3. Build images
+
+```bash
+docker build -t inkwash/api:local     inkwash-api
+docker build -t inkwash/web:local     --target web     inkwash-site
+docker build -t inkwash/admin:local   --target admin   inkwash-site
+docker build -t inkwash/gateway:local --target gateway inkwash-site
+```
+
+The API image extracts the existing fat jar into Boot layers; the site images only copy the prebuilt `dist` folders. No compiler, Node, or Maven runs inside the images.
+
+### 4. Start and verify
+
+```bash
+docker compose config           # validate compose and resolved paths
+docker compose up -d             # start from the prebuilt images
+docker compose ps               # all four services should be healthy
+docker compose logs -f api
+```
+
+- Web portal: <http://localhost/>
+- Admin console: <http://localhost/admin/>
+- API: <http://localhost/api/...>
+
+Stop with `docker compose down` — **do not add `-v`**, or the uploads and log volumes will be deleted.
+
+### 5. Runtime notes
+
+- **Non-root everywhere**: API and all three nginx services run as `player` (10001). Nginx listens on 8080, with pid and temp paths under a tmpfs `/tmp`.
+- **API is not published to the host**: only the gateway exposes `:80`. For a one-off check, `docker compose exec api curl -fsS http://127.0.0.1:9080/actuator/health/readiness`.
+- **Writable paths**: all services use `read_only: true`; API uploads and logs are named volumes mounted at `/app/uploads` and `/app/logs`.
+- **Logs**: prod writes async rolling files to `logs/inkwash.log` — 10MB per file, 15 days, 150MB total — plus stdout for `docker compose logs`.
+- **Health checks**: gateway waits for `api` readiness before accepting traffic; stop gap is 40s for graceful shutdown.
+- **Secrets**: injected at runtime via `inkwash-api/.env`; nothing secret is baked into an image.
+
+### 6. Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| `gateway` never starts | `docker compose ps` — is `api` healthy? `docker compose logs api` for DB/Redis/JWT errors |
+| `/api/...` returns 404 | The gateway must keep the `/api` prefix (backend routes already include it) |
+| `/admin/` assets 404 | Admin `dist` must be built with `--base=/admin/` and gateway rewrite must be active |
+| Upload returns 413 | Raise both `client_max_body_size` in `gateway.conf` and `spring.servlet.multipart.*` |
+| Health check fails after startup | Readiness depends on MySQL/Redis; fix the external dependency or raise `start_period` |
 
 ## User Interface
 

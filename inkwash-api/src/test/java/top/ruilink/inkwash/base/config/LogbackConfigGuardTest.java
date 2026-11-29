@@ -26,13 +26,13 @@ class LogbackConfigGuardTest {
     }
 
     @Test
-    @DisplayName("prod 段包含滚动文件策略 100MB/30天/3GB")
+    @DisplayName("prod 段包含滚动文件策略 10MB/15天/150MB")
     void prodProfile_hasRollingPolicy() throws IOException {
         String source = xml();
         assertTrue(source.contains("SizeAndTimeBasedRollingPolicy"), "应使用 SizeAndTimeBasedRollingPolicy");
-        assertTrue(source.contains("<maxFileSize>100MB</maxFileSize>"), "单文件上限 100MB");
-        assertTrue(source.contains("<maxHistory>30</maxHistory>"), "保留 30 天");
-        assertTrue(source.contains("<totalSizeCap>3GB</totalSizeCap>"), "总量上限 3GB");
+        assertTrue(source.contains("<maxFileSize>10MB</maxFileSize>"), "单文件上限 10MB");
+        assertTrue(source.contains("<maxHistory>15</maxHistory>"), "保留 15 天");
+        assertTrue(source.contains("<totalSizeCap>150MB</totalSizeCap>"), "总量上限 150MB");
     }
 
     @Test

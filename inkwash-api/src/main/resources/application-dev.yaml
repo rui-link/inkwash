@@ -27,6 +27,10 @@ spring:
 
 # 禁用OTLP metrics
 management:
+  health:
+    # dev 使用 Caffeine，不连接 Redis；未使用的外部服务不应拉低健康状态。
+    redis:
+      enabled: false
   metrics:
     export:
       otlp:

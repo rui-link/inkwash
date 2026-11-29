@@ -1,6 +1,5 @@
-# 采用白名单：构建上下文只允许 POM 与源码进入，其余一律排除。
-# 这样 .env、本地数据库、IDE 配置、target 等都不会被误打进构建层。
+# 白名单：镜像只使用宿主机/CI 构建好的 target/*.jar。
+# 源码、.env、本地数据库与 IDE 配置一律不进入构建上下文。
 *
-!pom.xml
-!src
-!src/**
+!target
+!target/*.jar

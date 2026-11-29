@@ -887,15 +887,10 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 2. 补充 OpenAPI/REST Docs 汇总页。
 3. 登录异常告警接入（基于 `mon_login_info` 与 `inkwash.audit.loss`）。
 
-**中期（3–6 迭代）**：
-1. 对象存储实现，支持多实例。
-2. 权限变更审计与临时授权（有效期）。
-
 **长期**：
 1. 按 `cms → monitor → system/security` 顺序评估拆服务；拆分前下沉 `SecurityUtil`、事件等共享契约为独立契约模块（当前守卫测试会在越界时失败，变红即提示先解耦）。
 2. 多租户（商业需要时）。
 3. 插件 SPI：登录方式、存储、通知渠道、内容类型。
-4. 完善可观测性。
 
 ---
 
@@ -956,5 +951,5 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 ### 14.5 参考资料
 
-- 代码：`inkwash-api/src/main/java/top/ruilink/inkwash/`、`inkwash-cmd/`、`inkwash-site/`。
+- 代码：`inkwash-api/`、`inkwash-cmd/`、`inkwash-site/`。
 - 数据库：`inkwash-api/database/{h2-schema.sql,mysql-schema.sql,init-data.sql,demo-data.sql}`。
