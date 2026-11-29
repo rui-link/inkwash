@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -21,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -28,21 +28,12 @@ import org.springframework.data.redis.core.script.RedisScript;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import tools.jackson.databind.json.JsonMapper;
-
 import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.service.impl.CaffeineCacheServiceImpl;
 import top.ruilink.inkwash.base.service.impl.RedisCacheServiceImpl;
 import top.ruilink.inkwash.security.jwt.JwtProperties;
 
-/**
- * TokenStateProtocol 令牌状态协议缝的单元测试（架构评审 item 5）。
- *
- * <p>
- * 用真实 Caffeine {@code CacheService} 实现 + 录记录制装饰器双重断言 key、
- * TTL floor 与 CAS 语义；Redis 后端像 {@code CacheServiceParityTest} 那样用
- * {@code StringRedisTemplate} mock 验证 TTL 传递一致。
- * </p>
- */
+/** TokenStateProtocol 令牌状态 key、TTL 与 CAS 语义的单元测试。 */
 @DisplayName("令牌状态协议缝：jwt 状态 key / TTL / CAS 单一事实源")
 class TokenStateProtocolTest {
 
@@ -109,8 +100,8 @@ class TokenStateProtocolTest {
 
         redisProtocol.trackFamilyAccessJtis("fam-9", "jti-9");
 
-        verify(template).execute(any(RedisScript.class), eq(List.of("jwt:fam-access-jtis:fam-9")), eq("jti-9"),
-            eq(String.valueOf(REFRESH_TTL_FLOOR_MILLIS)));
+        verify(template).execute(ArgumentMatchers.<RedisScript<Long>>any(), eq(List.of("jwt:fam-access-jtis:fam-9")),
+            eq("jti-9"), eq(String.valueOf(REFRESH_TTL_FLOOR_MILLIS)));
     }
 
     @Test
@@ -153,10 +144,7 @@ class TokenStateProtocolTest {
         return cache.ttlOf(key);
     }
 
-    /**
-     * Recording decorator around the real Caffeine back-end: same semantics, but
-     * records the TTL handed to {@code put} / winning {@code putIfAbsent}.
-     */
+    /** 记录 put / putIfAbsent 收到的 TTL 的 Caffeine 后端装饰器。 */
     private static final class RecordingCacheService implements CacheService {
 
         private final CacheService delegate;

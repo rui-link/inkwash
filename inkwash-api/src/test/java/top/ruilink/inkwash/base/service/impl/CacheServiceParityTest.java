@@ -3,7 +3,6 @@ package top.ruilink.inkwash.base.service.impl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -17,6 +16,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -25,14 +25,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Cross-back-end parity: both {@code CacheService} implementations must resolve
- * their caches from {@link top.ruilink.inkwash.base.consts.CacheConsts} and apply
- * the TTL supplied by the caller identically.
- *
- * @author Dyllon
- * @since 0.5.1
- */
+/** 校验 Caffeine 与 Redis 两个后端使用同一套缓存名与 TTL。 */
 class CacheServiceParityTest {
 
     private static CaffeineCacheServiceImpl caffeine() {
@@ -53,9 +46,7 @@ class CacheServiceParityTest {
         service.putEntry("parity-key", "value", Duration.ofMinutes(1));
         assertEquals("value", service.getEntry("parity-key", String.class));
 
-        // The implementation asks the manager for the CacheConsts name: when only
-        // GENERAL_CACHE is registered, a write still needs GENERAL_TTL_CACHE and
-        // fails by that exact name rather than a private literal.
+        // 只注册 GENERAL_CACHE 时，写入会因缺少 GENERAL_TTL_CACHE 而失败。
         CaffeineCacheManager partialManager = new CaffeineCacheManager();
         partialManager.setCacheNames(List.of(GENERAL_CACHE));
         CaffeineCacheServiceImpl withoutTtlCache = new CaffeineCacheServiceImpl(partialManager);
@@ -97,7 +88,7 @@ class CacheServiceParityTest {
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         RedisCacheServiceImpl redis = new RedisCacheServiceImpl(template, JsonMapper.builder().build());
         redis.addSetMember("set-key", "member", ttl);
-        verify(template).execute(any(RedisScript.class), eq(List.of("set-key")), eq("member"),
+        verify(template).execute(ArgumentMatchers.<RedisScript<Long>>any(), eq(List.of("set-key")), eq("member"),
             eq(String.valueOf(ttl.toMillis())));
     }
 }

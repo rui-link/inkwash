@@ -24,8 +24,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -33,12 +35,7 @@ import org.springframework.data.redis.core.script.RedisScript;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Redis cache service serialization unit tests.
- *
- * @author Dyllon
- * @since 0.5.1
- */
+/** RedisCacheServiceImpl 的序列化与 Lua 写入单元测试。 */
 @ExtendWith(MockitoExtension.class)
 class RedisCacheServiceImplTest {
 
@@ -48,6 +45,8 @@ class RedisCacheServiceImplTest {
     private JsonMapper objectMapper;
     @Mock
     private ValueOperations<String, String> ops;
+    @Mock
+    private SetOperations<String, String> setOps;
 
     private RedisCacheServiceImpl service;
 
@@ -133,7 +132,6 @@ class RedisCacheServiceImplTest {
     @Test
     @DisplayName("get(Object.class) 与 Caffeine 实现同语义：返回反序列化后的对象而不是原始 JSON 串")
     void get_objectType_returnsDeserializedObject() {
-        // 真实 JsonMapper，避免用 mock 断言 mock：这里验证的是「Redis 读取也交出对象」
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         when(template.opsForValue()).thenReturn(ops);
         when(ops.get("jwt:user-fams:1")).thenReturn("[\"fam-1\",\"fam-2\"]");
@@ -147,12 +145,13 @@ class RedisCacheServiceImplTest {
     @Test
     @DisplayName("addSetMember 用单条 Lua 同时写集合与 TTL，不再两步分离")
     void addSetMember_usesAtomicScript() {
-        when(redisTemplate.execute(any(RedisScript.class), anyList(), anyString(), anyString())).thenReturn(1L);
+        when(redisTemplate.execute(ArgumentMatchers.<RedisScript<Long>>any(), anyList(), anyString(), anyString()))
+            .thenReturn(1L);
 
         service.addSetMember("jwt:user-fams:1", "fam-1", Duration.ofHours(1));
 
-        verify(redisTemplate).execute(any(RedisScript.class), eq(List.of("jwt:user-fams:1")), eq("fam-1"),
-            eq("3600000"));
+        verify(redisTemplate).execute(ArgumentMatchers.<RedisScript<Long>>any(), eq(List.of("jwt:user-fams:1")),
+            eq("fam-1"), eq("3600000"));
         verify(redisTemplate, never()).opsForSet();
         verify(redisTemplate, never()).expire(anyString(), any(Duration.class));
     }
@@ -160,8 +159,6 @@ class RedisCacheServiceImplTest {
     @Test
     @DisplayName("getSetMembers 返回 Redis 集合，空/缺失返回空集")
     void getSetMembers_returnsMembersOrEmpty() {
-        org.springframework.data.redis.core.SetOperations<String, String> setOps =
-            org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
         when(redisTemplate.opsForSet()).thenReturn(setOps);
         when(setOps.members("jwt:user-fams:1")).thenReturn(Set.of("fam-1", "fam-2"));
 
