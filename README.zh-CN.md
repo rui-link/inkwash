@@ -118,13 +118,13 @@ cd ..
 ### 3. 构建镜像
 
 ```bash
-docker build -t inkwash/api:local     inkwash-api
-docker build -t inkwash/web:local     --target web     inkwash-site
-docker build -t inkwash/admin:local   --target admin   inkwash-site
-docker build -t inkwash/gateway:local --target gateway inkwash-site
+docker build -t inkwash-api:0.5.2     inkwash-api
+docker build -t inkwash-web:0.5.2     --target web     inkwash-site
+docker build -t inkwash-admin:0.5.2   --target admin   inkwash-site
+docker build -t inkwash-gateway:0.5.2 --target gateway inkwash-site
 ```
 
-API 镜像只是把现成的 fat jar 拆成 Spring Boot 分层；前端镜像只复制构建好的 `dist`。镜像内不运行 Maven、Node 或编译器。
+API 镜像直接复制现成的 fat jar 为 `/app/application.jar` 并运行；前端镜像只复制构建好的 `dist`。镜像内不运行 Maven、Node 或编译器。
 
 ### 4. 启动与验证
 

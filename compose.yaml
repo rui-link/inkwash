@@ -10,7 +10,7 @@ x-logging: &default-logging
 services:
   # 后端 API：仅加入 backend 网络，不向宿主机暴露端口
   api:
-    image: inkwash/api:local
+    image: inkwash-api:0.5.2
     restart: unless-stopped
     env_file:
       # inkwash-api 模块目录下的 .env；不存在时仍可启动（生产参数必须由部署环境注入）
@@ -44,7 +44,7 @@ services:
 
   # 用户端 Web
   web:
-    image: inkwash/web:local
+    image: inkwash-web:0.5.2
     restart: unless-stopped
     expose:
       - "8080"
@@ -65,7 +65,7 @@ services:
 
   # 管理端 Admin（构建 base=/admin/，由网关剥离前缀）
   admin:
-    image: inkwash/admin:local
+    image: inkwash-admin:0.5.2
     restart: unless-stopped
     expose:
       - "8080"
@@ -86,7 +86,7 @@ services:
 
   # 唯一入口：反向代理 + 静态路由
   gateway:
-    image: inkwash/gateway:local
+    image: inkwash-gateway:0.5.2
     restart: unless-stopped
     ports:
       - "80:8080"

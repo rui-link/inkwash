@@ -118,13 +118,13 @@ The admin `--base=/admin/` must stay paired with the `/admin/` prefix rewrite in
 ### 3. Build images
 
 ```bash
-docker build -t inkwash/api:local     inkwash-api
-docker build -t inkwash/web:local     --target web     inkwash-site
-docker build -t inkwash/admin:local   --target admin   inkwash-site
-docker build -t inkwash/gateway:local --target gateway inkwash-site
+docker build -t inkwash-api:0.5.2     inkwash-api
+docker build -t inkwash-web:0.5.2     --target web     inkwash-site
+docker build -t inkwash-admin:0.5.2   --target admin   inkwash-site
+docker build -t inkwash-gateway:0.5.2 --target gateway inkwash-site
 ```
 
-The API image extracts the existing fat jar into Boot layers; the site images only copy the prebuilt `dist` folders. No compiler, Node, or Maven runs inside the images.
+The API image copies the existing fat jar into `/app/application.jar` and runs it directly; the site images only copy the prebuilt `dist` folders. No compiler, Node, or Maven runs inside the images.
 
 ### 4. Start and verify
 
