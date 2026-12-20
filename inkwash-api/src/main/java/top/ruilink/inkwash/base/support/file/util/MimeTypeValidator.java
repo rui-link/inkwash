@@ -17,18 +17,22 @@
  */
 package top.ruilink.inkwash.base.support.file.util;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
 
 /**
- * Upload file declared MIME type versus extension validation helper.
+ * Upload file extension, declared MIME type, and file header (magic bytes)
+ * validation helper.
  *
  * The MIME type is taken from the client-supplied {@code Content-Type} header
- * and is therefore not trustworthy on its own: it validates that a client
- * declares a consistent type, not that the bytes match. Unknown extensions and
- * blank MIME types are accepted without inspection.
+ * and is therefore not trustworthy on its own; {@link #validateContent} checks
+ * the leading file bytes against the extension so HTML/script payloads cannot be
+ * disguised as images or documents. Extensions without a known binary signature
+ * (such as {@code txt}) and unknown extensions are accepted without byte checks.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -84,5 +88,66 @@ public final class MimeTypeValidator {
         if (expected.contains(actual))
             return;
         throw new BusinessException("error.file.type_mismatch");
+    }
+
+    /**
+     * Rejects a binary upload whose leading bytes do not match its extension.
+     *
+     * @param extension file extension, with or without a leading dot
+     * @param head      up to the first 16 bytes of the uploaded content
+     * @throws BusinessException if the header contradicts the extension, or if a
+     *                           signature-bearing extension has no content
+     */
+    public static void validateContent(String extension, byte[] head) {
+        if (extension == null || extension.isEmpty()) {
+            return;
+        }
+        String ext = extension.toLowerCase(Locale.ROOT).replaceFirst("^\\.", "");
+        boolean matches = switch (ext) {
+            case "jpg", "jpeg" -> startsWith(head, new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF });
+            case "png" -> startsWith(head,
+                new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+            case "gif" -> startsWith(head, ascii("GIF8"));
+            case "bmp" -> startsWith(head, ascii("BM"));
+            case "webp" -> startsWith(head, ascii("RIFF")) && matchesAt(head, 8, ascii("WEBP"));
+            case "pdf" -> startsWith(head, ascii("%PDF-"));
+            case "zip", "docx", "xlsx" -> startsWith(head, new byte[] { 0x50, 0x4B, 0x03, 0x04 })
+                || startsWith(head, new byte[] { 0x50, 0x4B, 0x05, 0x06 });
+            case "rar" -> startsWith(head, ascii("Rar!"));
+            case "doc", "xls" -> startsWith(head, new byte[] { (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0 });
+            case "mp3" -> startsWith(head, ascii("ID3")) || startsWith(head, new byte[] { (byte) 0xFF, (byte) 0xFB });
+            case "wav" -> startsWith(head, ascii("RIFF")) && matchesAt(head, 8, ascii("WAVE"));
+            case "aac" -> startsWith(head, new byte[] { (byte) 0xFF, (byte) 0xF1 })
+                || startsWith(head, new byte[] { (byte) 0xFF, (byte) 0xF9 });
+            case "ogg" -> startsWith(head, ascii("OggS"));
+            case "flac" -> startsWith(head, ascii("fLaC"));
+            case "mp4", "mov" -> matchesAt(head, 4, ascii("ftyp"));
+            case "avi" -> startsWith(head, ascii("RIFF")) && matchesAt(head, 8, ascii("AVI "));
+            case "mkv", "webm" -> startsWith(head, new byte[] { 0x1A, 0x45, (byte) 0xDF, (byte) 0xA3 });
+            default -> true;
+        };
+        if (!matches) {
+            throw new BusinessException("error.file.type_mismatch");
+        }
+    }
+
+    private static byte[] ascii(String value) {
+        return value.getBytes(StandardCharsets.US_ASCII);
+    }
+
+    private static boolean startsWith(byte[] head, byte[] signature) {
+        return matchesAt(head, 0, signature);
+    }
+
+    private static boolean matchesAt(byte[] head, int offset, byte[] signature) {
+        if (head == null || head.length < offset + signature.length) {
+            return false;
+        }
+        for (int i = 0; i < signature.length; i++) {
+            if (head[offset + i] != signature[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 }

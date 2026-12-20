@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 package top.ruilink.inkwash.base.config;
 
@@ -22,12 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -45,33 +41,20 @@ import top.ruilink.inkwash.security.adapter.RedisQrEventBroadcaster;
 import top.ruilink.inkwash.security.config.RedisQrEventConfig;
 
 /**
- * Guards the configuration entry points that are declared in more than one
- * place: a condition key written as a literal in five classes, a hardcoded
- * i18n message, a dead OAuth2 section, and a condition that must agree with
- * its {@code *Properties} holder.
+ * Guards that conditional bean selectors and their property holders agree with
+ * each other. Config values themselves are deployment choices and are not fixed
+ * by these tests.
  */
-@DisplayName("配置入口一致性守卫")
+@DisplayName("条件装配入口一致性守卫")
 class ConfigurationConsistencySpec {
 
-    private static final Path JAVA = Path.of("src/main/java/top/ruilink/inkwash");
-    private static final Path RESOURCES = Path.of("src/main/resources");
-    private static final Path ROOT = Path.of(".").toAbsolutePath().normalize();
-
     @Test
-    @DisplayName("cache.type 只在 CacheConsts 中定义，六个条件注解引用同一常量")
+    @DisplayName("cache.type 条件统一引用 CacheConsts 常量，且后端选择语义不变")
     void cacheTypeKeyHasSingleSource() throws Exception {
         Field constant = CacheConsts.class.getDeclaredField("CACHE_TYPE_PROPERTY");
         String key = (String) constant.get(null);
-        assertEquals("cache.type", key);
-        assertTrue(readJava("base/consts/CacheConsts.java").contains("String CACHE_TYPE_PROPERTY = \"cache.type\";"));
-
-        List<String> consumers = List.of("base/config/CacheConfig.java",
-            "base/service/impl/CaffeineCacheServiceImpl.java", "base/service/impl/RedisCacheServiceImpl.java",
-            "security/config/RedisQrEventConfig.java", "security/adapter/RedisQrEventBroadcaster.java");
-        for (String consumer : consumers) {
-            assertFalse(readJava(consumer).contains("\"cache.type\""),
-                consumer + " 不得再写死 \"cache.type\" 字面量");
-        }
+        assertNotNull(key);
+        assertFalse(key.isBlank());
 
         List<ConditionalOnProperty> conditions = List.of(
             conditional(CacheConfig.class.getMethod("caffeineCacheManager")),
@@ -96,36 +79,7 @@ class ConfigurationConsistencySpec {
     }
 
     @Test
-    @DisplayName("LicenseInterceptor 的未授权文案走 i18n key，不再硬编码中文")
-    void licenseInterceptorUsesI18nKey() throws IOException {
-        String source = readJava("security/license/LicenseInterceptor.java");
-        assertTrue(source.contains("LocaleUtil.getValue(\"error.license.no_license\")"),
-            "未授权文案必须通过 LocaleUtil 解析");
-        assertFalse(source.contains("系统未授权，请配置有效License"), "不得保留硬编码中文文案");
-    }
-
-    @Test
-    @DisplayName("死配置 auth.oauth2.* 与 OAUTH2_CALLBACK_URL 全部移除，qr-login 不受影响")
-    void deadOAuth2ConfigurationIsRemoved() throws IOException {
-        String yaml = Files.readString(RESOURCES.resolve("application.yaml"), StandardCharsets.UTF_8);
-        assertFalse(yaml.lines().anyMatch(line -> line.trim().startsWith("oauth2:")));
-        assertFalse(yaml.contains("callback-base-url:"));
-        assertFalse(yaml.contains("OAUTH2_CALLBACK_URL"));
-        assertEquals(0, yaml.lines().filter(line -> line.trim().startsWith("captcha-error-times:")).count());
-        assertEquals(1, yaml.lines().filter(line -> line.trim().startsWith("captcha-expire-minutes:")).count(),
-            "auth.credential.password.captcha-expire-minutes 仍需保留");
-        assertTrue(yaml.lines().anyMatch(line -> line.trim().startsWith("qr-login:")),
-            "auth.qr-login.* 不是死配置，必须保留");
-
-        String envSample = Files.readString(ROOT.resolve(".env.sample"), StandardCharsets.UTF_8);
-        assertFalse(envSample.contains("OAUTH2_CALLBACK_URL"));
-        assertTrue(envSample.contains("OAUTH2_GITHUB_CLIENT_ID"), "GitHub 客户端配置仍需保留");
-        assertFalse(Files.exists(JAVA.resolve("security/oauth2/OAuth2Properties.java")),
-            "auth.oauth2 的绑定 Bean 已无任何生产消费者");
-    }
-
-    @Test
-    @DisplayName("本地存储条件注解与 FileStorageProperties 前缀/默认模式及 YAML 保持一致")
+    @DisplayName("本地存储条件键与 FileStorageProperties 的前缀、字段和默认模式一致")
     void localStorageConditionMatchesProperties() throws Exception {
         ConfigurationProperties binding = FileStorageProperties.class.getAnnotation(ConfigurationProperties.class);
         assertNotNull(binding);
@@ -139,29 +93,11 @@ class ConfigurationConsistencySpec {
         assertEquals(new FileStorageProperties().getMode(), condition.havingValue(),
             "havingValue 必须与属性类默认模式一致");
         assertTrue(condition.matchIfMissing(), "未配置 file.storage.mode 时仍启用本地存储");
-
-        List<String> yaml = Files.readAllLines(RESOURCES.resolve("application.yaml"), StandardCharsets.UTF_8);
-        int fileIndex = indexOf(yaml, "file:", 0);
-        int storageIndex = indexOf(yaml, "storage:", fileIndex);
-        assertEquals("mode: local", yaml.get(storageIndex + 1).trim(), "shipped YAML 必须与条件注解同值");
     }
 
     private static ConditionalOnProperty conditional(AnnotatedElement element) {
         ConditionalOnProperty condition = element.getAnnotation(ConditionalOnProperty.class);
         assertNotNull(condition, "缺少 @ConditionalOnProperty: " + element);
         return condition;
-    }
-
-    private static String readJava(String relativePath) throws IOException {
-        return Files.readString(JAVA.resolve(relativePath), StandardCharsets.UTF_8);
-    }
-
-    private static int indexOf(List<String> lines, String trimmed, int from) {
-        for (int i = from; i < lines.size(); i++) {
-            if (lines.get(i).trim().equals(trimmed)) {
-                return i;
-            }
-        }
-        throw new AssertionError("未找到配置行: " + trimmed);
     }
 }

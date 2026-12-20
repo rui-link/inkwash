@@ -57,7 +57,7 @@ public class LicenseData {
     private LocalDateTime issuedDate;
 
     /**
-     * Expiration date recorded for reference; never checked during verification
+     * Expiration date enforced during verification; {@code null} means permanent
      */
     private LocalDateTime expirationDate;
 
@@ -251,5 +251,14 @@ public class LicenseData {
             return true;
         }
         return machineCode.equals(code);
+    }
+
+    /**
+     * Whether this license has reached its expiration date. A null expiration date
+     * denotes a permanent license.
+     */
+    @JsonIgnore
+    public boolean isExpired() {
+        return expirationDate != null && !LocalDateTime.now().isBefore(expirationDate);
     }
 }

@@ -49,10 +49,9 @@ public class SysUser extends BaseEntity {
      * User ID.
      *
      * <p>
-     * Not annotated with {@code @DataMask}: the annotation drives a {@code String}
+     * Not annotated with {@code @DataMask}: that annotation drives a {@code String}
      * serializer and would corrupt a numeric id. Ownership opt-in lives on the
-     * masked fields instead (see {@code @DataMask(exemptForSelf = true)}). —
-     * ISS-049 / D-13
+     * masked fields instead (see {@code @DataMask(exemptForSelf = true)}).
      */
     private Long id;
     /**

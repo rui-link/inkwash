@@ -36,8 +36,9 @@ import top.ruilink.inkwash.security.guard.OriginCheckCsrfFilter;
 public class OriginCheckCsrfConfig {
 
     @Bean
-    public OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties cookieProperties) {
-        return new OriginCheckCsrfFilter(corsConfig, cookieProperties);
+    public OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties cookieProperties,
+        tools.jackson.databind.json.JsonMapper jsonMapper) {
+        return new OriginCheckCsrfFilter(corsConfig, cookieProperties, jsonMapper);
     }
 
     @Bean

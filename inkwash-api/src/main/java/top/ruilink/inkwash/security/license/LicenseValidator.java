@@ -39,8 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
- * License signature and machine-binding validator; the expiration date is
- * recorded but never enforced.
+ * License signature, machine-binding and expiration validator.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -134,9 +133,7 @@ public class LicenseValidator {
 
             LicenseData licenseData = parseLicenseData(contentJson);
 
-            // L-19 parity with the CLI verifier: a missing type used to pass as
-            // "not TRIAL", and an unknown schema version was silently parsed with
-            // today's field semantics. Both fail closed.
+            // Fail closed on a missing type or unknown schema version.
             if (licenseData.getType() == null) {
                 return LicenseVerifyResult.error("Invalid license: missing license type", VerifyStatus.INVALID_FORMAT);
             }
@@ -161,6 +158,14 @@ public class LicenseValidator {
                 log.warn("License carries no machine code but its type is {}", licenseData.getType());
                 return LicenseVerifyResult.error("License must be bound to a machine code",
                     VerifyStatus.MACHINE_MISMATCH);
+            }
+
+            // Step 6: Verify expiration date. A null expirationDate denotes a
+            // permanent license; any set date is enforced against local wall time.
+            if (licenseData.isExpired()) {
+                log.warn("License expired at {}", licenseData.getExpirationDate());
+                return LicenseVerifyResult.error("License expired at " + licenseData.getExpirationDate(),
+                    VerifyStatus.EXPIRED);
             }
 
             // All checks passed
@@ -259,6 +264,7 @@ public class LicenseValidator {
         case "NO_LICENSE" -> LocaleUtil.getValue("error.license.no_license");
         case "INVALID_SIGNATURE" -> LocaleUtil.getValue("error.license.invalid_signature");
         case "MACHINE_MISMATCH" -> LocaleUtil.getValue("error.license.machine_mismatch");
+        case "EXPIRED" -> LocaleUtil.getValue("error.license.expired");
         default -> LocaleUtil.getValue("error.license.verify_failed", (Object) originalMessage);
         };
     }
@@ -295,7 +301,7 @@ public class LicenseValidator {
      * Verification status enum
      */
     public enum VerifyStatus {
-        VALID, INVALID_SIGNATURE, MACHINE_MISMATCH, INVALID_FORMAT, EMPTY, ERROR
+        VALID, INVALID_SIGNATURE, MACHINE_MISMATCH, INVALID_FORMAT, EMPTY, EXPIRED, ERROR
     }
 
     /**

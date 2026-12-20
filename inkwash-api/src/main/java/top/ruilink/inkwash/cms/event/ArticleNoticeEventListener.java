@@ -54,19 +54,12 @@ public class ArticleNoticeEventListener {
      * Fans out workflow notifications for an article status transition.
      *
      * <p>
-     * Notification failure must not roll back the article transition that already
-     * committed, so the listener deliberately never rethrows. That makes logging
-     * the <em>only</em> signal that a notification was lost, and the previous
-     * {@code log.warn("...: {}", e.getMessage())} was too weak:
-     * {@code getMessage()} on a {@code BusinessException} is the resolved i18n
-     * text, which loses the exception type and stack trace entirely (ISS-039). An
-     * unknown status code, for example, arrived here as a bare
-     * "无效的枚举编码：99，类型：ArticleStatus" with nothing tying it to the article or the
-     * failing path.
-     *
-     * <p>
-     * The message now carries the article id and status code, and the throwable is
-     * passed through so the stack trace reaches the log.
+     * Notification failure must not roll back the committed article transition, so
+     * the listener never rethrows and logging is the only signal of a lost
+     * notification. The log message carries the article id and status code, and
+     * the throwable is passed through so the exception type and stack trace are
+     * preserved even when {@code BusinessException.getMessage()} is only the
+     * resolved i18n text.
      */
     @EventListener
     public void handle(ArticleNoticeEvent event) {

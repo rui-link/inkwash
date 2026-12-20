@@ -19,6 +19,7 @@ package top.ruilink.inkwash.cmd.license;
 
 import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
+import java.time.LocalDateTime;
 import java.security.Signature;
 import java.util.Base64;
 
@@ -31,8 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Standalone license verifier mirroring the inkwash-api backend logic
  * (top.ruilink.inkwash.security.license.LicenseValidator): Base64 envelope
  * {content, signature}, SHA256withRSA over the UTF-8 bytes of the base64
- * content, then content parsing and the machine-code binding check, which every
- * non-TRIAL license must satisfy.
+ * content, then content parsing, the machine-code binding check (required for
+ * every non-TRIAL license) and the expiration date check.
  *
  * <p>
  * The envelope may also carry {@code version}, {@code alg} and {@code kid}
@@ -58,7 +59,7 @@ public class LicenseVerifier {
     public enum Error {
         EMPTY, NO_PUBLIC_KEY, INVALID_STRUCTURE, INVALID_SIGNATURE, INVALID_CONTENT, INVALID_TYPE, MACHINE_REQUIRED,
         MACHINE_MISMATCH, NOT_MACHINE_BOUND, UNSUPPORTED_ALGORITHM, UNSUPPORTED_VERSION, INVALID_ENCODING, INVALID_JSON,
-        FAILED
+        EXPIRED, FAILED
     }
 
     /** Immutable verification outcome. */
@@ -145,6 +146,10 @@ public class LicenseVerifier {
                     return Result.error(Error.MACHINE_MISMATCH,
                         "Machine code mismatch - license bound to different machine");
                 }
+            }
+
+            if (licenseData.expirationDate() != null && !LocalDateTime.now().isBefore(licenseData.expirationDate())) {
+                return Result.error(Error.EXPIRED, "License expired at " + licenseData.expirationDate());
             }
 
             return Result.success("License is valid", licenseData);

@@ -128,10 +128,8 @@ public class ValidateCommand implements Callable<Integer> {
                 .println("Modules: " + String.join(", ", data.modules() == null ? List.<String>of() : data.modules()));
             System.out.println("Machine Bound: " + (data.machineCode() == null ? "No" : data.machineCode()));
             System.out.println("Issued At: " + data.issuedDate());
-            // L-01: expirationDate is recorded, never enforced. Printing a bare
-            // date used to read like an enforceable expiry.
-            System.out.println("Expires At: " + (data.expirationDate() == null ? "Not set" : data.expirationDate())
-                + " (recorded only; not enforced)");
+            System.out.println("Expires At: " + (data.expirationDate() == null ? "Not set (permanent)"
+                : data.expirationDate()));
             return 0;
         } catch (IOException e) {
             System.err.println("Error reading license file: " + licenseFile + " (" + e.getMessage() + ")");

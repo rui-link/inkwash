@@ -48,14 +48,12 @@ import top.ruilink.inkwash.system.domain.SysUser;
 import top.ruilink.inkwash.system.mapper.UserMapper;
 
 /**
- * Locks the single-query commenter resolution in {@code CommentServiceImpl}
- * (ISS-025).
+ * Verifies single-query commenter resolution in {@code CommentServiceImpl}.
  *
  * <p>
- * {@code fillCommenters} used to call {@code userMapper.selectById} once per
- * distinct commenter, so the public comment endpoint's query count grew with
- * the number of comments — and {@code fillCommenters} recurses into replies,
- * multiplying it further. It now issues one {@code selectByIds}.
+ * {@code fillCommenters} recurses into replies, so resolving each distinct
+ * commenter with {@code selectById} would make the query count grow with the
+ * number of comments. It issues one {@code selectByIds} instead.
  *
  * @author Dyllon
  * @since 0.5.1

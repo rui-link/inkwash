@@ -17,6 +17,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 import top.ruilink.inkwash.security.license.LicenseProperties;
 import top.ruilink.inkwash.security.license.LicenseData;
 import top.ruilink.inkwash.security.license.LicenseValidator;
@@ -45,6 +46,13 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 class LicenseControllerTest {
+
+    static {
+        var source = new org.springframework.context.support.ResourceBundleMessageSource();
+        source.setBasename("i18n/messages");
+        source.setDefaultEncoding("UTF-8");
+        new LocaleUtil(source);
+    }
 
     @Mock
     private LicenseValidator licenseValidator;
@@ -170,6 +178,35 @@ class LicenseControllerTest {
         }
 
         @Test
+        @DisplayName("缓存周期受授权到期时间约束，不会覆盖到期结果")
+        void getLicenseInfo_Valid_CacheCappedByExpiration() throws InterruptedException {
+            LicenseData nearExpiry = new LicenseData();
+            nearExpiry.setSubject("Inkwash");
+            nearExpiry.setHolder("测试单位");
+            nearExpiry.setType(LicenseData.LicenseType.TRIAL);
+            nearExpiry.setExpirationDate(LocalDateTime.now().plusNanos(150_000_000L));
+            when(licenseConfig.getCacheTtlMinutes()).thenReturn(720L);
+            when(licenseValidator.getConfiguredLicense()).thenReturn("LICENSE_STRING");
+            when(licenseValidator.verify("LICENSE_STRING", MACHINE_CODE)).thenReturn(
+                LicenseVerifyResult.builder().success(true).status(VerifyStatus.VALID).message("License is valid")
+                    .licenseData(nearExpiry).build(),
+                LicenseVerifyResult.builder().success(false).status(VerifyStatus.EXPIRED)
+                    .message("License expired").build());
+            when(tierService.checkAccess(nearExpiry, null)).thenReturn(new TierService.TierCheckResult(true, false,
+                1, 10, "trial", List.of("system")));
+
+            ResponseEntity<LicenseInfoView> first = licenseController.getLicenseInfo();
+            Thread.sleep(250);
+            ResponseEntity<LicenseInfoView> second = licenseController.getLicenseInfo();
+
+            assertTrue(first.getBody().licensed());
+            assertFalse(second.getBody().licensed());
+            assertEquals("EXPIRED", second.getBody().status());
+            assertEquals("License已过期，请联系管理员获取有效License", second.getBody().warning());
+            verify(licenseValidator, times(2)).verify("LICENSE_STRING", MACHINE_CODE);
+        }
+
+        @Test
         @DisplayName("缓存周期过后会重新执行签名校验")
         void getLicenseInfo_Valid_ReverifyAfterTtl() {
             when(licenseConfig.getCacheTtlMinutes()).thenReturn(0L);
@@ -191,7 +228,6 @@ class LicenseControllerTest {
         @Test
         @DisplayName("校验失败不缓存，每次请求都重新校验以便快速恢复")
         void getLicenseInfo_Failed_NotCached() {
-            when(licenseConfig.getCacheTtlMinutes()).thenReturn(720L);
             when(licenseValidator.getConfiguredLicense()).thenReturn("LICENSE_STRING");
             LicenseVerifyResult result = LicenseVerifyResult.builder().success(false)
                 .status(VerifyStatus.INVALID_SIGNATURE).message("License signature verification failed")

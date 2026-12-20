@@ -75,7 +75,6 @@ public class ArticleController {
         this.interactionService = interactionService;
     }
 
-    // ========== Public endpoints ==========
     @GetMapping("/articles")
     @JsonView(ResultView.Detail.class)
     public ResponseEntity<PageResult<ArticleView>> listArticles(@RequestParam(defaultValue = "1") int page,
@@ -97,7 +96,6 @@ public class ArticleController {
         return ResponseEntity.ok(commentService.getPublicComments(id, page, size));
     }
 
-    // ========== Authenticated endpoints ==========
     @PostMapping("/articles")
     @PreAuthorize("hasAuthority('cms:article:create')")
     @JsonView(ResultView.Full.class)
@@ -235,7 +233,6 @@ public class ArticleController {
         return ResponseEntity.ok(result);
     }
 
-    // ========== Management endpoints ==========
     @DeleteMapping("/articles/{id}")
     @PreAuthorize("hasAuthority('cms:article:delete')")
     public ResponseEntity<Void> deleteArticle(@PathVariable Long id) {

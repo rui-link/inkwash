@@ -1,33 +1,11 @@
 -- MySQL Database Schema for inkwash (Production Environment)
 -- Version: 1.1
 
--- Drop tables if exists (in reverse order for foreign keys)
-DROP TABLE IF EXISTS cms_article_term;
-DROP TABLE IF EXISTS cms_sensitive;
-DROP TABLE IF EXISTS cms_interaction;
-DROP TABLE IF EXISTS cms_comment;
-DROP TABLE IF EXISTS cms_term;
-DROP TABLE IF EXISTS cms_category;
-DROP TABLE IF EXISTS cms_article;
-DROP TABLE IF EXISTS media_file;
-DROP TABLE IF EXISTS mon_journal;
-DROP TABLE IF EXISTS mon_login_info;
-DROP TABLE IF EXISTS sys_notice_action;
-DROP TABLE IF EXISTS sys_notice;
-DROP TABLE IF EXISTS sys_role_permission;
-DROP TABLE IF EXISTS sys_user_group;
-DROP TABLE IF EXISTS sys_group_role;
-DROP TABLE IF EXISTS sys_identity;
-DROP TABLE IF EXISTS sys_user;
-DROP TABLE IF EXISTS sys_account;
-DROP TABLE IF EXISTS sys_group;
-DROP TABLE IF EXISTS sys_role;
-DROP TABLE IF EXISTS sys_permission;
-DROP TABLE IF EXISTS sys_menu;
-DROP TABLE IF EXISTS sys_preference;
+-- Idempotent schema initialization: never drops existing tables.
+-- Production upgrades must use incremental migrations instead of re-running this file.
 
 -- Create sys_role table
-CREATE TABLE sys_role (
+CREATE TABLE IF NOT EXISTS sys_role (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(60) NOT NULL,
     code VARCHAR(60) NOT NULL UNIQUE,
@@ -40,7 +18,7 @@ CREATE TABLE sys_role (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_permission table
-CREATE TABLE sys_permission (
+CREATE TABLE IF NOT EXISTS sys_permission (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(60) NOT NULL,
     type TINYINT DEFAULT 3,
@@ -56,14 +34,14 @@ CREATE TABLE sys_permission (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_role_permission join table (role -> permission mapping)
-CREATE TABLE sys_role_permission (
+CREATE TABLE IF NOT EXISTS sys_role_permission (
     role_id INT NOT NULL,
     permission_id INT NOT NULL,
     PRIMARY KEY (role_id, permission_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_account table
-CREATE TABLE sys_account (
+CREATE TABLE IF NOT EXISTS sys_account (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT,
     identity VARCHAR(120) NOT NULL,
@@ -78,7 +56,7 @@ CREATE TABLE sys_account (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_identity table (verified identity claims)
-CREATE TABLE sys_identity (
+CREATE TABLE IF NOT EXISTS sys_identity (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     identity_type TINYINT NOT NULL COMMENT '1=PHONE 2=EMAIL 3=OIDC_SUB',
@@ -99,7 +77,7 @@ CREATE TABLE sys_identity (
 CREATE INDEX idx_identity_user_id ON sys_identity(user_id);
 
 -- Create sys_user table
-CREATE TABLE sys_user (
+CREATE TABLE IF NOT EXISTS sys_user (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nickname VARCHAR(60),
     realname VARCHAR(60),
@@ -123,7 +101,7 @@ CREATE TABLE sys_user (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_group table
-CREATE TABLE sys_group (
+CREATE TABLE IF NOT EXISTS sys_group (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(60) NOT NULL,
     parent_id INT,
@@ -137,21 +115,21 @@ CREATE TABLE sys_group (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_group_role join table
-CREATE TABLE sys_group_role (
+CREATE TABLE IF NOT EXISTS sys_group_role (
     group_id INT NOT NULL,
     role_id INT NOT NULL,
     PRIMARY KEY (group_id, role_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_user_group join table
-CREATE TABLE sys_user_group (
+CREATE TABLE IF NOT EXISTS sys_user_group (
     user_id BIGINT NOT NULL,
     group_id INT NOT NULL,
     PRIMARY KEY (user_id, group_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Create sys_menu table
-CREATE TABLE sys_menu (
+CREATE TABLE IF NOT EXISTS sys_menu (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(60) NOT NULL,
     title VARCHAR(60),
@@ -175,7 +153,7 @@ CREATE TABLE sys_menu (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- System notice table
-CREATE TABLE sys_notice (
+CREATE TABLE IF NOT EXISTS sys_notice (
     id INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(120) NOT NULL,
     type TINYINT DEFAULT 1,
@@ -190,7 +168,7 @@ CREATE TABLE sys_notice (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Per-user notice read receipts 
-CREATE TABLE sys_notice_action (
+CREATE TABLE IF NOT EXISTS sys_notice_action (
     notice_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
     read_time TIMESTAMP NOT NULL,
@@ -202,7 +180,7 @@ CREATE TABLE sys_notice_action (
 -- ============================================
 
 -- Login info table
-CREATE TABLE mon_login_info (
+CREATE TABLE IF NOT EXISTS mon_login_info (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT,
     identity VARCHAR(120),
@@ -221,7 +199,7 @@ login_time TIMESTAMP NULL,
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Journal table (operation audit)
-CREATE TABLE mon_journal (
+CREATE TABLE IF NOT EXISTS mon_journal (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT,
     user_name VARCHAR(100),
@@ -239,7 +217,7 @@ CREATE TABLE mon_journal (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- File storage table
-CREATE TABLE media_file (
+CREATE TABLE IF NOT EXISTS media_file (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     folder_type INT NOT NULL DEFAULT 1,
     original_name VARCHAR(255),
@@ -251,7 +229,7 @@ CREATE TABLE media_file (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- User preference table
-CREATE TABLE sys_preference (
+CREATE TABLE IF NOT EXISTS sys_preference (
     user_id BIGINT PRIMARY KEY,
     theme VARCHAR(20) DEFAULT 'sky-blue',
     language VARCHAR(10) DEFAULT 'zh-CN',
@@ -266,7 +244,7 @@ CREATE TABLE sys_preference (
 -- ============================================
 
 -- Article table
-CREATE TABLE cms_article (
+CREATE TABLE IF NOT EXISTS cms_article (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(240) NOT NULL,
     slug VARCHAR(240),
@@ -293,7 +271,7 @@ CREATE TABLE cms_article (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Article category table
-CREATE TABLE cms_category (
+CREATE TABLE IF NOT EXISTS cms_category (
     id INT AUTO_INCREMENT PRIMARY KEY,
     parent_id INT,
     name VARCHAR(60) NOT NULL,
@@ -308,7 +286,7 @@ CREATE TABLE cms_category (
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Term table
-CREATE TABLE cms_term (
+CREATE TABLE IF NOT EXISTS cms_term (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(60) NOT NULL,
     slug VARCHAR(60),
@@ -321,7 +299,7 @@ CREATE TABLE cms_term (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Comment table
-CREATE TABLE cms_comment (
+CREATE TABLE IF NOT EXISTS cms_comment (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     article_id BIGINT,
     commenter_id BIGINT,
@@ -336,7 +314,7 @@ CREATE TABLE cms_comment (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Interaction table
-CREATE TABLE cms_interaction (
+CREATE TABLE IF NOT EXISTS cms_interaction (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     article_id BIGINT NOT NULL,
     actor_id BIGINT NOT NULL,
@@ -353,7 +331,7 @@ CREATE TABLE cms_interaction (
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
   -- Comment interaction table (mirrors cms_interaction; scoped to comments, not articles)
-  CREATE TABLE cms_comment_interaction (
+  CREATE TABLE IF NOT EXISTS cms_comment_interaction (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     comment_id BIGINT NOT NULL,
     actor_id BIGINT NOT NULL,
@@ -362,7 +340,7 @@ CREATE TABLE cms_interaction (
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Sensitive word table
-CREATE TABLE cms_sensitive (
+CREATE TABLE IF NOT EXISTS cms_sensitive (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     word VARCHAR(120) NOT NULL,
     type TINYINT DEFAULT 1,
@@ -375,7 +353,7 @@ CREATE TABLE cms_sensitive (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Article tag relation table
-CREATE TABLE cms_article_term (
+CREATE TABLE IF NOT EXISTS cms_article_term (
     article_id BIGINT NOT NULL,
     term_id INT NOT NULL,
     PRIMARY KEY (article_id, term_id)

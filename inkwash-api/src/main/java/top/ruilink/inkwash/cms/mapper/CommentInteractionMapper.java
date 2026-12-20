@@ -80,8 +80,7 @@ public interface CommentInteractionMapper {
      *
      * <p>
      * Called when the comment itself is deleted. Removing only the operator's own
-     * row would leave one orphan per user who had liked it — the same accumulation
-     * ISS-012 describes for {@code cms_interaction}.
+     * row would leave one orphan per user who had liked it.
      */
     @Delete("DELETE FROM cms_comment_interaction WHERE comment_id = #{commentId}")
     int deleteByComment(@Param("commentId") Long commentId);

@@ -94,7 +94,7 @@ cd inkwash-api
 ```bash
 cd inkwash-api
 ./mvnw clean package -DskipTests
-java -jar target/inkwash-0.5.2.jar --spring.profiles.active=prod
+java -jar target/inkwash-0.5.3.jar --spring.profiles.active=prod
 ```
 
 ## Database Initialization
@@ -127,7 +127,7 @@ What `init-data.sql` seeds:
 - User groups: `Systems`, `Admins`, `Editors`, `Users`
 - Accounts: `admin` and `system`, both with the password `Super99*`
 
-> **Security notice:** these are public, development-only defaults — before any production use, **change the passwords on first login**.
+> **Security notice:** these are public, development-only defaults — before any production use, **change the passwords on first login**. In `prod`, `ProdStartupGuard` refuses to start if `MYSQL_URL` disables TLS (`useSSL=false`).
 
 ## Testing and Release
 

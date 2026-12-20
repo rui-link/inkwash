@@ -28,17 +28,10 @@ import top.ruilink.inkwash.base.exception.BusinessException;
  * on {@code security}.
  *
  * <p>
- * {@code FileUploadServiceImpl} (namespaces stored files by uploader) and
- * {@code DataMaskSerializer} (self-view exemption) both need the current user
- * id, but both live in {@code base}, which the design document forbids from
- * depending on an upper layer. They used to call {@code SecurityUtil} directly,
- * inverting the dependency (ISS-048).
- *
- * <p>
- * The direction is now inverted: {@code base} declares this abstraction plus the
- * {@link CurrentUserLookup} bundle, and the {@code security} layer installs one
- * implementation at startup via {@link #install(CurrentUserLookup)}. Platform
- * code calls the eight narrow getters only.
+ * {@code base} declares this abstraction plus the {@link CurrentUserLookup}
+ * bundle, and the {@code security} layer installs one implementation at startup
+ * via {@link #install(CurrentUserLookup)}. Platform code calls the eight narrow
+ * getters only.
  *
  * <p>
  * Spring Security itself is a framework dependency and stays behind the

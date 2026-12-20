@@ -39,11 +39,10 @@ public final class MaskUtil {
             return phone;
         }
         int length = phone.length();
-        if (length <= 4) {
+        if (length <= 7) {
             return "*".repeat(length);
         }
-        int head = Math.min(3, length - 4);
-        return phone.substring(0, head) + MASK + phone.substring(length - 4);
+        return phone.substring(0, 3) + MASK + phone.substring(length - 4);
     }
 
     /**

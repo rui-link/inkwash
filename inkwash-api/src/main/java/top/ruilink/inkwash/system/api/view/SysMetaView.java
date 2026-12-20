@@ -26,13 +26,8 @@ import lombok.Data;
  * {@code GET /api/system/meta} and {@code GET /api/system/about}.
  *
  * <p>
- * Before ISS-047 both endpoints returned the {@code system.domain.SysMeta}
- * entity directly, which meant any field added to that domain object would
- * silently become part of the public response contract. The field names below
- * are deliberately identical to {@code SysMeta}'s so the wire format is
- * unchanged — the frontend ({@code useSiteStore}, {@code AboutDialog}) keeps
- * reading {@code shortName}, {@code projectName}, {@code formalName},
- * {@code description} and {@code version}.
+ * Field names mirror {@code SysMeta} so the wire format stays stable for the
+ * frontend ({@code useSiteStore}, {@code AboutDialog}).
  *
  * <p>
  * {@code spring.jackson.default-property-inclusion: non-null} drops the fields

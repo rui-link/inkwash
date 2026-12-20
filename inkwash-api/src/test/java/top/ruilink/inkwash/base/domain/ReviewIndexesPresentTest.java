@@ -70,10 +70,11 @@ class ReviewIndexesPresentTest {
     void indexedTablesExist() {
         for (String file : List.of("mysql-schema.sql", "h2-schema.sql")) {
             String sql = readSchema(file);
-            assertTrue(sql.contains("CREATE TABLE sys_account ("));
-            assertTrue(sql.contains("CREATE TABLE sys_notice ("));
-            assertTrue(sql.contains("CREATE TABLE mon_login_info ("));
-            assertTrue(sql.contains("CREATE TABLE cms_article_term ("));
+            for (String table : List.of("sys_account", "sys_notice", "mon_login_info", "cms_article_term")) {
+                assertTrue(java.util.regex.Pattern
+                    .compile("CREATE TABLE (?:IF NOT EXISTS )?" + table + " \\(").matcher(sql).find(),
+                    () -> file + " 缺少建表定义: " + table);
+            }
         }
     }
 

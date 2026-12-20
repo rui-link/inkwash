@@ -153,4 +153,26 @@ class LicenseVerifierTest {
         assertEquals(LicenseVerifier.Error.MACHINE_REQUIRED, result.error());
         assertEquals("License requires machine code binding", result.message());
     }
+
+    @Test
+    @DisplayName("已过期授权拒绝（EXPIRED）；未过期与永久授权通过")
+    void expirationIsEnforced() {
+        LicenseData expired = LicenseData.builder().subject("Inkwash").holder("Holder").email("h@example.com")
+            .issuedDate(FIXED_DATE).expirationDate(LocalDateTime.now().minusDays(1))
+            .type(LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial").modules(List.of("system"))
+            .version(1).build();
+        LicenseVerifier.Result expiredResult = new LicenseVerifier(keys.getPublicKey()).verify(signed(expired), null);
+
+        assertFalse(expiredResult.valid());
+        assertEquals(LicenseVerifier.Error.EXPIRED, expiredResult.error());
+
+        LicenseData future = LicenseData.builder().subject("Inkwash").holder("Holder").email("h@example.com")
+            .issuedDate(FIXED_DATE).expirationDate(LocalDateTime.now().plusDays(30))
+            .type(LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial").modules(List.of("system"))
+            .version(1).build();
+        assertTrue(new LicenseVerifier(keys.getPublicKey()).verify(signed(future), null).valid());
+        assertTrue(new LicenseVerifier(keys.getPublicKey())
+            .verify(signed(data(LicenseData.LicenseType.TRIAL, 1)), MACHINE_CODE).valid(),
+            "null expirationDate denotes a permanent license");
+    }
 }

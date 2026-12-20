@@ -42,7 +42,6 @@ public final class ArticleConverter {
     private ArticleConverter() {
     }
 
-    // ==================== Article conversion ====================
 
     public static ArticleView toArticleView(Article article) {
         if (article == null)
@@ -112,7 +111,6 @@ public final class ArticleConverter {
         article.setUpdateTime(LocalDateTime.now());
     }
 
-    // ==================== Comment conversion ====================
 
     public static CommentView toCommentView(Comment comment) {
         if (comment == null)

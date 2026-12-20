@@ -17,17 +17,12 @@
  */
 package top.ruilink.inkwash.security.guard;
 
-import java.net.URI;
 import java.util.regex.Pattern;
 
-import org.owasp.html.HtmlPolicyBuilder;
-import org.owasp.html.PolicyFactory;
-import org.owasp.html.Sanitizers;
 import org.springframework.util.StringUtils;
 
 /**
- * Rich text XSS protection utility based on the official OWASP library,
- * defending against all known XSS vectors.
+ * Markdown XSS protection utility used by {@link XssFilter}.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -35,39 +30,6 @@ import org.springframework.util.StringUtils;
 public final class XssUtil {
 
     private XssUtil() {
-    }
-
-    private static final PolicyFactory PLAIN_TEXT_POLICY = Sanitizers.FORMATTING;
-
-    private static final PolicyFactory SAFE_HTML_POLICY = new HtmlPolicyBuilder().allowCommonInlineFormattingElements()
-        .allowCommonBlockElements().allowStyling().allowElements("table", "tr", "td", "th", "thead", "tbody", "tfoot")
-        .allowAttributes("border", "cellpadding", "cellspacing", "width", "height", "class", "style")
-        .onElements("table", "tr", "td", "th").allowElements("a").allowAttributes("href", "target", "rel")
-        .onElements("a").allowElements("img").allowAttributes("src").onElements("img").allowElements("video", "source")
-        .allowAttributes("controls", "poster", "width", "height", "class", "style").onElements("video")
-        .allowAttributes("src", "type").onElements("source").allowAttributes("class", "style", "title", "alt")
-        .onElements("*").allowStandardUrlProtocols().toFactory();
-
-    private static final String[] MEDIA_ALLOWED_DOMAINS = { "localhost:8080" };
-
-    /**
-     * Rich text XSS sanitisation that keeps safe HTML styling.
-     */
-    public static String sanitizeRichText(String input) {
-        if (!StringUtils.hasText(input)) {
-            return input;
-        }
-        return SAFE_HTML_POLICY.sanitize(input);
-    }
-
-    /**
-     * Plain text XSS sanitisation that keeps no HTML at all.
-     */
-    public static String sanitizePlainText(String input) {
-        if (!StringUtils.hasText(input)) {
-            return input;
-        }
-        return PLAIN_TEXT_POLICY.sanitize(input);
     }
 
     // Matches script tags and their variants, case insensitively
@@ -99,35 +61,5 @@ public final class XssUtil {
         result = EVENT_HANDLER_PATTERN.matcher(result).replaceAll(" disabled-");
         result = JAVASCRIPT_PROTOCOL_PATTERN.matcher(result).replaceAll("disabled:");
         return result;
-    }
-
-    /**
-     * Checks whether the content is safe, meaning free of dangerous scripts.
-     */
-    public static boolean isSafeContent(String input) {
-        if (!StringUtils.hasText(input)) {
-            return true;
-        }
-        return input.equals(sanitizeRichText(input));
-    }
-
-    /**
-     * Validates that a media URL is on the allowlist.
-     */
-    public static boolean isValidMediaUrl(String url) {
-        if (!StringUtils.hasText(url)) {
-            return false;
-        }
-        try {
-            String host = new URI(url).getHost();
-            for (String domain : MEDIA_ALLOWED_DOMAINS) {
-                if (host.equals(domain) || host.endsWith("." + domain)) {
-                    return true;
-                }
-            }
-            return false;
-        } catch (Exception e) {
-            return false;
-        }
     }
 }

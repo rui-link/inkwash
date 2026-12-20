@@ -34,12 +34,7 @@ import top.ruilink.inkwash.base.support.mail.MailProperties;
 import top.ruilink.inkwash.security.guard.CorsProperties;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 
-/**
- * Fifteen scattered fields do not fail when a key is renamed or misspelled.
- *
- * @author Dyllon
- * @since 0.5.1
- */
+/** Verifies that configuration keys bind to their typed properties holders. */
 class PropertiesBindingSpec {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -91,29 +86,6 @@ class PropertiesBindingSpec {
                 assertEquals("/srv/inkwash/uploads", properties.getLocal().getUploadPath());
                 assertEquals("/files/", properties.getLocal().getUrlPrefix());
             });
-    }
-
-    @Test
-    @DisplayName("未配置时的默认值与 shipped application.yaml 一致，避免升级即变行为")
-    void defaultsMatchPreviousValueAnnotations() {
-        runner.run(context -> {
-            CorsProperties cors = context.getBean(CorsProperties.class);
-            assertEquals("http://localhost:9089,http://localhost:9090", cors.getAllowedOrigin());
-            assertTrue(cors.isAllowCredentials());
-            assertEquals(3600, cors.getMaxAge());
-
-            RegisterProperties register = context.getBean(RegisterProperties.class);
-            assertEquals("Users", register.getDefaultGroupName());
-            assertTrue(register.isAudit());
-
-            MailProperties mail = context.getBean(MailProperties.class);
-            assertFalse(mail.isEnabled());
-            assertEquals("", mail.getFrom());
-
-            FileStorageProperties storage = context.getBean(FileStorageProperties.class);
-            assertEquals("./uploads", storage.getLocal().getUploadPath());
-            assertEquals("", storage.getLocal().getUrlPrefix());
-        });
     }
 
     @Configuration

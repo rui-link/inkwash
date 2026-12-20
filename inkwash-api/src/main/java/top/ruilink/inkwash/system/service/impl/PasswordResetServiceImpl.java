@@ -74,16 +74,18 @@ public class PasswordResetServiceImpl implements PasswordResetService {
      * {@code @Transactional}。
      */
     private final TransactionTemplate transactionTemplate;
+    private final CryptoUtil cryptoUtil;
 
     public PasswordResetServiceImpl(UserMapper userMapper, AccountMapper accountMapper, IdentityService identityService,
         MailSenderProvider mailSenderProvider, TokenRevocationProvider tokenRevocationProvider,
-        TransactionTemplate transactionTemplate) {
+        TransactionTemplate transactionTemplate, CryptoUtil cryptoUtil) {
         this.userMapper = userMapper;
         this.accountMapper = accountMapper;
         this.identityService = identityService;
         this.mailSenderProvider = mailSenderProvider;
         this.tokenRevocationProvider = tokenRevocationProvider;
         this.transactionTemplate = transactionTemplate;
+        this.cryptoUtil = cryptoUtil;
     }
 
     @Override
@@ -103,7 +105,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         }
 
         String newPassword = generateRandomPassword();
-        String encryptedPassword = CryptoUtil.bcryptEncrypt(newPassword);
+        String encryptedPassword = cryptoUtil.bcryptEncrypt(newPassword);
 
         // The mail body carries the one-time password, but the sending implementation
         // only records recipient and subject, never logging or storing it

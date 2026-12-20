@@ -70,7 +70,6 @@ public class GroupServiceImpl implements GroupService {
         this.sortValidator = sortValidator;
     }
 
-    // ========== Query operations ==========
 
     @Override
     public SysGroup getById(Integer groupId) {
@@ -152,7 +151,6 @@ public class GroupServiceImpl implements GroupService {
         return GroupConverter.toView(group, roleSet);
     }
 
-    // ========== Write operations ==========
 
     @Override
     @Transactional(rollbackFor = Exception.class)

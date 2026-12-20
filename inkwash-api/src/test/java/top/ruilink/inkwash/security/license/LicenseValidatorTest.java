@@ -6,7 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.Signature;
+import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -93,5 +99,46 @@ class LicenseValidatorTest {
 
         assertTrue(payload.contains("\"type\":\"TRIAL\""), "随包授权必须是 TRIAL —— 商业档位只通过外部配置路径下发");
         assertTrue(payload.contains("\"machineCode\":null"), "随包授权的 machineCode 应为 null：预签名的文件无法绑定到 clone 者的机器");
+    }
+
+    @Test
+    @DisplayName("到期日期强制校验：过期返回 EXPIRED，未过期与永久授权通过")
+    void verify_enforcesExpirationDate() throws Exception {
+        KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+        keyGen.initialize(2048);
+        KeyPair keys = keyGen.generateKeyPair();
+        LicenseProperties props = new LicenseProperties();
+        props.setPublicKey(Base64.getEncoder().encodeToString(keys.getPublic().getEncoded()));
+        LicenseValidator validator = new LicenseValidator(props);
+        validator.init();
+
+        LicenseValidator.LicenseVerifyResult expired = validator.verify(signed(licenseData(
+            LocalDateTime.now().minusMinutes(1)), keys), null);
+        assertFalse(expired.isSuccess());
+        assertEquals(LicenseValidator.VerifyStatus.EXPIRED, expired.getStatus());
+        assertEquals("License已过期，请联系管理员获取有效License",
+            LicenseValidator.getWarningMessage(expired.getStatus().name(), expired.getMessage()));
+
+        assertTrue(validator.verify(signed(licenseData(LocalDateTime.now().plusDays(1)), keys), null).isSuccess());
+        assertTrue(validator.verify(signed(licenseData(null), keys), null).isSuccess(),
+            "expirationDate 为 null 表示永久授权");
+    }
+
+    private static LicenseData licenseData(LocalDateTime expirationDate) {
+        return new LicenseData("Inkwash", "Holder", "h@example.com", LocalDateTime.now().minusDays(1),
+            expirationDate, null, LicenseData.LicenseType.TRIAL, 10, "trial", null, List.of("system"), 1);
+    }
+
+    private static String signed(LicenseData data, KeyPair keys) throws Exception {
+        var mapper = JsonMapper.builder().build();
+        String contentBase64 = Base64.getEncoder()
+            .encodeToString(mapper.writeValueAsString(data).getBytes(StandardCharsets.UTF_8));
+        Signature signer = Signature.getInstance("SHA256withRSA");
+        signer.initSign(keys.getPrivate());
+        signer.update(contentBase64.getBytes(StandardCharsets.UTF_8));
+        String signature = Base64.getEncoder().encodeToString(signer.sign());
+        String envelope = mapper.writeValueAsString(Map.of("version", 1, "alg", "SHA256withRSA", "kid", "test",
+            "content", contentBase64, "signature", signature));
+        return Base64.getEncoder().encodeToString(envelope.getBytes(StandardCharsets.UTF_8));
     }
 }

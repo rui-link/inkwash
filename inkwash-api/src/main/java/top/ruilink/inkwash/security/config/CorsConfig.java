@@ -61,7 +61,7 @@ public class CorsConfig {
     }
 
     /**
-     * Rejects a wildcard entry at startup (ISS-062).
+     * Rejects a wildcard entry at startup.
      *
      * <p>
      * {@code cors.allowed-origin} does double duty: it is the CORS allowlist
@@ -72,10 +72,8 @@ public class CorsConfig {
      * like a populated allowlist and nothing fails.
      *
      * <p>
-     * Verified against the shipped configuration, which contains exact origins
-     * and no wildcard. A wildcard here is always a misconfiguration rather than an
-     * intent: legitimate deployments need exact origins because credentials are
-     * allowed.
+     * A wildcard is always a misconfiguration here: legitimate deployments need
+     * exact origins because credentials are allowed.
      *
      * @throws IllegalStateException if any entry contains a wildcard
      */

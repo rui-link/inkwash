@@ -28,22 +28,21 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class CryptoUtil {
-    private static PasswordEncoder passwordEncoder;
+    private final PasswordEncoder passwordEncoder;
 
     public CryptoUtil(PasswordEncoder passwordEncoder) {
-        CryptoUtil.passwordEncoder = passwordEncoder;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    // ========== BCrypt hashing and matching, irreversible and used for passwords
     // and verification codes ==========
-    public static String bcryptEncrypt(String content) {
+    public String bcryptEncrypt(String content) {
         if (content == null || content.isBlank()) {
             return "";
         }
         return passwordEncoder.encode(content);
     }
 
-    public static boolean bcryptMatches(String content, String otherContent) {
+    public boolean bcryptMatches(String content, String otherContent) {
         if (content == null || otherContent == null) {
             return false;
         }

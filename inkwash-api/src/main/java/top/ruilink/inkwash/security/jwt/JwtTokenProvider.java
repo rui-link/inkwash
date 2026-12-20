@@ -59,12 +59,8 @@ public class JwtTokenProvider {
     /**
      * Builds the signing key.
      *
-     * The algorithm is pinned to HS384 explicitly. Previously the key was built via
-     * {@code Keys.hmacShaKeyFor(bytes)} and passed to {@code signWith(key)} without
-     * an algorithm, which made JJWT derive the algorithm from the key length: 64+
-     * bytes became HS512, 32-63 bytes became HS384/HS256. A short secret therefore
-     * silently downgraded the signature strength. Pinning it makes a too-short key
-     * fail loudly instead.
+     * The algorithm is pinned to HS384 explicitly so a too-short secret fails
+     * loudly instead of silently downgrading signature strength.
      *
      * @return the HS384 signing key
      */

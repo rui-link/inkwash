@@ -27,8 +27,6 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -71,11 +69,6 @@ public class SecurityConfig {
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
-    }
-
-    @Bean
     @Order(1)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.securityMatcher("/api/**").csrf(csrf -> csrf.disable())
@@ -100,13 +93,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/license/public-key", "/api/license/health", "/api/license/info")
                 .permitAll()
                 // CMS management endpoints, authentication required.
-                // The former "/api/cms/admin/**" matcher was removed (ISS-056): no controller
-                // maps that prefix, and "/api/cms/**" already subsumes it.
                 .requestMatchers("/api/cms/**").authenticated()
                 // Public authentication endpoints
                 .requestMatchers("/api/auth/qr/**").permitAll()
-                // Only GET exists on /api/auth/captcha (AuthController) and the frontend calls
-                // it with GET; the former POST permitAll rule matched nothing (ISS-056).
+                // Only GET exists on /api/auth/captcha, and the frontend calls it with GET.
                 .requestMatchers(HttpMethod.GET, "/api/auth/captcha").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/sms/code").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
@@ -117,6 +107,19 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(originCheckCsrfFilter, JwtAuthenticationFilter.class)
             .addFilterBefore(authRateLimitFilter, OriginCheckCsrfFilter.class);
+        return http.build();
+    }
+
+    /**
+     * OpenAPI document and Swagger UI in dev for local API exploration.
+     */
+    @Bean
+    @Profile("dev")
+    @Order(2)
+    public SecurityFilterChain openApiDocumentationFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+            .csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         return http.build();
     }
 

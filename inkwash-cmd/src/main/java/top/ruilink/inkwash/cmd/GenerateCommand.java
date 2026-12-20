@@ -72,9 +72,9 @@ public class GenerateCommand implements Callable<Integer> {
     private LicenseData.LicenseType type = LicenseData.LicenseType.PERMANENT;
 
     @Option(names = { "-d",
-        "--days" }, paramLabel = "DAYS", description = "Validity window in days, written to expirationDate for the record only "
-            + "(omitted/-0 = keep type default; explicit 0 is invalid for TRIAL; TRIAL defaults to "
-            + LicenseConstants.DEFAULT_TRIAL_DAYS + "). The backend does not enforce it.")
+        "--days" }, paramLabel = "DAYS", description = "Validity window in days, written to expirationDate and enforced at runtime "
+            + "(omitted/0 = keep type default; explicit 0 is invalid for TRIAL; TRIAL defaults to "
+            + LicenseConstants.DEFAULT_TRIAL_DAYS + "). Omit for a permanent PERMANENT license.")
     private Integer days;
 
     @Option(names = { "-u", "--users" }, paramLabel = "USERS", description = "Maximum users (0 = use edition default)")

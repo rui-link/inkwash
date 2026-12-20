@@ -50,12 +50,7 @@ public enum ArticleStatus implements BaseEnum {
 
     @JsonCreator
     public static ArticleStatus fromCode(int code) {
-        // Delegates to BaseEnum.fromCode (ISS-038) so every enum reports an unknown
-        // code the
-        // same way: "无效的枚举编码：<code>，类型：<EnumName>". The previous hand-rolled loop
-        // threw "Invalid code: <code>" with no type, which made an unknown status
-        // impossible
-        // to trace back to its source.
+        // Delegates to BaseEnum.fromCode so unknown codes include the enum type.
         return BaseEnum.fromCode(ArticleStatus.class, code);
     }
 }

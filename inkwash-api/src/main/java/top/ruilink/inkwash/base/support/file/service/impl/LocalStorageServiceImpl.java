@@ -52,6 +52,8 @@ public class LocalStorageServiceImpl implements FileStorageService {
 
     private String uploadPath;
 
+    private Path uploadBase;
+
     private String urlPrefix;
 
     public LocalStorageServiceImpl(FileStorageProperties properties) {
@@ -65,6 +67,7 @@ public class LocalStorageServiceImpl implements FileStorageService {
         if (urlPrefix == null || urlPrefix.isEmpty()) {
             urlPrefix = "/uploads/";
         }
+        this.uploadBase = Paths.get(uploadPath).toAbsolutePath().normalize();
         Path dir = Paths.get(uploadPath);
         if (!Files.exists(dir)) {
             try {
@@ -129,7 +132,7 @@ public class LocalStorageServiceImpl implements FileStorageService {
             Files.deleteIfExists(filePath);
             // Remove now empty parent directories (yyyy-MM/folderName)
             Path parent = filePath.getParent();
-            while (parent != null && !parent.equals(Paths.get(uploadPath).toAbsolutePath())) {
+            while (parent != null && parent.startsWith(uploadBase) && !parent.equals(uploadBase)) {
                 if (Files.isDirectory(parent) && isDirectoryEmpty(parent)) {
                     Files.delete(parent);
                     log.debug("已清理空目录: {}", parent);
@@ -148,7 +151,7 @@ public class LocalStorageServiceImpl implements FileStorageService {
      * escapes it.
      */
     private Path resolveWithinBase(String fileKey) {
-        Path base = Paths.get(uploadPath).toAbsolutePath().normalize();
+        Path base = uploadBase != null ? uploadBase : Paths.get(uploadPath).toAbsolutePath().normalize();
         Path resolved = base.resolve(fileKey).normalize();
         if (!resolved.startsWith(base)) {
             log.warn("拒绝越界文件键: {}", fileKey);

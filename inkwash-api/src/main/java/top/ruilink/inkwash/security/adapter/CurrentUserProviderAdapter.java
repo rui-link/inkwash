@@ -28,8 +28,7 @@ import top.ruilink.inkwash.base.provider.CurrentUserProvider;
  * <p>
  * This is the only place where the dependency runs from {@code security} down
  * to {@code base}'s current-user abstraction. Platform code in {@code base}
- * calls {@code CurrentUserProvider} instead of {@code SecurityUtil}, which
- * restores the layering the design document requires (ISS-048).
+ * calls {@code CurrentUserProvider} instead of {@code SecurityUtil}.
  *
  * <p>
  * The adapter is a pure assembly point: it maps the single identity source

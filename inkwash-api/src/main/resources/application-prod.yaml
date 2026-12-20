@@ -8,10 +8,11 @@ spring:
     activate:
       on-profile: prod
 
-  # 仅支持 MySQL 8：驱动与方言均为 MySQL，H2 开发库运行在 MODE=MySQL。
+  # 仅支持 MySQL 8 以上版本：驱动与方言均为 MySQL，H2 开发库运行在 MODE=MySQL。
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/inkwash?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    # 生产必须显式注入 MYSQL_URL，且应启用 TLS（useSSL=true / sslMode=VERIFY_CA）
+    url: ${MYSQL_URL}
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_PASSWORD:}
   data:
@@ -19,7 +20,7 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
-      timeout: 60000
+      timeout: 3000
 
   # ===== 邮件（SMTP）通道：生产必须配置，否则邮件不会真实发送（仅记录日志）=====
   # 按需取消注释并填入真实 SMTP 服务信息（不要明文提交密码，使用环境变量）：
@@ -39,6 +40,11 @@ spring:
   #         writetimeout: 10000
   #         ssl:
   #           enable: true
+
+# 仅信任 compose 网关（backend 网段固定 172.28.0.10）覆盖写入的 X-Real-IP；
+# 其他部署形态请用 SERVER_TRUSTED_PROXIES 覆盖为实际网关 IP/CIDR
+server:
+  trusted-proxies: ${SERVER_TRUSTED_PROXIES:172.28.0.10}
 
 # HttpOnly cookie 生产环境强制 Secure
 # 需要经 HTTP 调试自托管时用环境变量覆盖：AUTH_COOKIE_SECURE=false
@@ -67,6 +73,13 @@ management:
       show-details: never
       probes:
         enabled: true
+
+# 生产不暴露 OpenAPI 文档与 Swagger UI
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 
 # 生产环境日志级别
 logging:

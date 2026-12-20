@@ -42,6 +42,7 @@ class MaskUtilTest {
     void maskPhone_TooShort_MasksEverything() {
         assertEquals("***", MaskUtil.maskPhone("123"));
         assertEquals("****", MaskUtil.maskPhone("1234"));
+        assertEquals("*****", MaskUtil.maskPhone("12345"));
     }
 
     @Test

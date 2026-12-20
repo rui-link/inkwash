@@ -38,12 +38,11 @@ import top.ruilink.inkwash.monitor.mapper.JournalMapper;
 import top.ruilink.inkwash.monitor.service.impl.JournalServiceImpl;
 
 /**
- * Guards the audit-loss signal introduced by ISS-042.
+ * Verifies the audit-loss signal.
  *
  * <p>
- * Two properties matter: an audit write that fails must never propagate (design
- * document §6.2 requires the audit to be unable to fail the business request),
- * and it must be counted so the loss is alertable rather than merely logged.
+ * An audit write that fails must never propagate to the business request, and
+ * the loss must be counted so it is alertable rather than merely logged.
  */
 class AuditLossMetricsTest {
 

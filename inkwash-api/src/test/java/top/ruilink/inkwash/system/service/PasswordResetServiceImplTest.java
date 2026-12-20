@@ -51,6 +51,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -106,6 +107,9 @@ class PasswordResetServiceImplTest {
     @Mock
     private TransactionTemplate transactionTemplate;
 
+    @Spy
+    private CryptoUtil cryptoUtil = new CryptoUtil(new BCryptPasswordEncoder(12));
+
     @InjectMocks
     private PasswordResetServiceImpl passwordResetService;
 
@@ -114,14 +118,6 @@ class PasswordResetServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        try {
-            var field = CryptoUtil.class.getDeclaredField("passwordEncoder");
-            field.setAccessible(true);
-            field.set(null, new BCryptPasswordEncoder(12));
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
             Consumer<org.springframework.transaction.TransactionStatus> callback = invocation
@@ -235,7 +231,7 @@ class PasswordResetServiceImplTest {
         MailSenderProvider disabledProvider = new JavaMailSenderProvider(senderProvider, mailProperties);
 
         PasswordResetServiceImpl service = new PasswordResetServiceImpl(userMapper, accountMapper, identityService,
-            disabledProvider, tokenRevocationProvider, transactionTemplate);
+            disabledProvider, tokenRevocationProvider, transactionTemplate, cryptoUtil);
         when(userMapper.selectById(1L)).thenReturn(withEmail);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.resetPassword(1L));
@@ -266,7 +262,7 @@ class PasswordResetServiceImplTest {
         mailProperties.setEnabled(true);
         MailSenderProvider failingProvider = new JavaMailSenderProvider(senderProvider, mailProperties);
         PasswordResetServiceImpl service = new PasswordResetServiceImpl(userMapper, accountMapper, identityService,
-            failingProvider, tokenRevocationProvider, transactionTemplate);
+            failingProvider, tokenRevocationProvider, transactionTemplate, cryptoUtil);
         when(userMapper.selectById(1L)).thenReturn(withEmail);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.resetPassword(1L));

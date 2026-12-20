@@ -180,7 +180,7 @@ class OAuth2LoginSuccessHandlerTest {
             when(tokenService.generateTokens(1L, "github:12345", AuthType.OAUTH2.getCode())).thenReturn(accountView);
             ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10"));
             when(request.getRemoteAddr()).thenReturn("10.0.0.10");
-            when(request.getHeader("X-Forwarded-For")).thenReturn("203.0.113.5");
+            when(request.getHeader("X-Real-IP")).thenReturn("203.0.113.5");
             when(request.getHeader("User-Agent")).thenReturn(
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
 

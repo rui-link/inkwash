@@ -45,8 +45,8 @@ public interface CategoryMapper {
      * Columns selected by every {@code cms_category} read.
      *
      * <p>
-     * Centralised so that {@code level} (added by ISS-032) and any later column has
-     * one place to change instead of seven inline literals.
+     * Centralised so {@code level} and any later column has one place to change
+     * instead of seven inline literals.
      */
     String COLUMNS = """
         id, name, slug, parent_id, level, status, remark, creator, create_time, updater, update_time

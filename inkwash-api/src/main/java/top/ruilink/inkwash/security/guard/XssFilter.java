@@ -61,17 +61,9 @@ import tools.jackson.core.json.JsonFactory;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class XssFilter extends OncePerRequestFilter {
-    // Paths allowed through without XSS filtering.
-    //
-    // Every entry below was checked against the actual handler mappings (ISS-057).
-    // Note that EXCLUDE_PATHS matches by prefix, so "/api/auth/register" also
-    // covers
-    // /register/password and /register/sms.
-    //
-    // Removed as non-existent:
-    // /api/auth/password -> password endpoints live under /api/profile/**
-    // /api/auth/reset-password -> ditto (/api/profile/password/reset)
-    // /doc/ and /webjars/ -> no springdoc / knife4j dependency, so no API-doc UI
+    // Paths allowed through without XSS filtering. EXCLUDE_PATHS matches by
+    // prefix, so "/api/auth/register" also covers /register/password and
+    // /register/sms.
     private static final String[] EXCLUDE_PATHS = { "/api/auth/login", "/api/auth/register", "/api/auth/oauth2/token",
         "/static/", "/favicon.ico",
         // spring-boot-h2console is on the classpath but the console is not enabled in

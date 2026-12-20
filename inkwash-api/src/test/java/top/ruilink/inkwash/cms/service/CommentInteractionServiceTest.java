@@ -32,8 +32,7 @@ import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.system.mapper.UserMapper;
 
 /**
- * Comment like unit tests — {@code cms_comment.agree_count} used to be a column
- * nothing ever wrote (ISS-034 / D-06).
+ * Comment like unit tests.
  *
  * @author Dyllon
  * @since 0.5.1

@@ -34,8 +34,9 @@ import io.github.bucket4j.Bucket;
  * IPs/phone numbers) cannot grow the heap without limit.
  *
  * <p>
- * Quotas remain per-instance. Multi-instance deployments must terminate rate
- * limiting at the gateway if a shared quota is required.
+ * Quotas remain per-instance. The shipped Nginx gateway adds a shared
+ * {@code limit_req} backstop on {@code /api/auth/*}; custom gateways must do the
+ * same when scaling {@code api} to multiple replicas.
  *
  * @author Dyllon
  * @since 0.5.1

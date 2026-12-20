@@ -110,8 +110,6 @@ public class Article extends BaseEntity {
      */
     private ArticleTally tally;
 
-    // ========== Flat column mappings MyBatis fills in to initialise tally
-    // ==========
     private transient Long viewCount = 0L;
     private transient Long commentCount = 0L;
     private transient Long agreeCount = 0L;

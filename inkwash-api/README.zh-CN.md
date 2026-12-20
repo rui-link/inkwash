@@ -94,7 +94,7 @@ cd inkwash-api
 ```bash
 cd inkwash-api
 ./mvnw clean package -DskipTests
-java -jar target/inkwash-0.5.2.jar --spring.profiles.active=prod
+java -jar target/inkwash-0.5.3.jar --spring.profiles.active=prod
 ```
 
 ## 数据库初始化
@@ -127,7 +127,7 @@ mysql -u root -p inkwash < database/demo-data.sql
 - 用户组：`Systems`、`Admins`、`Editors`、`Users`
 - 账号：`admin` 与 `system`，密码均为 `Super99*`
 
-> **安全提示：** 这些是公开的、仅用于开发的默认值 —— 任何生产环境使用前，**请在首次登录时修改密码**。
+> **安全提示：** 这些是公开的、仅用于开发的默认值 —— 任何生产环境使用前，**请在首次登录时修改密码**。`prod` 启动时 `ProdStartupGuard` 会拒绝 `useSSL=false` 的 MySQL URL。
 
 ## 测试与发布
 

@@ -19,7 +19,9 @@ package top.ruilink.inkwash.base.support.file.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -121,5 +123,25 @@ class LocalStorageServiceImplTest {
         assertEquals("png!", new String(storage.download(result.fileKey()), StandardCharsets.UTF_8));
         assertDoesNotThrow(() -> storage.downloadStream(result.fileKey()).close());
         assertDoesNotThrow(() -> storage.delete(result.fileKey()));
+    }
+
+    @Test
+    @DisplayName("非规范上传路径下删除最后一个文件不得越界删除根目录")
+    void delete_UnnormalizedBase_StopsAtUploadRoot() throws Exception {
+        String unnormalized = tempDir.resolve(".").resolve("uploads").toString();
+        FileStorageService storage = storage(unnormalized);
+        MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png",
+            "png!".getBytes(StandardCharsets.UTF_8));
+        FileStorageService.UploadResult result = storage.upload(file, "avatars", "png");
+
+        Path root = Path.of(unnormalized).toAbsolutePath().normalize();
+        Path nestedDir = root.resolve(result.fileKey()).getParent();
+        assertTrue(Files.isDirectory(root));
+        assertTrue(Files.exists(nestedDir));
+
+        storage.delete(result.fileKey());
+
+        assertTrue(Files.isDirectory(root), "upload root must survive deleting its last file");
+        assertFalse(Files.exists(nestedDir), "empty date/subfolder should still be cleaned up");
     }
 }

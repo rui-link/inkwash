@@ -36,13 +36,11 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Locks the ISS-032 opt-in self-view exemption.
+ * Verifies the opt-in self-view exemption.
  *
  * <p>
- * Before the fix, {@code DataMaskSerializer} exempted <em>any</em> bean
- * exposing a {@code Long getId()}, so adding a new {@code @DataMask} field to a
- * view silently leaked plaintext to the record owner. The exemption is now
- * declared per field via {@link DataMask#exemptForSelf()}.
+ * The exemption is declared per field via {@link DataMask#exemptForSelf()} so
+ * adding a new {@code @DataMask} field cannot accidentally expose plaintext.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -152,10 +150,8 @@ class DataMaskSerializerSelfExemptTest {
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
-        // ISS-048: DataMaskSerializer no longer calls SecurityUtil; it reads
-        // CurrentUserProvider, which the security layer installs at startup. Install
-        // nothing here so the "no provider installed" default can be asserted and does
-        // not leak between tests.
+        // CurrentUserProvider is installed by the security layer at startup; clear it
+        // so the "no provider installed" default can be asserted without test leakage.
         CurrentUserProvider.install(null);
     }
 

@@ -200,7 +200,6 @@ public class InteractionServiceImpl implements InteractionService {
             () -> commentMapper.countDistinctArticlesByCommenter(userId), page, size);
     }
 
-    // ========== Internal helpers ==========
 
     private Article requireArticle(Long articleId) {
         Article article = articleMapper.selectById(articleId);
@@ -229,9 +228,9 @@ public class InteractionServiceImpl implements InteractionService {
             fresh.setFavorite(false);
             fresh.setShare(false);
             fresh.setAverse(false);
-            // create_time is stamped on insert only: it records the first
-            // interaction between the pair and orders the "my likes/favourites"
-            // lists (D-16). Conditional updates below never touch it.
+            // create_time is stamped on insert only and never touched by the
+            // conditional updates below, so it records the first interaction and
+            // orders the "my likes/favourites" lists.
             fresh.setCreateTime(LocalDateTime.now());
             setter.accept(fresh, true);
             try {

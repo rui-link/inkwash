@@ -4,7 +4,7 @@
 | --- | --- |
 | 文档编号 | INKWASH-SD-002 |
 | 文档版本 | v1.0 |
-| 对应代码版本 | 0.5.2 |
+| 对应代码版本 | 0.5.3 |
 | 文档状态 | 正式规范稿（规范性文档） |
 | 编写日期 | 2026-11-10 |
 | 适用范围 | `inkwash-api`、`inkwash-cmd`、`inkwash-site` |
@@ -134,15 +134,16 @@
 | `base.consts` | 共享常量：`AuthConsts`（Cookie 名、路径、OAuth 契约）、`CacheConsts`（缓存名与 TTL）、`CharConsts` |
 | `base.event` | 登录/登出事件契约：`LoginEvent`、`LogoutEvent`、`LoginContext` record（security 发布、monitor 订阅，双方不互相 import） |
 | `base.provider` | 反向提供的窄口：`CurrentUserProvider`（严格 id 供应商 `getCurrentUserId()` 未安装即抛业务异常；`isEditor()` 未安装回退 false；`getCurrentNickname()` 未安装回退用户名）、`TokenRevocationProvider`（吊销用户全部令牌）、`UserCountProvider`（License tier 取用户总数）。实现由上层安装 |
-| `base.support.crypto` | `CryptoUtil`（BCrypt 哈希与校验） |
-| `base.support.sensitive` | `SensitiveMatcher`（敏感词匹配自动机，自 cms 下沉） |
+| `base.support.crypto` | `CryptoUtil`（实例 Bean，依赖注入 `PasswordEncoder`，BCrypt 哈希与校验；不做静态可变字段；`PasswordEncoder` 由 `base.config.PasswordEncoderConfig` 独立提供，避免与 `security.config.SecurityConfig` 形成构造器环） |
+| `base.support.sensitive` | `SensitiveMatcher`（敏感词匹配自动机，自 cms 下沉；由缓存词表按需重建，不直接序列化自动机） |
 | `base.support.i18n` | `LocaleUtil`（`Accept-Language` 消息键渲染，由 base 配置静态安装消息源） |
 | `base.support.mask` | `MaskUtil`、`DataMaskSerializer`（日志与个人字段脱敏、自视图豁免） |
-| `base.support.file` | `FileController`、`FileStorageService` 抽象、`LocalStorageServiceImpl`（`./uploads`，路径归一化防目录穿越） |
+| `base.support.file` | `FileController`、`FileStorageService` 抽象、`LocalStorageServiceImpl`（`./uploads`，统一归一化 `uploadBase` 防目录穿越与越界删目录）、`MimeTypeValidator`（扩展名 + 声明 MIME + 文件头魔数校验） |
 | `base.support.mail` | `MailSenderProvider` 邮件端口 + `JavaMailSenderProvider` **唯一 SMTP 出口**（ lazily 解析 `JavaMailSender`）；`MailSendResult`（`SENT`/`DISABLED`/`NO_SENDER`/`FAILED`）保留真实投递结果，调用方不得把失败折叠成“未启用”；`mail.enabled` 是唯一开关，`EmailServiceImpl` 只委托该端口。任何其它类不得直接调用 Spring Mail |
-| `base.web` | `ClientInfoConfig`、`ClientInfoUtil`、`SortValidator`（请求上下文与排序参数校验） |
+| `base.support.sms` | `SmsSenderProvider` 短信出口；未注入已配置实现（`isConfigured() == true`）时 `/api/auth/sms/code` 返回 503，不静默报成功 |
+| `base.web` | `ClientInfoConfig`、`ClientInfoUtil`（仅信任 `server.trusted-proxies` 内的网关，优先取网关覆盖写入的 `X-Real-IP`，解析 XFF 时从右向左跳过可信跳数）、`SortValidator`（请求上下文与排序参数校验） |
 | `base.api.view` | 跨模块共享视图对象：`AccountView`、`PreferenceView` 等登录/偏好响应（自 system/security 下沉） |
-| `base.config` | `CacheConfig`（Caffeine/Redis 双实现）、`JacksonConfig`、`MybatisConfig`、`StartupInfoListener`（就绪后输出端口/profile/健康检查地址）及通用 Bean |
+| `base.config` | `CacheConfig`（Caffeine/Redis 双实现）、`JacksonConfig`、`MybatisConfig`、`PasswordEncoderConfig`（独立 BCrypt cost=12 `PasswordEncoder` Bean）、`StartupInfoListener`（就绪后输出端口/profile/健康检查地址）、`ProdStartupGuard`（prod 拒绝 `useSSL=false`）及通用 Bean |
 | `base.config.DatabaseInitializer` | **唯一 schema/初始化入口**：`dev` profile 下执行 `h2-schema.sql` + `init-data.sql`（生产不自动建表）；配置中不再声明 `spring.sql.init.*` |
 
 约束：`base` 不得 import 任何业务模块（`BaseLayerBoundaryTest` 全包扫描）；当前用户必须经 `base.provider.CurrentUserProvider` 获取，严格 id/editor/nickname 供应商由 security 安装，未安装时按匿名/回退处理；上层需要 base 未提供的能力时，以 provider/窄口反向提供（`base.provider`、`base.support.mail` 的先例）。
@@ -164,9 +165,9 @@
 
 | 包 | 职责 |
 | --- | --- |
-| `security.config` | 仅真实 `@Configuration` Bean：`SecurityConfig`（API / OAuth2 / Actuator 三条链）、`CorsConfig`、`OriginCheckCsrfConfig`、`WebMvcConfig`、`RateLimitConfig`、`RedisQrEventConfig` |
+| `security.config` | 仅真实 `@Configuration` Bean：`SecurityConfig`（API / dev OpenAPI / OAuth2 / Actuator / H2 / 兜底链）、`CorsConfig`、`OriginCheckCsrfConfig`、`WebMvcConfig`、`RateLimitConfig`、`RedisQrEventConfig` |
 | `security.jwt` | `JwtAuthenticationFilter`、`JwtTokenProvider`（签发/解析/从请求提取令牌）、`AuthCookieService`（Cookie 读写）、`JwtProperties`、`CredentialProperties`、Jackson 3 序列化器 |
-| `security.guard` | `XssFilter`（最高优先级清洗 query/form/JSON body）、`XssUtil`（富文本清洗；**cms → security 的唯一允许 import**）、`OriginCheckCsrfFilter`、`OriginCheckService`、`AuthRateLimitFilter`、`RateLimiterService`、`CorsProperties`、`AuthCookieProperties`、`RateLimitProperties` |
+| `security.guard` | `XssFilter`（最高优先级清洗 query/form/JSON body）、`XssUtil`（仅保留 `sanitizeMarkdown`；**cms → security 的唯一允许 import**）、`OriginCheckCsrfFilter`（拒绝响应走 `ProblemDetailBuilder`）、`OriginCheckService`、`AuthRateLimitFilter`（与审计共用 `ClientInfoUtil` 可信 IP 解析）、`RateLimiterService`（进程内配额，网关另有共享 `limit_req`）、`CorsProperties`、`AuthCookieProperties`、`RateLimitProperties` |
 | `security.oauth2` | `QrLoginProperties`、`OAuth2LoginSuccessHandler`、`OAuth2UserAdapter`（二维码与 OAuth2 登录适配） |
 | `security.adapter` | `CurrentUserProviderInstaller`（安装 base 的严格 id/editor/nickname 供应商）、`SecurityTokenRevocationProvider`、`SysUserDetailsService`、`SysUserDetails`、`PermissionAuthority`、`SecurityUtil`、二维码事件适配器（`QrTicketService`、`QrEventSinkAdapter`、`RedisQrEventBroadcaster`）——允许方向 security → system |
 | `security.api` | `AuthController`、`OAuth2Controller`、`ProfileController` 及 `param`/`view`；License 端点归 `security.license.api` |
@@ -182,7 +183,7 @@
 | 包 | 职责 |
 | --- | --- |
 | `monitor.api` | 指标、登录信息、操作日志、审计查询 Controller |
-| `monitor.aspect` | `OperateTraceAspect` 拦截 `@OperateTrace`，身份经 `CurrentUserProvider` 提取；审计记录不 await 主流程（失败语义见 §6.2） |
+| `monitor.aspect` | `OperateTraceAspect` 拦截 `@OperateTrace`，身份经 `CurrentUserProvider` 提取；参数经 Jackson JSON 树递归脱敏（覆盖转义引号、嵌套对象/数组与非字符串敏感值）；审计记录不 await 主流程（失败语义见 §6.2） |
 | `monitor.service` | `LoginEventListener`（同步 `@EventListener`，契约 `base.event`）写 `mon_login_info`，登出经 `LoginInfoService.recordLogout` 关闭会话（§6.2.1）；`JournalServiceImpl`（`@Async` 写 `mon_journal`，§6.2） |
 | `monitor.domain` | `LoginInfo`、`Journal`（登录/登出事件本体已下沉 `base.event`，domain 只保行对象） |
 | `monitor.support` | `AuditLossMetrics`：`inkwash.audit.loss` 计数器（`submit`/`write` 两阶段，ISS-042） |
@@ -292,7 +293,7 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 | 安全性 | 令牌被 XSS 窃取 | 前端脚本不可读取令牌 | HttpOnly Cookie、SameSite=Lax |
 | 安全性 | 跨站写请求 | 非安全方法校验 Origin/Referer | OriginCheckCsrfFilter、CORS 白名单 |
 | 性能 | 高频权限查询 | 常规接口毫秒级，权限查询走缓存 | USER/ROLE 权限缓存、菜单缓存 |
-| 可用性 | 多实例部署 | 登录刷新与吊销跨实例一致 | Redis 共享 refresh 状态与黑名单 |
+| 可用性 | 生产部署（单实例起步） | 登录刷新与吊销状态可靠、Redis 故障快速失败 | Redis 共享 refresh 状态与黑名单（3s 超时，不回源数据库） |
 | 可维护性 | 修改模块边界 | 违反依赖规则时构建失败 | 五个架构守卫测试族 |
 | 可移植性 | 开发与生产数据库不同 | 表、列、索引一致 | H2/MySQL 双 schema、SchemaParityTest |
 | 可扩展性 | 新增登录方式 | 不改认证主流程 | LoginStrategy、LoginParam、工厂 |
@@ -312,11 +313,11 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 | ASR-06 | 性能 | 后台高频查询用户权限 | 权限/菜单缓存 | 失效机制需覆盖所有入口 |
 | ASR-07 | 可移植 | 开发 H2、生产 MySQL | 双 schema + SchemaParityTest | 修改表结构必须双写 |
 | ASR-08 | 可裁剪 | 客户只要纯后台 | cms 编译期移除 | 切换需重新打包 |
-| ASR-09 | 商业 | License 绑定机器与 tier | RSA 签名 + 机器码 + 拦截器 + tier 缓存 | 到期校验缺失（R3），私钥须离线保管 |
-| ASR-10 | 可运维 | 生产多实例 | access 无状态；refresh/吊销状态放 Redis；文件共享存储 | 本地 Caffeine/磁盘只适合单实例 |
+| ASR-09 | 商业 | License 绑定机器、到期与 tier | RSA 签名 + 机器码 + 到期日期校验 + 拦截器 + tier 缓存（TTL 受剩余有效期约束） | 无吊销名单；私钥须离线保管 |
+| ASR-10 | 可运维 | 生产部署 | access 无状态；refresh/吊销状态放 Redis；网关共享限流；`compose.yaml` 为单实例 + 本地 `uploads` 卷 | 未落地对象存储/多实例编排；本地磁盘只适合单实例 |
 | ASR-12 | 可扩展 | 新增登录方式 | LoginStrategy + LoginParam + 工厂 | 需新增 AuthType、策略、账号映射与测试 |
 
-**明确不支持的场景**：运行时热插拔 CMS；跨库分布式事务；无 Redis 的多实例 refresh 轮换与吊销；多租户隔离、计费、支付、全文检索；License 到期自动失效（补齐前到期时间只作记录）。
+**明确不支持的场景**：运行时热插拔 CMS；跨库分布式事务；无 Redis 的多实例 refresh 轮换与吊销；多租户隔离、计费、支付、全文检索；License 吊销名单；compose 编排下的水平扩展（需先接入对象存储/共享卷与多实例编排）。
 
 ---
 
@@ -363,11 +364,11 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 | D5 | refresh 轮换 + 重用检测 | refresh 长有效期是最大泄露窗口，需要止损能力 | jti 单次消费 + `fam` 家族吊销；实现复杂（CAS、白名单），多实例必须 Redis 共享 |
 | D6 | 用户经用户组继承角色 | 组织架构变化时逐用户授权不可维护 | 授权链六表关联、权限缓存精确失效；组/角色禁用状态已参与过滤（2026-11 修复） |
 | D7 | 权限串 `module:resource:action` | 方法注解、菜单、按钮三处复用同一语义，避免三套权限模型 | 命名需要治理；权限数据与代码注解由 `MethodSecurityPolicyTest` 强制同步 |
-| D8 | License 拦截器统一校验 + tier 缓存 | 逐接口重复校验易漏且难维护 | 内置公钥随制品发布，`LICENSE_PUBLIC_KEY` 可覆盖；机器码绑定、tier TTL 缓存；到期校验未实现（R3） |
+| D8 | License 拦截器统一校验 + tier 缓存 | 逐接口重复校验易漏且难维护 | 内置公钥随制品发布，`LICENSE_PUBLIC_KEY` 可覆盖；机器码绑定、到期日期校验；签名/tier/info 缓存 TTL 均受 `min(cacheTtlMinutes, 剩余有效期)` 约束；仍无吊销名单 |
 | D9 | 手写 MyBatis 注解 SQL | 需要精确控制 SQL、索引与 H2/MySQL 双方言 | 可读可控；重复 SQL 与双写维护成本上升，需配套 SQL/索引评审 |
 | D10 | H2 与 MySQL schema 强制等价 | 开发零外部依赖 + 测试快速反馈，但不能偏离生产 schema | `SchemaParityTest` 校验表/列/索引一致；改表须双写，方言差异需提前规避 |
-| D11 | Caffeine/Redis 可切换缓存 | dev 阶段不能强制装 Redis，prod 多实例需要共享缓存 | 进程内单实例快 vs 共享强一致；生产必须 Redis（令牌状态只存缓存，不能回源） |
-| D12 | 本地文件存储抽象 | 初期部署门槛低，但二进制终究会走向对象存储 | `FileStorageService` 可替换；多实例需共享卷 |
+| D11 | Caffeine/Redis 可切换缓存 | dev 阶段不能强制装 Redis，prod 需要共享缓存 | 进程内单实例快 vs 共享强一致；生产必须 Redis（令牌状态只存缓存，不能回源；超时 3s，readiness 纳入 Redis，无熔断降级） |
+| D12 | 本地文件存储抽象 | 初期部署门槛低，但二进制终究会走向对象存储 | `FileStorageService` 可替换；落盘前做魔数校验；多实例需共享卷或对象存储，compose 当前仅单实例 |
 | D13 | 前端 monorepo + share 包 | admin/web 双端大量重复的 HTTP、刷新、状态能力 | 一次刷新两端受益；共享包变更影响两端，需双端构建验证 |
 | D14 | 事务内同步事件为主 | 实现简单、监听器与主事务同成败（强一致） | 请求耗时增加、监听器异常影响主流程；**例外**：审计写库 @Async + 丢行指标（§6.2） |
 | S1 | `base`↔`security` 依赖反转：`CurrentUserProvider` 窄口 + 启动装配（ISS-048） | `FileUploadServiceImpl`、`DataMaskSerializer` 曾直接 import `SecurityUtil`，出现 base → security 违禁边 | base 声明抽象、security 经 `CurrentUserProviderInstaller` 反向装入、未装配按匿名处理；`BaseLayerBoundaryTest` 全包扫描固化 |
@@ -382,12 +383,12 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 - `cms` 必须保持可整体删除；任何模块不得反向依赖 `cms`。
 - H2 与 MySQL schema 同步修改，双库表、列、索引一致并通过 `SchemaParityTest`。
 - 数据库不声明外键；删除/更新在应用层显式处理关联。
-- 生产必须显式提供 JWT 密钥（缺失或占位值时启动快速失败）、数据库、Redis；License 公钥随制品内置，可由 `LICENSE_PUBLIC_KEY` 覆盖；不得依赖开发默认值。
-- 生产必须开启 Cookie Secure、HTTPS、受限 CORS；不得通配符放行。
-- 多实例必须 Redis 共享 refresh 轮换、吊销与 access 黑名单；本地 Caffeine 只适合单实例。
-- 本地文件存储多实例需共享卷或对象存储。
-- 审计链路遵守 §6.2 约定（永不失败 + 异步写库 + 丢行指标）；同步事件监听器必须短小、幂等。
-- `License.expirationDate` 在补齐校验前不得作为唯一授权依据（R3）。
+- 生产必须显式提供 JWT 密钥（缺失或占位值时启动快速失败）、启用 TLS 的 `MYSQL_URL`（无默认值，`useSSL=false` 拒绝启动）、数据库与 Redis；License 公钥随制品内置，可由 `LICENSE_PUBLIC_KEY` 覆盖；不得依赖开发默认值；上线前必须修改 `init-data.sql` 中公开的默认口令（`Super99*`）。
+- 生产必须开启 Cookie Secure、HTTPS、受限 CORS；不得通配符放行；`server.trusted-proxies` 必须与实际网关地址一致，认证限流、审计与文章浏览去重共用该可信链。
+- 多实例必须 Redis 共享 refresh 轮换、吊销与 access 黑名单，且网关/外部反代提供共享限流；本地 Caffeine 只适合单实例。
+- 本地文件存储多实例需共享卷或对象存储；当前 `compose.yaml` 仅提供单实例 `uploads` 命名卷。
+- 审计链路遵守 §6.2 约定（永不失败 + 异步写库 + 结构化递归脱敏 + 丢行指标）；同步事件监听器必须短小、幂等。
+- `License.expirationDate` 必须强制校验，缓存 TTL 不得超过剩余有效期；吊销名单尚未实现。
 - 接口无 `/v1` 前缀；破坏性变更必须新增路径或引入版本策略。
 
 ### 4.5 架构质疑清单（评审时逐项回答）
@@ -400,8 +401,8 @@ LOOSE 事件与身份协作（非编译依赖）：`security` 发布 `LoginEvent
 | Q4 | 结构与行为分开、接口契约稳定？ | §2 结构 + §7 契约 | 2、7 |
 | Q5 | 依赖方向可控、循环如何处置？ | 当前零循环且由守卫测试固化 | 2.3 |
 | Q6 | 并发、事务、缓存一致性机制？ | 条件更新、唯一键、refresh CAS、缓存失效 | 6.3、6.4、10.4 |
-| Q7 | 单点、故障、降级明确？ | Redis 故障影响 refresh/吊销；本地文件阻碍多实例 | 9.3、12 |
-| Q8 | 部署、配置、密钥可运维可审计？ | profile + 环境变量；生产必填项启动即校验 | 4.4、9.3、11.6 |
+| Q7 | 单点、故障、降级明确？ | Redis 故障影响 refresh/吊销（3s 快速失败，无熔断降级）；本地文件阻碍多实例；网关提供认证共享限流 | 9.3、12 |
+| Q8 | 部署、配置、密钥可运维可审计？ | profile + 环境变量；生产必填项与 TLS 启动即校验（`ProdStartupGuard`） | 4.4、9.3、11.6 |
 | Q9 | 架构支持可测试性？ | 守卫测试族、REST Docs、双 schema 等价 | 8.5 |
 | Q10 | 哪些场景明确不支持，避免过度设计？ | 见 3.4 不支持场景 | 3.4 |
 
@@ -431,14 +432,14 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | 编号 | 用例 | 触发方 | 前置条件 | 主流程 | 异常/架构关注点 |
 | --- | --- | --- | --- | --- | --- |
 | UC-01 | 密码登录 | 访客/用户 | 账号存在且未锁定 | 提交身份与密码 → 后台按错误次数决定是否先过图形验证码 → `PasswordLoginStrategy` 校验（BCrypt）与失败计数 → `TokenService` 签发 access/refresh（生成 `jti`+`fam`，refresh 状态写缓存）→ Set-Cookie 双令牌 → 发布 `LoginEvent` 记录认证轨迹 | 密码错误计数、5 次锁定 15 分钟、3 次触发验证码、验证码 15 分钟；Cookie 安全属性按 profile |
-| UC-02 | 短信/二维码/OAuth2 登录 | 用户 | 验证码未过期 / 二维码已确认 / `oauth` profile 已配置 | 获取并校验短信码（5 分钟）或二维码票据（3 分钟）→ 按 `authType` 经 `LoginStrategyFactory` 选择策略 → 校验通过后映射/建立 `sys_account` 记录 → 签发与 Cookie 同 UC-01 | 短信与二维码过期刷新；GitHub 授权码回调（独立 SecurityFilterChain）与身份绑定 `sys_identity`；短信当前未接服务商 |
+| UC-02 | 短信/二维码/OAuth2 登录 | 用户 | 验证码未过期 / 二维码已确认 / `oauth` profile 已配置 / 短信通道已配置 | 获取并校验短信码（5 分钟）或二维码票据（3 分钟）→ 按 `authType` 经 `LoginStrategyFactory` 选择策略 → 校验通过后映射/建立 `sys_account` 记录 → 签发与 Cookie 同 UC-01 | 短信与二维码过期刷新；GitHub 授权码回调（独立 SecurityFilterChain）与身份绑定 `sys_identity`；未配置 `SmsSenderProvider` 时短信码接口返回 503 |
 | UC-03 | 刷新令牌 | 已登录用户 | refresh Cookie 有效且未被消费 | 校验签名与 `jti/fam` → CAS 消费旧 `jti`（`jwt:consumed`）→ 签发新对并更新 Cookie → 旧 refresh 会话闭环 | 旧 `jti` 重放 → 吊销整个家族（`jwt:revoked:{fam}`）；多实例必须 Redis，缓存故障期间刷新不可用 |
 | UC-04 | 作者投稿 | USER | 已登录且具备创作权限 | 创建草稿（`DRAFT`）→ 提交（条件 UPDATE → `PENDING`）→ `ArticleNoticeEvent` → 监听器生成 `sys_notice` | 作者归属校验（`SecurityUtil`/服务层）、非法状态拒绝、条件 UPDATE 并发保护 |
 | UC-05 | 编辑审核与发布 | EDITOR | 具备 `cms:article:review` 且非本文作者 | 审核通过/驳回（驳回必须附意见）→ 条件 UPDATE → `APPROVED/REJECTED`；具备 `cms:article:publish` 时发布 → `PUBLISHED` → 公开可见 + 通知作者 | 审核人不得审批自己署名的文章（服务层归属校验）；0 行命中即并发冲突 `error.article.status_conflict` |
 | UC-06 | 撤回 | EDITOR/ADMIN | 文章已 `PUBLISHED` | 条件 UPDATE → `RETRACTED`，公开可见性关闭（发布接口不再命中该状态） | `RETRACTED` 当前为终态，不可再次发布 |
-| UC-07 | 互动 | USER | 文章已 `PUBLISHED`；登录态 | 赞/藏/享/踩或对应取消（`agree/unagree` 等拆分动作）→ 唯一键防重 → 计数更新 | `(article_id, actor_id)` / `(comment_id, actor_id)` 唯一；计数更新非原子（R8） |
+| UC-07 | 互动 | USER | 文章已 `PUBLISHED`；登录态 | 赞/藏/享/踩或对应取消（`agree/unagree` 等拆分动作）→ 唯一键防重 → 条件 UPDATE 原子计数 | `(article_id, actor_id)` / `(comment_id, actor_id)` 唯一；重复计数由唯一键兜底 |
 | UC-08 | 权限管理 | ADMIN/SYSTEM | 具备系统管理权限 | 维护用户 → 组 → 角色 → 权限 → 菜单 → 写后按变更点精确 `@CacheEvict`（用户权限/角色权限/菜单树） | 用户经组继承角色；禁用状态参与授权与菜单 SQL 过滤 |
-| UC-09 | License 激活 | 运维 | 获得 `license.dat` 与部署公钥 | `inkwash-cmd machine-code` → 离线签发（或由交付方签发）→ 放置 API 外部配置 → 启动校验 → `GET /api/license/info` 查看 tier | 到期时间当前只记录不校验（R3）；机器码指纹软绑定 |
+| UC-09 | License 激活 | 运维 | 获得 `license.dat` 与部署公钥 | `inkwash-cmd machine-code` → 离线签发（或由交付方签发）→ 放置 API 外部配置 → 校验签名、机器码与到期日期 → `GET /api/license/info` 查看 tier | 无吊销名单；缓存 TTL 受剩余有效期约束；机器码指纹软绑定 |
 | UC-10 | 监控与审计 | SYSTEM/运维 | 已登录并具备监控权限 | 查看指标/登录记录/操作日志/审计 → 受 `@PreAuthorize` 约束 → 可配 `inkwash.audit.loss` 告警 | Actuator 暴露 health,info,metrics,prometheus；审计参数已脱敏策略待完善 |
 
 ### 5.3 登录时序、状态机与权限链路
@@ -520,11 +521,11 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | --- | --- | --- | --- |
 | 文章状态流转 | 审核/发布互相覆盖 | 条件 UPDATE `WHERE status=expected`；0 行冲突 | 调用方需重试或刷新 |
 | 文章互动/评论点赞 | 重复操作 | `(article_id, actor_id)`、`(comment_id, actor_id)` 唯一键 | 冲突转业务提示 |
-| 互动计数 | 并发丢失更新 | 计数更新非原子 | R8：建议原子 SQL 或定期校正 |
+| 互动计数 | 并发丢失更新 | 条件 UPDATE `SET count = count + 1` + 唯一键兜底 `DuplicateKeyException` | 重复计数被拒绝，计数为数据库原子更新 |
 | refresh 轮换 | 并发重放 | `jwt:consumed:{jti}` CAS；重用吊销 `jwt:revoked:{fam}` | 多实例必须 Redis |
 | access 登出 | 已退出令牌继续用 | `jwt:blacklist:{accessToken}` | TTL = access 剩余有效期 |
 | 权限缓存 | 变更后旧值生效 | `@CacheEvict` 精确清理 | 多实例需 Redis |
-| 文件上传 | 覆盖/目录穿越 | 文件 key、路径归一化 | 生产建议对象存储与内容校验 |
+| 文件上传 | 覆盖/目录穿越/伪装类型 | UUID 文件 key、统一归一化 `uploadBase`、扩展名 + 声明 MIME + 文件头魔数校验 | 依赖 `nosniff` 等响应头；无病毒扫描，生产建议对象存储 |
 
 ### 6.4 缓存一致性
 
@@ -533,11 +534,11 @@ Inkwash 是前后端分离的内容管理系统。边界内：两个 SPA、一�
 | `USER_PERMISSIONS_CACHE` | 用户权限串集合 | 用户/组/角色/权限变更 |
 | `ROLE_PERMISSIONS_CACHE` | 角色权限集合 | 角色/权限变更 |
 | `MENU_TREE_CACHE` | 菜单树 | 菜单变更 |
-| `SENSITIVE_WORDS_CACHE` | 敏感词 | 词表变更 |
+| `SENSITIVE_WORDS_CACHE` | 敏感词表（JSON 可序列化） | 词表变更；`SensitiveMatcher` 由词表按需重建，**不缓存自动机对象**（避免 prod Redis JSON 反序列化失败） |
 | `GENERAL_CACHE` / `GENERAL_TTL_CACHE` | 通用短时缓存 | TTL |
 | `jwt:consumed:{jti}` / `jwt:revoked:{fam}` / `jwt:blacklist:{accessToken}` | 令牌状态 | 各自有效期 |
 
-dev 用 Caffeine（进程内），prod 用 Redis（多实例共享）。缓存只作加速层，不改变事实源；**例外**：JWT 吊销与 refresh 轮换状态只存在于缓存——Redis 故障将使这些能力失效（可接受，但不能回源数据库）。缓存名在 `CacheConsts` 显式注册（ISS-016：动态创建的 Caffeine 缓存没有过期与容量约束），两套 CacheConfig 分支同步。
+dev 用 Caffeine（进程内），prod 用 Redis（多实例共享，Redis 超时 3s）。缓存只作加速层，不改变事实源；**例外**：JWT 吊销与 refresh 轮换状态只存在于缓存——Redis 故障将使这些能力失效（快速失败，不回源数据库）。缓存名在 `CacheConsts` 显式注册（ISS-016：动态创建的 Caffeine 缓存没有过期与容量约束），两套 CacheConfig 分支同步。
 
 ---
 
@@ -600,8 +601,8 @@ dev 用 Caffeine（进程内），prod 用 Redis（多实例共享）。缓存�
 
 | 工程 | 形态 | 技术栈 | 产物 |
 | --- | --- | --- | --- |
-| `inkwash-api` | Maven 单体多包 | Java 25、Spring Boot 4.1.2、MyBatis 4.1.0 | 可执行 JAR `inkwash-0.5.2.jar` |
-| `inkwash-cmd` | Maven CLI | Java 25、Picocli、JJWT | `inkwash-cmd-0.5.2.jar` |
+| `inkwash-api` | Maven 单体多包 | Java 25、Spring Boot 4.1.2、MyBatis 4.1.0 | 可执行 JAR `inkwash-0.5.3.jar` |
+| `inkwash-cmd` | Maven CLI | Java 25、Picocli、JJWT | `inkwash-cmd-0.5.3.jar` |
 | `inkwash-site` | pnpm workspace | Vue 3.5、Vite 8、Pinia 4 | 静态资源（admin/web） |
 | `database` | SQL 脚本 | MySQL/H2 | schema 与数据 |
 
@@ -635,7 +636,7 @@ inkwash-cmd/
 | `validate` | 校验结果 | 公钥验签；受托公钥指纹核对 |
 | `machine-code` | 32 位 hex 指纹 | 只输出指纹 |
 
-API 只持公钥：内置公钥随制品发布，可由 `LICENSE_PUBLIC_KEY` 覆盖；`expirationDate` 客户端与 API 端都不强制校验（设计决策，见 R3）。
+API 只持公钥：内置公钥随制品发布，可由 `LICENSE_PUBLIC_KEY` 覆盖；`expirationDate` 在 API 与 CLI 端均强制校验（为 null 表示永久授权），缓存 TTL 不超过剩余有效期。
 
 ### 8.4 inkwash-site
 
@@ -683,11 +684,11 @@ Vite 将 `/api`、`/uploads`、`/oauth2`、`/.well-known` 代理到 `http://loca
 | --- | --- | --- | --- |
 | 开发 | 工作站 | Vite admin/web | 9090、9089（代理 → 9080） |
 | 开发 | 工作站 | Spring Boot JAR | 9080（dev：H2 内存 + Caffeine + ./uploads） |
-| 生产 | 接入节点 | Nginx | 80/443：静态资源 + `/api` 反代 |
-| 生产 | 应用节点 | Spring Boot JAR（prod）| 9080，可多实例 |
-| 生产 | 数据节点 | MySQL 8 | 3306 |
-| 生产 | 缓存节点 | Redis | 6379 |
-| 生产 | 存储节点 | 共享卷/对象存储 | `uploads` 持久化 |
+| 生产 | 接入节点 | Nginx | 80/443：静态资源 + `/api` 反代；`/api/auth/*` 共享 `limit_req`；backend 固定 IP `172.28.0.10` |
+| 生产 | 应用节点 | Spring Boot JAR（prod）| 9080；`compose.yaml` 当前为**单实例**（多实例需另配共享存储与编排） |
+| 生产 | 数据节点 | MySQL 8 | 3306；TLS 必填（`ProdStartupGuard` 拒绝 `useSSL=false`） |
+| 生产 | 缓存节点 | Redis | 6379；3s 超时，readiness 关键依赖 |
+| 生产 | 存储节点 | 本地命名卷 `uploads` | `compose.yaml` 单实例持久化；多实例需共享卷/对象存储 |
 | 生产 | 外部服务 | SMTP、GitHub OAuth2 | 可选 |
 | 运维工作站 | `inkwash-cmd.jar` + 私钥 | 离线签发 | 私钥不进应用节点 |
 
@@ -697,10 +698,10 @@ Vite 将 `/api`、`/uploads`、`/oauth2`、`/.well-known` 代理到 `http://loca
 
 | 节点 | 单元 | 方式 | 说明 |
 | --- | --- | --- | --- |
-| 接入节点 | Nginx + admin/web 静态资源 | 安装/拷贝 | 版本化目录；`client_max_body_size` 100MB；`/uploads` 独立 location |
-| 应用节点 | `inkwash-api.jar` | JAR + 环境变量 | `SPRING_PROFILES_ACTIVE=prod`；graceful shutdown |
-| 应用节点 | `uploads/`、日志 | 挂载/采集 | 多实例共享卷 |
-| 数据节点 | MySQL schema | 手动执行 SQL | 应用不自动建表 |
+| 接入节点 | Nginx + admin/web 静态资源 | 安装/拷贝 | 版本化目录；`client_max_body_size` 100MB；`/uploads` 独立 location；`/api/auth/*` 60r/m + burst 20 共享限流；覆盖写入 `X-Real-IP` |
+| 应用节点 | `inkwash-api.jar` | JAR + 环境变量 | `SPRING_PROFILES_ACTIVE=prod`；graceful shutdown；`server.trusted-proxies` 指向网关 |
+| 应用节点 | `uploads/`、日志 | 挂载/采集 | compose 单实例命名卷；多实例须共享卷或对象存储 |
+| 数据节点 | MySQL schema | 手动执行 `CREATE TABLE IF NOT EXISTS` 脚本 | 应用不自动建表，脚本无 `DROP TABLE`；尚无版本化迁移工具 |
 | 缓存节点 | Redis | 安装/托管 | 持久化、认证 |
 | 运维工作站 | cmd + License 私钥 | 离线 | 私钥绝不进 API 镜像/配置 |
 
@@ -708,15 +709,16 @@ Vite 将 `/api`、`/uploads`、`/oauth2`、`/.well-known` 代理到 `http://loca
 
 | 检查项 | 现状 | 建议 |
 | --- | --- | --- |
-| 节点选择 | 单应用节点起步 | 生产至少双实例 + 健康检查摘除 |
-| 网络 | DB/Redis 不暴露公网 | 安全组最小放行；HTTPS 终止于 Nginx |
-| 容量 | 连接池/堆/磁盘未定值 | 压测后配置；磁盘告警 |
-| 故障域 | 单库单 Redis 单点 | 主从/备份；Redis 高可用 |
+| 节点选择 | `compose.yaml` 单应用节点 + Nginx 网关 | 横向扩容前必须接入对象存储/共享卷与双实例编排 |
+| 网络 | DB/Redis 不暴露公网；`MYSQL_URL` 必须 TLS | 安全组最小放行；HTTPS 终止于 Nginx；配置 `sslMode=VERIFY_CA` 与信任库 |
+| 容量 | 连接池/堆/磁盘未定值；Redis 3s 超时 | 压测后配置；磁盘告警；Redis 熔断/降级待补 |
+| 故障域 | 单库单 Redis 单点，令牌状态不回源 | 主从/备份；Redis 高可用；DB 持久化令牌状态需重设计 D11 |
 | 成本 | 单体+单库低成本 | 先纵向扩容，再按瓶颈拆分 |
-| 部署方式 | JAR + Nginx + SQL | 容器化/自动化脚本；保留回滚版本 |
-| 可观测 | health,info,metrics,prometheus + 日志 + 审计表 | 完善指标/告警/日志聚合；`inkwash.audit.loss` 告警 |
+| 部署方式 | JAR + Nginx + 幂等 SQL；`compose.yaml` | 引入版本化迁移工具与自动化脚本；保留回滚版本 |
+| 可观测 | health,info,metrics,prometheus + 日志 + 审计表（readiness 含 Redis） | 完善指标/告警/日志聚合；`inkwash.audit.loss` 告警 |
+| 凭据 | 种子账号使用公开默认口令 `Super99*`（便于开箱体验） | 上线前必须改为强口令并定期轮换；建议增加首登强制改密 |
 
-JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境变量注入 DB/Redis/JWT/License 公钥。
+JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境变量注入 DB/Redis/JWT/License 公钥与 `SERVER_TRUSTED_PROXIES`。
 
 ---
 
@@ -729,7 +731,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | 关系数据库 | 业务数据、权限、内容、审计 | 事务与约束成熟 | prod MySQL；dev H2 |
 | 缓存 | 权限、敏感词、JWT 状态 | 高频读 + 短期状态 | 非事实源（JWT 状态例外）；多实例需 Redis |
 | 本地/共享文件 | 上传文件 | 简单低成本 | 多实例需共享卷 |
-| License 文件 | 离线授权 | 可验签 | 私钥离线；到期校验待补 |
+| License 文件 | 离线授权 | 可验签 | 私钥离线；到期已强制校验，吊销名单待补 |
 | 消息队列 / 搜索引擎 | 未使用 | 单体阶段避免过早分布式 | 同步事件为折中 |
 
 ### 10.2 数据域、表清单与 ER
@@ -779,8 +781,9 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | 环境 | 数据库 | 初始化 |
 | --- | --- | --- |
 | dev/test | H2 内存库（MySQL 兼容模式） | `base.config.DatabaseInitializer` 执行 `h2-schema.sql` + `init-data.sql`；无 `spring.sql.init.*` |
-| prod | MySQL 8 | 部署前手动执行 `mysql-schema.sql` + `init-data.sql`（+ `demo-data.sql` 可选）；不自动建表 |
+| prod | MySQL 8 | 部署前手动执行 `mysql-schema.sql`（`CREATE TABLE IF NOT EXISTS`，无 `DROP TABLE`）+ `init-data.sql`（+ `demo-data.sql` 可选）；不自动建表；生产执行前必须备份 |
 
+- `mysql-schema.sql` 已移除全部破坏性 `DROP TABLE`，可重复执行且不会清空已有表；**尚无版本化迁移工具（Flyway/Liquibase）**，升级仍需人工审阅增量 DDL。
 - 修改表结构**必须双写两份 schema**并通过 `SchemaParityTest`（表、列、索引一致且无重复索引列）。
 - 数据库不声明外键，引用完整性由应用层维护；删除/更新需显式处理关联（如删除文章级联清理评论/封面文件）。
 - 审计字段由 `BaseEntity` 统一提供（`id`、`creator`、`updater`、`createTime`、`updateTime`）。
@@ -793,7 +796,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | 关联完整性 | 无外键 + 应用层校验 + 定期巡检 |
 | 文章状态并发 | 条件 UPDATE；0 行冲突 |
 | 互动唯一性 | 唯一键 |
-| 计数一致性 | 非原子更新（R8） |
+| 计数一致性 | 条件 UPDATE 原子递增 + 唯一键兜底 |
 | 跨模块事件 | 事务内同步（审计写库例外，§6.2） |
 | 缓存一致性 | 变更后精确 `@CacheEvict` |
 | refresh 状态 | 缓存 CAS；多实例必须 Redis |
@@ -814,7 +817,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | authType | 策略 | 凭证 | 备注 |
 | --- | --- | --- | --- |
 | PASSWORD | `PasswordLoginStrategy` | 密码 + 可选图形验证码 | BCrypt(12)；5 次错误锁 15 分钟；3 次触发验证码 |
-| SMS_CODE | `SmsLoginStrategy` | 手机号 + 短信验证码 | 5 分钟有效；**已接线但未接服务商**——消息不真实下发，前端置灰标注 |
+| SMS_CODE | `SmsLoginStrategy` | 手机号 + 短信验证码 | 5 分钟有效；需注入已配置的 `SmsSenderProvider` Bean，否则 `/api/auth/sms/code` 返回 503，前端置灰标注 |
 | OAUTH2 | `OAuth2LoginStrategy` | GitHub 授权码 | 仅 `oauth` profile |
 | QR_CODE | `QrCodeLoginStrategy` | 二维码票据 | 3 分钟有效；用户端确认 |
 
@@ -829,25 +832,27 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 | 风险 | 措施 | 当前边界 |
 | --- | --- | --- |
-| XSS | `XssFilter` + OWASP HTML Sanitizer；markdown 渲染 DOMPurify | 清洗失败降级并告警 |
-| CSRF | Origin/Referer 校验 + CORS 白名单 | 依赖部署正确配置 |
+| XSS | `XssFilter` + `XssUtil.sanitizeMarkdown`；markdown 渲染 DOMPurify | 清洗失败降级并告警；已移除未使用的 OWASP HTML Sanitizer 依赖 |
+| CSRF | Origin/Referer 校验 + CORS 白名单；拒绝响应为 RFC 9457 `ProblemDetail` | 依赖部署正确配置 |
 | 令牌泄露 | HttpOnly Cookie、轮换、黑名单 | `secure=false` 仅限本地调试 |
-| 暴力破解 | 失败计数、锁定、验证码 | 计数依赖缓存一致性 |
+| 暴力破解 | 失败计数、锁定、验证码；网关 `/api/auth/*` 共享 `limit_req`；应用限流与审计共用可信 IP 解析 | 应用内桶为进程内配额，多实例依赖网关共享限流 |
 | 越权 | 方法级 `@PreAuthorize` + 服务层归属校验 | 缺注解构建失败 |
-| 文件上传 | 大小限制、路径归一化 | 未做病毒扫描 |
-| 敏感内容 | 敏感词表 + 缓存 | 词库运营维护 |
-| 商业授权 | RSA + 机器码 + tier | 到期只记录不校验 |
+| 文件上传 | 大小限制、扩展名 + 声明 MIME + 文件头魔数校验、路径归一化防穿越/越界删目录 | 无病毒扫描；多实例需对象存储 |
+| 敏感内容 | 敏感词表缓存 + 按需重建自动机 | 词库运营维护 |
+| 操作审计 | Jackson JSON 树递归脱敏敏感字段（含转义引号、嵌套结构） | 异步写库失败仅由 `inkwash.audit.loss` 暴露 |
+| 商业授权 | RSA + 机器码 + 到期日期 + tier | 无吊销名单；缓存 TTL 受剩余有效期约束 |
 | 依赖安全 | 较新依赖版本 | 持续跟进 CVE |
 
 ### 11.5 文件存储
 
-`FileStorageService`（upload/download/downloadStream/delete/getFileUrl）；默认 `LocalStorageServiceImpl`（`./uploads`，URL 前缀 `/uploads/`）；路径归一化防目录穿越；元数据入 `media_file`。
+`FileStorageService`（upload/download/downloadStream/delete/getFileUrl）；默认 `LocalStorageServiceImpl`（`./uploads`，URL 前缀 `/uploads/`）；统一归一化 `uploadBase` 防目录穿越与空目录清理越界；`MimeTypeValidator` 在落盘前校验扩展名、声明 MIME 与文件头魔数；元数据入 `media_file`。
 
 ### 11.6 License 校验
 
-- `LicenseValidator` RSA 公钥验签 + 机器码比对 + tier 读取；`LicenseInterceptor` 拦截受控路径；tier 结果缓存（TTL 720 分钟）。
-- `HardwareFingerprinter` 生成 32 位 hex 机器指纹；`inkwash-cmd` 私钥签发，私钥不进 API 运行时。
-- 到期时间只记录不校验（R3）；授权校验边界与商业交付流程见 `inkwash-cmd/README.md`，密钥保管红线见 `CONTRIBUTING.zh-CN.md` 的 PR 检查清单。
+- `LicenseValidator` RSA 公钥验签 + 机器码比对 + **到期日期校验**（`expirationDate == null` 表示永久授权，否则 `VerifyStatus.EXPIRED`）；`LicenseInterceptor` 拦截受控路径。
+- `HardwareFingerprinter` 生成 32 位 hex 机器指纹；`inkwash-cmd` 私钥签发，私钥不进 API 运行时；`generate` / `validate` 与 API 端到期规则一致。
+- 签名与 tier 缓存、`LicenseController` 的 `/api/license/info` 结果缓存均按 `min(license.cache-ttl-minutes, 剩余有效期)` 设 TTL，缓存命中时也检查到期，过期即清除；仍**无吊销名单**。
+- 随包试用 `license.dat` 到期日为 `2036-12-31T23:59:59`；授权校验边界与商业交付流程见 `inkwash-cmd/README.md`，密钥保管红线见 `CONTRIBUTING.zh-CN.md` 的 PR 检查清单。
 
 ---
 
@@ -855,7 +860,7 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 **性能与容量**：常规毫秒级；权限/菜单缓存；列表靠覆盖索引与钳制分页；审计/登录记录是增长点，需归档策略；监控命中率、连接池等待、慢 SQL、磁盘增长。
 
-**可用性**：多实例需 Redis + 共享存储；Redis 故障 → 权限缓存可回源，但 refresh/吊销失效；建议双实例 + Nginx 健康检查 + 数据库主从。
+**可用性**：当前 `compose.yaml` 为单实例（本地 `uploads` 卷）；多实例需 Redis + 共享/对象存储 + 网关共享限流；Redis 3s 超时快速失败，权限缓存可回源，但 refresh/吊销失效（不回源 DB，无熔断降级）；建议双实例 + Nginx 健康检查 + 数据库主从。
 
 **可维护性**：边界与包角色由测试固化；统一异常/分页/权限串；手写 SQL 需评审；双 schema 是主要维护成本。
 
@@ -883,9 +888,9 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 ### 13.1 演进路线
 
 **近期（1–2 迭代）**：
-1. 上传文件类型白名单与内容校验。
-2. 补充 OpenAPI/REST Docs 汇总页。
-3. 登录异常告警接入（基于 `mon_login_info` 与 `inkwash.audit.loss`）。
+1. 版本化数据库迁移（Flyway/Liquibase）与生产 TLS/信任库标准化。
+2. License 吊销名单、Redis 熔断降级与令牌状态可靠性评估。
+3. 对象存储实现与多实例编排；补充 REST Docs 汇总页与登录异常告警（基于 `mon_login_info` 与 `inkwash.audit.loss`）。
 
 **长期**：
 1. 按 `cms → monitor → system/security` 顺序评估拆服务；拆分前下沉 `SecurityUtil`、事件等共享契约为独立契约模块（当前守卫测试会在越界时失败，变红即提示先解耦）。
@@ -916,17 +921,22 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 | --- | --- |
 | `server.port` | `9080` |
 | `spring.profiles.active` | `dev` |
-| `auth.jwt.secret` | 生产必须由 `AUTH_JWT_SECRET` 注入；缺失/占位值启动即失败（R11 已修复） |
+| `auth.jwt.secret` | 生产必须由 `AUTH_JWT_SECRET` 注入；缺失/占位值启动即失败 |
 | `auth.jwt.access/refresh-expire-time` | 1 天 / 7 天 |
 | `auth.cookie.*` | secure dev=false、prod 强制 true；SameSite Lax |
 | `auth.credential.password.*` | 5 次错误 / 锁 15 分钟 / 3 次触发验证码 |
 | `auth.register.audit` / `default-group-name` | `true` / `Users` |
+| `spring.datasource.url` | prod 必须由 `MYSQL_URL` 注入，无默认值；含 `useSSL=false` 启动拒绝（`ProdStartupGuard`） |
+| `spring.data.redis.timeout` | prod `3000`（3 秒）；readiness 纳入 Redis |
+| `server.trusted-proxies` | prod 默认 `172.28.0.10`（compose 网关）；其他部署用 `SERVER_TRUSTED_PROXIES` 覆盖 |
 | `cors.allowed-origin` | 默认本地 9089/9090；如需预留本地来源使用 9088；生产 `CORS_ALLOWED_ORIGINS` |
 | `license.public-key` | 内置默认值（可被 `LICENSE_PUBLIC_KEY` 覆盖）；公钥非秘密 |
-| `license.cache-ttl-minutes` | `720` |
+| `license.cache-ttl-minutes` | `720`（实际 TTL 受剩余授权有效期约束） |
 | `file.storage.local.*` | `./uploads` / `/uploads/` |
+| 网关 `limit_req` | `/api/auth/*` 按 `$remote_addr` 共享 `60r/m`，`burst=20`，`limit_req_status 429` |
 | `spring.servlet.multipart.*` | 单文件 50MB / 请求 100MB |
 | `management.endpoints.web.exposure.include` | `health,info,metrics,prometheus` |
+| `springdoc.api-docs.enabled` / `springdoc.swagger-ui.enabled` | springdoc 3.2.1（Jackson 3）在 dev 默认开启 `/v3/api-docs`、`/swagger-ui.html`（dev 安全链放行）；prod 显式关闭，网关亦不转发 |
 | `mail.enabled` | dev 仅日志 |
 | `mybatis.type-handlers-package` | 只指向 `.handler` 包（§2.1） |
 
@@ -934,12 +944,13 @@ JVM 建议：显式 `-Xms/-Xmx`；生产日志 INFO；graceful shutdown；环境
 
 | 依赖 | 必需性 | 失败影响 |
 | --- | --- | --- |
-| MySQL | 生产必需 | 服务不可用 |
-| Redis | 多实例必需 | refresh/吊销与多实例会话失效 |
+| MySQL | 生产必需（TLS） | 服务不可用 / 拒绝启动 |
+| Redis | 生产必需（3s 超时） | 3s 后快速失败；refresh/吊销失效且不可回源 |
 | SMTP | 可选 | 邮件降级日志 |
+| 短信服务商（`SmsSenderProvider`） | 短信登录必需 | 未配置时 `/api/auth/sms/code` 返回 503 |
 | GitHub OAuth2 | 可选 | 仅影响该登录方式 |
-| License 文件/公钥 | 商业交付必需 | 受控接口被拦截 |
-| 本地磁盘/共享卷 | 必需 | 上传下载失败 |
+| License 文件/公钥 | 商业交付必需 | 受控接口被拦截；过期同样被拦截 |
+| 本地磁盘/共享卷 | 必需 | 上传下载失败；单实例卷阻碍水平扩展 |
 
 ### 14.4 架构图与文档文件清单
 

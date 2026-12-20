@@ -35,7 +35,6 @@ import top.ruilink.inkwash.system.enums.MenuType;
 @Data
 public class PermissionView {
 
-    // ========== Basic view fields ==========
 
     @JsonView(ResultView.Basic.class)
     private Integer id;
@@ -55,7 +54,6 @@ public class PermissionView {
     @JsonView(ResultView.Basic.class)
     private LocalDateTime createTime;
 
-    // ========== Detail view fields ==========
     @JsonView(ResultView.Detail.class)
     private String module;
 

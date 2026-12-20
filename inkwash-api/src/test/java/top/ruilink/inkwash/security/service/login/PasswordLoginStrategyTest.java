@@ -75,12 +75,9 @@ class PasswordLoginStrategyTest {
     private final CredentialProperties credentialConfig = new CredentialProperties();
 
     @BeforeEach
-    void setUp() throws Exception {
-        var field = CryptoUtil.class.getDeclaredField("passwordEncoder");
-        field.setAccessible(true);
-        field.set(null, new BCryptPasswordEncoder(10));
+    void setUp() {
         strategy = new PasswordLoginStrategy(captchaService, loginAttemptService, accountService, userService,
-            identityService, credentialConfig);
+            identityService, credentialConfig, new CryptoUtil(new BCryptPasswordEncoder(10)));
     }
 
     @AfterEach

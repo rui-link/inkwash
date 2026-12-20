@@ -31,11 +31,9 @@ import top.ruilink.inkwash.system.api.view.SysMetaView;
  * Application build metadata and about REST endpoints.
  *
  * <p>
- * Both endpoints answer from {@code BuildProperties}, which is populated by the
- * {@code build-info} goal at package time. They used to return the
- * {@code SysMeta} domain object; they now return {@link SysMetaView} so the
- * public response shape is declared here rather than inherited from the
- * persistence layer (ISS-047).
+ * Both endpoints answer from {@code BuildProperties}, populated by the
+ * {@code build-info} goal at package time, and return {@link SysMetaView} so
+ * the public response shape is declared independently of the persistence layer.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -69,12 +67,7 @@ public class MetaController {
         return ResponseEntity.ok(view);
     }
 
-    /**
-     * The eleven fields both endpoints share. Previously the two methods each
-     * repeated the same eleven setter calls; {@code description} in particular was
-     * set in both, and any new build property would have had to be added in two
-     * places.
-     */
+    /** The eleven build metadata fields both endpoints share. */
     private SysMetaView buildBaseView() {
         SysMetaView view = new SysMetaView();
         view.setGroupId(buildProps.getGroup());

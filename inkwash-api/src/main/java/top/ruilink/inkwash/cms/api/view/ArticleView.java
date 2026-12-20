@@ -65,7 +65,6 @@ public class ArticleView {
     @JsonView(ResultView.Basic.class)
     private LocalDateTime createTime;
 
-    // ========== Detail view fields ==========
     @JsonView(ResultView.Detail.class)
     private String slug;
 

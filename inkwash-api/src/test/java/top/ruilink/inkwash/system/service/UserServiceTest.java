@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -90,6 +91,9 @@ class UserServiceTest {
     @Mock
     private PasswordResetService passwordResetService;
 
+    @Spy
+    private CryptoUtil cryptoUtil = new CryptoUtil(new BCryptPasswordEncoder(12));
+
     @InjectMocks
     private UserServiceImpl userService;
 
@@ -99,13 +103,6 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        try {
-            var field = CryptoUtil.class.getDeclaredField("passwordEncoder");
-            field.setAccessible(true);
-            field.set(null, new BCryptPasswordEncoder(12));
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
         reset(userMapper, accountMapper, identityService, groupMapper);
         when(registerProperties.getDefaultGroupName()).thenReturn("Users");
 

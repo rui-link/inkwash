@@ -72,8 +72,7 @@ public interface LoginInfoService {
      * Authentication events include logout: without this, a login session is never
      * closed in {@code mon_login_info} and the authentication trail cannot be
      * reconstructed. The {@code @OperateTrace} journal deliberately does not cover
-     * this — see the division of responsibility between the two tables in the
-     * design document.
+     * this.
      *
      * @param userId user whose open session should be closed; {@code null} is
      *               ignored

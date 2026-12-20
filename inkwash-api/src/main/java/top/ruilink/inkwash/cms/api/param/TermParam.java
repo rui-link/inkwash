@@ -31,7 +31,7 @@ import top.ruilink.inkwash.base.enums.BaseStatus;
 @Data
 public class TermParam {
     /**
-     * Sole validation group: this Param has no create/update differences (D-20).
+     * Sole validation group: this Param has no create/update differences.
      *
      * <p>
      * Declared explicitly so that "no differences" becomes a stated fact rather

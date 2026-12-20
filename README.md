@@ -42,7 +42,7 @@ English · [中文](README.zh-CN.md)
 
 **Delivery and Operations**
 
-- 💿 Offline commercial licensing: the RSA-signed `license.dat` verifies signature, machine fingerprint binding, and the user quota at startup;
+- 💿 Offline commercial licensing: the RSA-signed `license.dat` verifies signature, machine fingerprint binding, **expiration date**, and the user quota;
 - 🗄 One-switch dual database: zero-dependency H2 in-memory database for development / testing, MySQL 8 for production, with the two schemas guarded by a parity test;
 - 🧩 Modular monolith architecture: one JAR starts the full service; `base / security / system / monitor / cms` have clearly divided responsibilities and the dependency direction is locked by architecture guard tests — simple, yet evolvable by domain;
 - 🧪 Engineered foundation: 900+ backend tests, frontend unit tests, shared package via pnpm monorepo.
@@ -64,7 +64,7 @@ cd inkwash
 cd inkwash-api
 ./mvnw spring-boot:run
 
-# Once started: API at http://localhost:9080 · H2 console at /h2-console · Actuator health at /actuator/health
+# Once started: API at http://localhost:9080 · Swagger UI at /swagger-ui.html · OpenAPI JSON at /v3/api-docs · H2 console at /h2-console · Actuator health at /actuator/health
 
 # 3. Start the frontend (automatically proxies /api and /uploads to port 9080)
 cd ../inkwash-site
@@ -75,11 +75,11 @@ pnpm dev:admin                  # Admin console → http://localhost:9090
 ```
 
 > **Built-in accounts**: the dev database ships with two users, `system` and `admin` (see [`database/init-data.sql`](inkwash-api/database/init-data.sql)). The default passwords exist for instant out-of-the-box use — **make sure the password has been changed** before going live.
-
-| User | Password |
-|---|---|
-| `admin` | `Super99*` |
-| `system` | `Super99*` |
+>
+> | User | Password |
+> |---|---|
+> | `admin` | `Super99*` |
+> | `system` | `Super99*` |
 
 For application configuration (MySQL + Redis, environment variables, license public key injection) see [`inkwash-api`](inkwash-api/README.md#environment-configuration). For container deployment, continue below.
 
@@ -97,12 +97,12 @@ For application configuration (MySQL + Redis, environment variables, license pub
   cp inkwash-api/.env.sample inkwash-api/.env
   ```
 
-  Fill at least `MYSQL_URL` / `MYSQL_USERNAME` / `MYSQL_PASSWORD`, `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`, `AUTH_JWT_SECRET` (`openssl rand -base64 48`, ≥ 48 bytes), and `LICENSE_PUBLIC_KEY`. For plain-HTTP local testing also set `AUTH_COOKIE_SECURE=false`. `inkwash-api/.env` is git-ignored — never commit it.
+  Fill at least `MYSQL_URL` / `MYSQL_USERNAME` / `MYSQL_PASSWORD`, `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD`, `AUTH_JWT_SECRET` (`openssl rand -base64 48`, ≥ 48 bytes), and `LICENSE_PUBLIC_KEY`. `MYSQL_URL` is **required** (no default) and must enable TLS (e.g. `useSSL=true&sslMode=VERIFY_CA`); `ProdStartupGuard` rejects URLs containing `useSSL=false`. For plain-HTTP local testing also set `AUTH_COOKIE_SECURE=false`. `inkwash-api/.env` is git-ignored — never commit it.
 
 ### 2. Build artifacts (outside Docker)
 
 ```bash
-# Backend → inkwash-api/target/inkwash-0.5.2.jar
+# Backend → inkwash-api/target/inkwash-0.5.3.jar
 cd inkwash-api && ./mvnw -B -ntp -Pprod -DskipTests clean package && cd ..
 
 # Frontend → inkwash-site/packages/{web,admin}/dist
@@ -118,10 +118,10 @@ The admin `--base=/admin/` must stay paired with the `/admin/` prefix rewrite in
 ### 3. Build images
 
 ```bash
-docker build -t inkwash-api:0.5.2     inkwash-api
-docker build -t inkwash-web:0.5.2     --target web     inkwash-site
-docker build -t inkwash-admin:0.5.2   --target admin   inkwash-site
-docker build -t inkwash-gateway:0.5.2 --target gateway inkwash-site
+docker build -t inkwash-api:0.5.3     inkwash-api
+docker build -t inkwash-web:0.5.3     --target web     inkwash-site
+docker build -t inkwash-admin:0.5.3   --target admin   inkwash-site
+docker build -t inkwash-gateway:0.5.3 --target gateway inkwash-site
 ```
 
 The API image copies the existing fat jar into `/app/application.jar` and runs it directly; the site images only copy the prebuilt `dist` folders. No compiler, Node, or Maven runs inside the images.
@@ -145,9 +145,11 @@ Stop with `docker compose down` — **do not add `-v`**, or the uploads and log 
 
 - **Non-root everywhere**: API and all three nginx services run as `player` (10001). Nginx listens on 8080, with pid and temp paths under a tmpfs `/tmp`.
 - **API is not published to the host**: only the gateway exposes `:80`. For a one-off check, `docker compose exec api curl -fsS http://127.0.0.1:9080/actuator/health/readiness`.
-- **Writable paths**: all services use `read_only: true`; API uploads and logs are named volumes mounted at `/app/uploads` and `/app/logs`.
+- **Writable paths**: all services use `read_only: true`; API uploads and logs are named volumes mounted at `/app/uploads` and `/app/logs`. Uploads are local-volume storage, so this compose file is **single-instance only**; horizontal scaling requires shared/object storage.
+- **Gateway rate limiting & trusted IP**: `gateway.conf` enforces a shared `limit_req` (60 r/m, burst 20, by `$remote_addr`) on `/api/auth/*`; the gateway has a fixed backend IP `172.28.0.10`, matching `server.trusted-proxies` in `application-prod.yaml`. For other topologies override `SERVER_TRUSTED_PROXIES` with the real gateway IP/CIDR.
 - **Logs**: prod writes async rolling files to `logs/inkwash.log` — 10MB per file, 15 days, 150MB total — plus stdout for `docker compose logs`.
-- **Health checks**: gateway waits for `api` readiness before accepting traffic; stop gap is 40s for graceful shutdown.
+- **Health checks**: gateway waits for `api` readiness before accepting traffic; prod readiness includes Redis (3s timeout, login/refresh state is Redis-only and not DB-backed); stop gap is 40s for graceful shutdown.
+- **OpenAPI / Swagger UI**: springdoc 3.2.1 (Jackson 3) generates `/v3/api-docs` and `/swagger-ui.html` in `dev`, permitted by a dev-only security chain. `application-prod.yaml` disables both endpoints and `gateway.conf` does not proxy them.
 - **Secrets**: injected at runtime via `inkwash-api/.env`; nothing secret is baked into an image.
 
 ### 6. Troubleshooting
@@ -158,6 +160,8 @@ Stop with `docker compose down` — **do not add `-v`**, or the uploads and log 
 | `/api/...` returns 404 | The gateway must keep the `/api` prefix (backend routes already include it) |
 | `/admin/` assets 404 | Admin `dist` must be built with `--base=/admin/` and gateway rewrite must be active |
 | Upload returns 413 | Raise both `client_max_body_size` in `gateway.conf` and `spring.servlet.multipart.*` |
+| `api` refuses to start with `useSSL=false` | Set a TLS-enabled `MYSQL_URL` (no `useSSL=false`) |
+| `/api/auth/*` returns 429 quickly | Shared gateway limit (`60r/m`, `burst=20`); adjust `limit_req` in `gateway.conf` or wait |
 | Health check fails after startup | Readiness depends on MySQL/Redis; fix the external dependency or raise `start_period` |
 
 ## User Interface
@@ -183,15 +187,16 @@ Stop with `docker compose down` — **do not add `-v`**, or the uploads and log 
 
 <div align="center">Mobile at 360px</div>
 
-> **SMS is a wired-up extension point, not a usable channel.** `POST /api/auth/sms/code` validates the request, generates a 6-digit code and stores it,
-> but **no SMS provider is integrated** and no message is actually delivered. The login page keeps the tab but greys it out with a "not yet available" label —
-> making the gap visible instead of failing silently.
+> **SMS needs a provider bean.** `POST /api/auth/sms/code` validates the request and generates a 6-digit code, then dispatches it through
+> [`SmsSenderProvider`](inkwash-api/src/main/java/top/ruilink/inkwash/base/support/sms/SmsSenderProvider.java). Without a configured bean
+> (`isConfigured() == true`) the endpoint returns **503** instead of silently claiming a code was sent. The login page keeps the tab but greys it out
+> with a "not yet available" label until a provider is wired in.
 
 ## Tech Stack
 
 **Backend** — Java 25 · Spring Boot 4.1.2 · MyBatis 4.1.0 annotation-driven SQL · Jackson 3 ·
 jjwt 0.13.0 (HS384) · H2 (dev) / MySQL (prod) · Caffeine (dev) / Redis (prod) ·
-hutool-captcha · OWASP Java HTML Sanitizer · AspectJ · JUnit 5 + Mockito
+hutool-captcha · AspectJ · JUnit 5 + Mockito
 
 **Frontend** — Vue 3.5 · Vite 8 · Element Plus 2.14 · Tailwind CSS 4 · Pinia 4 · Vue Router 5 ·
 vue-i18n 11 · ECharts 6 · markdown-it 14 · md-editor-v3 6 · cropperjs · axios ·
@@ -206,8 +211,10 @@ Vitest 4 · Playwright · oxlint + oxfmt
 | Variable | Required | Purpose |
 |---|:---:|---|
 | `AUTH_JWT_SECRET` | **required in prod** | HS384 signing key. ≥ 48 bytes and not a placeholder, otherwise startup fails |
+| `MYSQL_URL` | **required in prod** | JDBC URL with TLS enabled; no insecure default, `useSSL=false` rejected at startup |
 | `MYSQL_PASSWORD` | **required in prod** | Production datasource |
-| `REDIS_PASSWORD` | **required in prod** | Production cache |
+| `REDIS_PASSWORD` | **required in prod** | Production cache (3s timeout; login/refresh state is not DB-backed) |
+| `SERVER_TRUSTED_PROXIES` | optional | Trusted gateway IP/CIDR for client IP resolution; defaults to compose gateway `172.28.0.10` |
 | `LICENSE_PUBLIC_KEY` | optional | RSA public key that validates `license.dat` |
 | `OAUTH2_GITHUB_CLIENT_ID` / `_SECRET` | optional | Enables the GitHub login tab |
 | `VITE_API_URL` | optional | Frontend API base URL |
@@ -218,7 +225,7 @@ Need a higher user quota? Request a license for your host:
 
 ```bash
 cd inkwash-cmd && mvn clean package -DskipTests
-java -jar target/inkwash-cmd-0.5.2.jar machine-code    # 32-char hexadecimal fingerprint of this machine
+java -jar target/inkwash-cmd-0.5.3.jar machine-code    # 32-char hexadecimal fingerprint of this machine
 ```
 
 Send that fingerprint to **dyllons@163.com** and you will receive a signed `license.dat`.
@@ -231,6 +238,7 @@ inkwash/
 ├── inkwash-api/                Spring Boot 4 backend monolith (all REST APIs)
 ├── inkwash-cmd/              Offline commercial licensing CLI (issue / verify / machine code)
 ├── inkwash-site/                Vue 3 frontend monorepo (admin + web + share)
+├── docs/                       Architecture / code review reports and deployment docs
 ├── reference/
 │   ├── system-design.md           System design document (normative)
 │   ├── diagrams/                  Exported design diagrams
@@ -302,8 +310,8 @@ Using Inkwash under GPL-3.0 as-is — **including commercial use** — requires 
 > [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md).
 
 The `license.dat` shipped with a commercial license is **a record of entitlement, not DRM**. Verification happens in
-your own process, using the public key distributed with the source. Anyone can read that verification code — we do not
-claim it stops tampering.
+your own process, using the public key distributed with the source (signature, machine binding, **expiration date**, and user quota).
+Anyone can read that verification code — we do not claim it stops tampering.
 
 ## Acknowledgements
 

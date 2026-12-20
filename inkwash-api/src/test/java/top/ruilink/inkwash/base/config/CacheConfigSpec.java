@@ -78,6 +78,20 @@ class CacheConfigSpec {
     }
 
     @Test
+    void redisSensitiveWordsCacheRoundTripsTheWordList() {
+        runner.withBean(RedisConnectionFactory.class, () -> mock(RedisConnectionFactory.class))
+            .withPropertyValues("cache.type=redis").run(context -> {
+                RedisCacheConfiguration config = redisCacheConfig(context.getBean(RedisCacheManager.class),
+                    SENSITIVE_WORDS_CACHE);
+                assertTrue(config != null, "sensitiveWords cache must be registered on redis cache manager");
+                var pair = config.getValueSerializationPair();
+                var bytes = pair.getWriter().write(java.util.List.of("以德报怨", "敏感词"));
+                assertEquals(java.util.List.of("以德报怨", "敏感词"), pair.getReader().read(bytes),
+                    "sensitiveWords cache must store only JSON-round-trippable values");
+            });
+    }
+
+    @Test
     void caffeineGeneralCachesAreExplicitlyRegisteredAndBounded() {
         // The generic CacheService programmatically keys arbitrary inputs (stolen
         // tokens, usernames...) into "general"/"generalTtl".

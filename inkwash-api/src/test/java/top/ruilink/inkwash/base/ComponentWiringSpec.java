@@ -35,8 +35,8 @@ import top.ruilink.inkwash.system.convert.UserStatusConverter;
 import top.ruilink.inkwash.system.handler.CredentialTypeHandler;
 
 /**
- * Verifies that the classes relocated by ISS-060, and the bean added by
- * ISS-042, are still picked up by the running context.
+ * Verifies that configuration, handler and adapter classes are picked up by the
+ * running context.
  *
  * <p>
  * This matters because a package move is the kind of change that compiles

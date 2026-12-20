@@ -18,8 +18,12 @@
 package top.ruilink.inkwash.security.license;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -71,6 +75,24 @@ public class LicenseInterceptor implements HandlerInterceptor {
      */
     boolean signatureCached() {
         return cacheService.containsKey(sigCacheKey());
+    }
+
+    /**
+     * TTL of a cached positive verification result, bounded by the license's
+     * remaining validity so a renewal/expiry cannot be masked for up to
+     * {@code license.cache-ttl-minutes}. Returns zero when the license is already
+     * expired or expires immediately, telling the caller not to cache it.
+     */
+    Duration cacheTtl(LocalDateTime expirationDate) {
+        Duration configured = getCacheTtl();
+        if (expirationDate == null) {
+            return configured;
+        }
+        Duration remaining = Duration.between(LocalDateTime.now(), expirationDate);
+        if (remaining.isNegative() || remaining.isZero()) {
+            return Duration.ZERO;
+        }
+        return remaining.compareTo(configured) < 0 ? remaining : configured;
     }
 
     /**
@@ -143,8 +165,15 @@ public class LicenseInterceptor implements HandlerInterceptor {
 
         String module = getModuleFromPath(path);
 
-        // Only successful signatures are cached, so a present entry means valid.
-        if (cacheService.containsKey(sigCacheKey())) {
+        // Only successful signatures are cached, but a cached entry must still be
+        // checked against the license expiration date before it can authorize a call.
+        SignatureCache cached = cacheService.getEntry(sigCacheKey(), SignatureCache.class);
+        if (cached != null && cached.isExpired()) {
+            cacheService.delete(sigCacheKey());
+            cacheService.delete(tierCacheKey(module));
+            cached = null;
+        }
+        if (cached != null) {
             if (cacheService.containsKey(tierCacheKey(module))) {
                 log.debug("License and tier validated from cache for machineCode={}, module={}, path={}", machineCode,
                     module, path);
@@ -152,7 +181,7 @@ public class LicenseInterceptor implements HandlerInterceptor {
             }
         }
 
-        // Get and verify license (signature only, no expiration check)
+        // Get and verify license (signature, machine binding and expiration)
         String licenseString = getLicenseFromConfig();
         if (licenseString == null || licenseString.trim().isEmpty()) {
             log.warn("No license found, rejecting request to: {}", path);
@@ -169,11 +198,17 @@ public class LicenseInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // Cache the successful signature result across instances
-        cacheService.putEntry(sigCacheKey(), new SignatureCache(result.getStatus().name()), getCacheTtl());
+        // Cache the successful signature result across instances, capped by the
+        // license expiration so the cache cannot outlive the authorization.
+        LocalDateTime expirationDate = result.getLicenseData() == null ? null
+            : result.getLicenseData().getExpirationDate();
+        Duration ttl = cacheTtl(expirationDate);
+        if (!ttl.isZero()) {
+            cacheService.putEntry(sigCacheKey(), new SignatureCache(result.getStatus().name(), expirationDate), ttl);
+        }
 
         // Tier check runs on every request (but we cache the result)
-        if (!checkTierAccess(request, response, path, result.getLicenseData())) {
+        if (!checkTierAccess(request, response, path, result.getLicenseData(), ttl)) {
             return false;
         }
 
@@ -185,17 +220,17 @@ public class LicenseInterceptor implements HandlerInterceptor {
      * Check tier/module access for the request path
      */
     private boolean checkTierAccess(HttpServletRequest request, HttpServletResponse response, String path,
-        LicenseData licenseData) throws Exception {
+        LicenseData licenseData, Duration ttl) throws Exception {
         String module = getModuleFromPath(path);
         TierService.TierCheckResult tierResult = tierService.checkAccess(licenseData, module);
 
         // Only successes are cached so a lowered user count takes effect without
         // waiting out the TTL (no negative caching).
-        if (tierResult.allowed()) {
+        if (tierResult.allowed() && !ttl.isZero()) {
             cacheService.putEntry(tierCacheKey(module),
                 new TierCache(tierResult.currentUserCount(), tierResult.maxUsers(), tierResult.edition(),
                     tierResult.allowedModules()),
-                getCacheTtl());
+                ttl);
         }
 
         if (!tierResult.allowed()) {
@@ -277,10 +312,21 @@ public class LicenseInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * Cached positive signature result. Presence means "valid"; failures are never
-     * cached so a fixed license file recovers on the next request.
+     * Cached positive signature result with the license's expiration date, so a
+     * cache hit cannot authorize a request after the license has expired. Failures
+     * are never cached so a fixed license file recovers on the next request.
      */
-    record SignatureCache(String status) {
+    record SignatureCache(String status, LocalDateTime expirationDate) {
+        @JsonCreator
+        SignatureCache(@JsonProperty("status") String status,
+            @JsonProperty("expirationDate") LocalDateTime expirationDate) {
+            this.status = status;
+            this.expirationDate = expirationDate;
+        }
+
+        boolean isExpired() {
+            return expirationDate != null && !LocalDateTime.now().isBefore(expirationDate);
+        }
     }
 
     /**

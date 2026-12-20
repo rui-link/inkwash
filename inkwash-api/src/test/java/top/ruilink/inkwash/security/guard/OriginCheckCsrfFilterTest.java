@@ -43,7 +43,8 @@ class OriginCheckCsrfFilterTest {
         corsProperties.setAllowedOrigin("http://localhost:9089, http://localhost:9088, http://localhost:9090 ");
         corsConfig = new CorsConfig(corsProperties);
         properties = new AuthCookieProperties();
-        filter = new OriginCheckCsrfFilter(corsConfig, properties);
+        filter = new OriginCheckCsrfFilter(corsConfig, properties,
+            tools.jackson.databind.json.JsonMapper.builder().build());
     }
 
     private ProbeChain run(MockHttpServletRequest request, MockHttpServletResponse response) throws Exception {
@@ -56,7 +57,8 @@ class OriginCheckCsrfFilterTest {
         CorsProperties corsProperties = new CorsProperties();
         corsProperties.setAllowedOrigin(raw);
         corsConfig = new CorsConfig(corsProperties);
-        filter = new OriginCheckCsrfFilter(corsConfig, properties);
+        filter = new OriginCheckCsrfFilter(corsConfig, properties,
+            tools.jackson.databind.json.JsonMapper.builder().build());
     }
 
     private void useAccessCookie(MockHttpServletRequest request) {
@@ -153,8 +155,10 @@ class OriginCheckCsrfFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertFalse(run(request, response).invoked);
         assertEquals(403, response.getStatus());
-        assertEquals("application/json;charset=utf-8", response.getContentType());
+        assertTrue(response.getContentType().startsWith("application/problem+json"),
+            "CSRF 拒绝响应应遵循 RFC 9457 ProblemDetail 契约");
         assertTrue(response.getContentAsString().contains("\"status\":403"));
+        assertTrue(response.getContentAsString().contains("CSRF origin mismatch"));
     }
 
     @Test

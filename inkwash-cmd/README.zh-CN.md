@@ -35,7 +35,7 @@ cd inkwash-cmd
 mvn clean package -DskipTests
 ```
 
-生成可执行 JAR `target/inkwash-cmd-0.5.2.jar`（需要安装 JDK 25 与 Maven ）。
+生成可执行 JAR `target/inkwash-cmd-0.5.3.jar`（需要安装 JDK 25 与 Maven ）。
 
 ## 子命令
 
@@ -51,10 +51,10 @@ mvn clean package -DskipTests
 
 ```bash
 # 1. 查目标机器的机器码（发给客户执行，或由运维报告）
-java -jar inkwash-cmd-0.5.2.jar machine-code
+java -jar inkwash-cmd-0.5.3.jar machine-code
 
 # 2. 管理员在**离线签发机**上签发授权（示例：professional 版、绑定客户机器码）
-java -jar inkwash-cmd-0.5.2.jar generate \
+java -jar inkwash-cmd-0.5.3.jar generate \
   --holder "Company." \
   --email user@example.com \
   --edition professional \
@@ -68,7 +68,7 @@ java -jar inkwash-cmd-0.5.2.jar generate \
 | 参数 | 说明 |
 | --- | --- |
 | `-t/--type PERMANENT \| TRIAL` | 授权类型 |
-| `-d/--days <N>` | 写入 `expirationDate` 的有效期天数（仅记录；0 = 永久；TRIAL 默认 30；**运行时不强制校验**） |
+| `-d/--days <N>` | 写入 `expirationDate` 的有效期天数（运行时强制校验；0 = 永久；TRIAL 默认 30） |
 | `-u/--users <N>` | 最大用户数（0 = 按 edition 默认） |
 | `-s/--subject` | 授权主体名（默认 `Inkwash`） |
 | `--output <FILE>` | 写入文件而非标准输出；默认拒绝覆盖已有文件，需显式 `--force` |
@@ -85,7 +85,7 @@ java -jar inkwash-cmd-0.5.2.jar generate \
 
 ## 授权校验边界
 
-- `license.dat` 的**到期时间（`expirationDate`）为记录字段**：当前版本不在启动时强制校验（设计决策，CLI 端与 API 端同一规则）。如需到期策略，交付前以合同交付约定为准。
+- `license.dat` 的**到期时间（`expirationDate`）在 CLI 与 API 两端均强制校验**：到达到期时刻后校验返回 `EXPIRED`，受保护接口一律拒绝（403）；未设置到期时间表示永久授权。
 - `validate` 校验的是“**能被调用方提供公钥验证通过**”，无法证明“由官方签发”；把信任回归锚在被交付方使用的公钥指纹上（流程见上）。
 - 机器码为指纹哈希软绑定，可用于正式授权交付场景的成本控制（不承诺对抗硬件伪造）。`system`/`cms`/`monitor` 的接口授权由 API 端的公钥安装 + License 拦截器执行。
 

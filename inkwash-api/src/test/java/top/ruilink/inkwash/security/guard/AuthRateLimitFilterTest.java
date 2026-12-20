@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.util.Set;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import tools.jackson.databind.json.JsonMapper;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
 
 /**
  * 认证端点 HTTP 层限流：超出配额返回 429 + Retry-After，
@@ -58,6 +62,11 @@ class AuthRateLimitFilterTest {
         mockMvc = MockMvcBuilders.standaloneSetup(new DummyAuthController()).addFilters(filter).build();
     }
 
+    @AfterEach
+    void resetTrustedProxies() {
+        ClientInfoUtil.setTrustedProxies(Set.of());
+    }
+
     @Test
     @DisplayName("登录端点：同一 IP 第 11 次返回 429 且带 Retry-After")
     void login_beyondQuota_shouldReturn429WithRetryAfter() throws Exception {
@@ -92,17 +101,39 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    @DisplayName("非可信直连请求伪造 X-Real-IP 不能绕过限流")
+    void forgedXRealIpWithoutTrustedProxyCannotBypass() throws Exception {
+        for (int i = 0; i < 11; i++) {
+            final int attempt = i;
+            final String spoofedIp = "203.0.113." + i;
+            mockMvc.perform(post("/api/auth/login")
+                .header("X-Real-IP", spoofedIp)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertEquals(attempt < 10 ? 200 : 429, result.getResponse().getStatus()));
+        }
+    }
+
+    @Test
     @DisplayName("伪造 X-Forwarded-For 首段不能绕过同一可信客户端 IP 的限流")
     void spoofedXffCannotBypassTrustedClientIp() throws Exception {
+        ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10"));
         for (int i = 0; i < 10; i++) {
             final int idx = i;
             mockMvc.perform(post("/api/auth/login")
+                .with(request -> {
+                    request.setRemoteAddr("10.0.0.10");
+                    return request;
+                })
                 .header("X-Real-IP", "203.0.113.5")
                 .header("X-Forwarded-For", "198.51.100." + idx + ", 203.0.113.5")
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
         }
         mockMvc.perform(post("/api/auth/login")
+            .with(request -> {
+                request.setRemoteAddr("10.0.0.10");
+                return request;
+            })
             .header("X-Real-IP", "203.0.113.5")
             .header("X-Forwarded-For", "198.51.100.99, 203.0.113.5")
             .contentType(MediaType.APPLICATION_JSON).content("{}"))

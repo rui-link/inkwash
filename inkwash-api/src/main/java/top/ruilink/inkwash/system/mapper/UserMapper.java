@@ -50,7 +50,7 @@ public interface UserMapper {
 
     /**
      * Columns selected by every {@code sys_user} read, kept in one place so adding
-     * a column does not require finding all seven call sites (ISS-044).
+     * a column does not require updating every call site.
      *
      * <p>
      * The joined variant in {@link #selectByIdentity} repeats the same list with a

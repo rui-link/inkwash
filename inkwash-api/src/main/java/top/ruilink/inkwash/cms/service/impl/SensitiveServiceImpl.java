@@ -121,29 +121,20 @@ public class SensitiveServiceImpl implements SensitiveService {
     }
 
     /**
-     * Returns the automaton for the current word list, served from the cache.
+     * Returns the automaton for the current word list.
      *
      * <p>
-     * Previously a hand-rolled {@code volatile} field guarded by
-     * {@code synchronized}, invalidated through a separate
-     * {@link #invalidateMatcher()} call. That created two independent caching
-     * mechanisms with different lifetimes: the word list went through the
-     * {@code CacheManager} (shared under Redis) while the automaton lived in a
-     * per-JVM field that {@code @CacheEvict} could not reach. In a multi-instance
-     * deployment an eviction on one node left every other node serving a stale
-     * automaton (ISS-027).
-     *
-     * <p>
-     * Caching the automaton through the same {@code CacheManager} gives both
-     * entries one TTL and one eviction path, and lets
-     * {@code @CacheEvict(allEntries = true)} on the mutators clear them together.
-     *
-     * <p>
-     * {@code SensitiveMatcher} is immutable and thread-safe, so the default
-     * {@code cacheManager.get(key, Callable)} path is safe.
+     * Only the word list is cached through the {@code CacheManager} (shared under
+     * Redis, evicted by {@code @CacheEvict(allEntries = true)} on every mutator).
+     * The automaton itself is built locally from that cached list: its
+     * {@code Map<Integer, Integer>[]} transition table cannot be round-tripped by
+     * the generic JSON Redis serializer used in production (it deserializes as a
+     * {@code LinkedHashMap} and breaks every subsequent check with a
+     * {@code ClassCastException}). Rebuilding an immutable automaton from the
+     * cached words is cheap and keeps one TTL / one invalidation path across
+     * instances.
      */
     @Override
-    @Cacheable(value = SENSITIVE_WORDS_CACHE, key = "'matcher'", unless = "#result == null || #result.size() == 0")
     public SensitiveMatcher getMatcher() {
         return SensitiveMatcher.build(getAllActiveWords());
     }
@@ -153,11 +144,8 @@ public class SensitiveServiceImpl implements SensitiveService {
      */
     @Override
     public void assertNoSensitiveWords(String title, String content) {
-        // One read, not two: the matcher owns the word list it was built from, so
-        // resolving match indices through it can never mix snapshots (ISS-015).
-        // Fetching the list separately would let `words.get(idx)` return a
-        // different word, or blow up, when the cache was evicted between the two
-        // calls.
+        // The matcher owns the word list it was built from, so resolving match
+        // indices through it cannot mix snapshots if the cache is evicted mid-call.
         SensitiveMatcher matcher = getMatcher();
         List<String> matched = new ArrayList<>();
 

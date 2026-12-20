@@ -57,8 +57,7 @@ public class DataMaskSerializer extends ValueSerializer<String> {
     @Override
     public void serialize(String value, JsonGenerator gen, SerializationContext provider) {
         // Opt-in only: a field is exempt for the owner solely when
-        // @DataMask(exemptForSelf = true)
-        // says so. Previously any view exposing a `Long getId()` was silently exempt.
+        // @DataMask(exemptForSelf = true) says so.
         if (exemptForSelf && isSelfView(gen)) {
             gen.writeString(value);
         } else {

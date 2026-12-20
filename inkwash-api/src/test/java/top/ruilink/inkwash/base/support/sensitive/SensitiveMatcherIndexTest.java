@@ -29,19 +29,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Locks the match-index contract of {@link SensitiveMatcher} (ISS-015).
+ * Verifies the match-index contract of {@link SensitiveMatcher}.
  *
  * <p>
  * {@code findMatches} returns indices into the pattern list the automaton was
- * built from. Callers used to pair those indices with a <em>separately
- * fetched</em> word list ({@code ArticleServiceImpl} called both
- * {@code getAllActiveWords()} and {@code getMatcher()}). When the cache was
- * evicted between the two reads, the two snapshots differed and the caller
- * either reported the wrong word or hit an {@code IndexOutOfBoundsException}.
- *
- * <p>
- * The matcher now owns its source list, so {@link #wordAt(int)} always resolves
- * an index produced by the same instance.
+ * built from. The matcher owns that list, so {@link #wordAt(int)} always
+ * resolves an index against the same snapshot and cannot mix word lists after a
+ * cache eviction.
  *
  * @author Dyllon
  * @since 0.5.1

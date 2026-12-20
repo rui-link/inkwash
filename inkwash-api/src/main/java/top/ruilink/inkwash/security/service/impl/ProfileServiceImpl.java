@@ -81,11 +81,12 @@ public class ProfileServiceImpl implements ProfileService {
     private final LoginAttemptService loginAttemptService;
     private final EmailService emailService;
     private final PasswordPolicyService passwordPolicyService;
+    private final CryptoUtil cryptoUtil;
 
     public ProfileServiceImpl(UserService userService, PermissionService permissionService,
         AccountService accountService, IdentityService identityService, CaptchaService captchaService,
         LoginAttemptService loginAttemptService, EmailService emailService,
-        PasswordPolicyService passwordPolicyService) {
+        PasswordPolicyService passwordPolicyService, CryptoUtil cryptoUtil) {
         this.userService = userService;
         this.permissionService = permissionService;
         this.accountService = accountService;
@@ -94,6 +95,7 @@ public class ProfileServiceImpl implements ProfileService {
         this.loginAttemptService = loginAttemptService;
         this.emailService = emailService;
         this.passwordPolicyService = passwordPolicyService;
+        this.cryptoUtil = cryptoUtil;
     }
 
     @Override
@@ -209,14 +211,14 @@ public class ProfileServiceImpl implements ProfileService {
         if (oldCred == null) {
             throw new BusinessException("error.credential.not_found");
         }
-        if (!oldCred.verify(param.oldPassword())) {
+        if (!oldCred.verify(param.oldPassword(), cryptoUtil)) {
             throw new BusinessException("error.auth.old_password_wrong");
         }
 
         passwordPolicyService.validateStrength(param.newPassword());
         passwordPolicyService.validateHistory(oldCred.passwordHash(), param.newPassword());
 
-        String passwordHash = CryptoUtil.bcryptEncrypt(param.newPassword());
+        String passwordHash = cryptoUtil.bcryptEncrypt(param.newPassword());
         account.setCredential(new PasswordCredential(passwordHash));
         accountService.update(account);
 
@@ -247,7 +249,7 @@ public class ProfileServiceImpl implements ProfileService {
             pwAccount.setUserId(user.getId());
             pwAccount.setIdentity(phone);
             pwAccount.setAuthType(AuthType.PASSWORD);
-            pwAccount.setCredential(new PasswordCredential(CryptoUtil.bcryptEncrypt(param.newPassword())));
+            pwAccount.setCredential(new PasswordCredential(cryptoUtil.bcryptEncrypt(param.newPassword())));
             pwAccount.setStatus(PasswordStatus.ENABLE.getCode());
             accountService.create(pwAccount);
             account = pwAccount;
@@ -255,7 +257,7 @@ public class ProfileServiceImpl implements ProfileService {
             if (account.getCredential() instanceof PasswordCredential oldCred) {
                 passwordPolicyService.validateHistory(oldCred.passwordHash(), param.newPassword());
             }
-            account.setCredential(new PasswordCredential(CryptoUtil.bcryptEncrypt(param.newPassword())));
+            account.setCredential(new PasswordCredential(cryptoUtil.bcryptEncrypt(param.newPassword())));
         }
 
         captchaService.clearSmsCode(phone);
@@ -297,7 +299,7 @@ public class ProfileServiceImpl implements ProfileService {
         account.setUserId(userId);
         account.setIdentity(param.username());
         account.setAuthType(AuthType.PASSWORD);
-        account.setCredential(new PasswordCredential(CryptoUtil.bcryptEncrypt(param.newPassword())));
+        account.setCredential(new PasswordCredential(cryptoUtil.bcryptEncrypt(param.newPassword())));
         account.setStatus(BaseStatus.ENABLE.toString());
         account.setCreateTime(LocalDateTime.now());
         accountService.create(account);

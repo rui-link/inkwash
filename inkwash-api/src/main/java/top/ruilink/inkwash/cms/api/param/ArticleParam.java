@@ -47,13 +47,8 @@ public class ArticleParam {
     public interface Update extends Default {
     }
 
-    // No `id` field (ISS-030): the update endpoint reads the article id from the
-    // path and
-    // `ArticleConverter.updateArticleEntity` copies field by field, so a body id
-    // could never
-    // take effect. Declaring `@NotNull(groups = Update.class)` on it made every
-    // request from
-    // the admin editor fail with 400, because its payload contains no id.
+    // No `id` field: the update endpoint reads the article id from the path and
+    // ArticleConverter copies fields individually, so a body id has no effect.
 
     @NotBlank(message = "文章标题不能为空", groups = Create.class)
     @Size(min = 1, max = 240, message = "标题长度必须在1-240之间")
@@ -81,9 +76,8 @@ public class ArticleParam {
      * Editorial comment addressed to the author.
      *
      * <p>
-     * Bounded to match the {@code cms_article.opinion VARCHAR(240)} column. Without
-     * this the value could exceed the column and surface as a database truncation
-     * error instead of a 400 validation failure (ISS-028).
+     * Bounded to match the {@code cms_article.opinion VARCHAR(240)} column so an
+     * oversized value fails validation with 400 instead of a database truncation error.
      */
     @Size(max = 240, message = "审核意见长度不能超过240")
     private String opinion;

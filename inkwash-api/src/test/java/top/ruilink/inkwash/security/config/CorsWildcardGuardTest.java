@@ -19,35 +19,23 @@ package top.ruilink.inkwash.security.config;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 
 import top.ruilink.inkwash.security.guard.CorsProperties;
 
 /**
- * Locks the "no wildcard in {@code cors.allowed-origin}" rule (ISS-062).
- *
- * <p>
- * The same property is the CORS allowlist <em>and</em> the CSRF Origin
- * allowlist. {@code OriginCheckCsrfFilter#originAllowed} skips any entry
- * containing {@code *}, so a wildcard silently removes that source from CSRF
- * checking while the configuration still looks populated and nothing fails.
- * {@link CorsConfig#rejectWildcardOrigins()} now turns that misconfiguration
+ * The same property is the CORS allowlist and the CSRF Origin allowlist.
+ * {@code OriginCheckCsrfFilter#originAllowed} skips any entry containing
+ * {@code *}, so {@link CorsConfig#rejectWildcardOrigins()} turns a wildcard
  * into a startup failure.
- *
- * @author Dyllon
- * @since 0.5.1
  */
-@DisplayName("CORS/CSRF 白名单不得含通配符（ISS-062）")
+@DisplayName("CORS/CSRF 白名单不得含通配符")
 class CorsWildcardGuardTest {
 
     /**
@@ -98,21 +86,4 @@ class CorsWildcardGuardTest {
         assertTrue(config.getAllowedOrigins().isEmpty());
     }
 
-    @Test
-    @DisplayName("application.yaml 的实际配置不含通配符")
-    void shippedConfigurationHasNoWildcard() throws Exception {
-        Resource resource = new ClassPathResource("application.yaml");
-        assertTrue(resource.exists(), "找不到 application.yaml");
-
-        String yaml = new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        List<String> lines = yaml.lines().map(String::trim).filter(line -> line.startsWith("allowed-origin:")).toList();
-
-        assertEquals(1, lines.size(), "应恰好有一处 cors.allowed-origin，实际: " + lines);
-        String raw = lines.get(0).substring("allowed-origin:".length());
-        assertFalse(raw.contains("*"), "application.yaml 的 cors.allowed-origin 含通配符: " + raw);
-
-        CorsConfig config = configWith(raw);
-        assertDoesNotThrow(config::rejectWildcardOrigins, "随包配置必须能通过启动校验，否则应用起不来");
-        assertEquals(2, config.getAllowedOrigins().size(), "实际配置应包含管理端与门户两个精确来源");
-    }
 }

@@ -82,9 +82,9 @@ public class SysAccount extends BaseEntity {
     /**
      * Verifies a credential, dispatching on the actual credential type.
      */
-    public boolean verifyCredential(String input) {
+    public boolean verifyCredential(String input, top.ruilink.inkwash.base.support.crypto.CryptoUtil cryptoUtil) {
         return switch (credential) {
-        case PasswordCredential p -> p.verify(input);
+        case PasswordCredential p -> p.verify(input, cryptoUtil);
         case OAuth2Credential o -> o.accessToken() != null && o.accessToken().equals(input);
         case QRCredential q -> q.verify(input);
         case null, default -> false;

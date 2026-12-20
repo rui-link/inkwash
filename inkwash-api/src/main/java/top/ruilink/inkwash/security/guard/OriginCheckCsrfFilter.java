@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.net.URI;
 
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import jakarta.servlet.FilterChain;
@@ -28,6 +29,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import tools.jackson.databind.json.JsonMapper;
+import top.ruilink.inkwash.base.advice.ProblemDetailBuilder;
 import top.ruilink.inkwash.security.config.CorsConfig;
 
 /**
@@ -43,10 +46,12 @@ import top.ruilink.inkwash.security.config.CorsConfig;
 public class OriginCheckCsrfFilter extends OncePerRequestFilter {
     private final CorsConfig corsConfig;
     private final AuthCookieProperties cookieProperties;
+    private final JsonMapper jsonMapper;
 
-    public OriginCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties cookieProperties) {
+    public OriginCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties cookieProperties, JsonMapper jsonMapper) {
         this.corsConfig = corsConfig;
         this.cookieProperties = cookieProperties;
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
@@ -161,8 +166,6 @@ public class OriginCheckCsrfFilter extends OncePerRequestFilter {
     }
 
     private void reject(HttpServletResponse response) throws IOException {
-        response.setContentType("application/json;charset=utf-8");
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.getWriter().write("{\"status\":403,\"error\":\"Forbidden\",\"message\":\"CSRF origin mismatch\"}");
+        ProblemDetailBuilder.write(response, HttpStatus.FORBIDDEN, "CSRF origin mismatch", null, jsonMapper);
     }
 }

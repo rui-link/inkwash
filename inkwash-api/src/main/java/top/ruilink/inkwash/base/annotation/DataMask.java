@@ -42,10 +42,7 @@ import top.ruilink.inkwash.base.support.mask.DataMaskSerializer;
  * plaintext for self-views.
  *
  * <p>
- * This used to be implicit: the serializer reflected on any {@code getId()} and
- * compared it with the current user, so every view that happened to expose a
- * {@code Long getId()} silently became exempt. The opt-in is explicit so that
- * adding a field can never accidentally unmask it.
+ * The opt-in is explicit so adding a field can never accidentally unmask it.
  *
  * @author Dyllon
  * @since 0.5.1

@@ -228,4 +228,10 @@ public interface CommentMapper {
         SELECT COUNT(DISTINCT article_id) FROM cms_comment WHERE commenter_id = #{userId}
         """)
     long countDistinctArticlesByCommenter(@Param("userId") Long userId);
+
+    @Select("""
+        SELECT COUNT(*) FROM cms_comment c JOIN cms_article a ON a.id = c.article_id
+        WHERE a.author_id = #{userId}
+        """)
+    long countReceivedByAuthor(@Param("userId") Long userId);
 }

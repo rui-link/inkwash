@@ -30,7 +30,7 @@ import jakarta.validation.constraints.NotNull;
 @Data
 public class UpdateStatusParam {
     /**
-     * Sole validation group: this Param has no create/update differences (D-20).
+     * Sole validation group: this Param has no create/update differences.
      *
      * <p>
      * Declared explicitly so that "no differences" becomes a stated fact rather

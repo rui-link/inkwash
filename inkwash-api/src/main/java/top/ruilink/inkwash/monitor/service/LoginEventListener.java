@@ -72,10 +72,8 @@ public class LoginEventListener {
      * Closes the session in {@code mon_login_info} when a logout is published.
      *
      * <p>
-     * Kept in this listener rather than a new class so that both halves of the
-     * authentication trail — login and logout — are written from one place,
-     * matching the single-table responsibility defined in the design document
-     * (§6.2.1).
+     * Both halves of the authentication trail — login and logout — are written
+     * into {@code mon_login_info} from this listener.
      */
     @EventListener
     public void handleLogoutEvent(LogoutEvent event) {

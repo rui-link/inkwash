@@ -76,7 +76,6 @@ public class PermissionServiceImpl implements PermissionService {
         log.info("应用启动，清除权限缓存");
     }
 
-    // ========== Query operations ==========
 
     @Override
     @Cacheable(value = CacheConsts.USER_PERMISSIONS_CACHE, key = "#sysUser.id")
@@ -118,7 +117,6 @@ public class PermissionServiceImpl implements PermissionService {
         return PermissionConverter.toView(permission);
     }
 
-    // ========== Write operations ==========
 
     @Override
     @Transactional(rollbackFor = Exception.class)

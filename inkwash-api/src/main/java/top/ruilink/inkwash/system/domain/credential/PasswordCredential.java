@@ -35,7 +35,8 @@ public record PasswordCredential(String passwordHash) implements Credential {
     /**
      * Checks whether a plain text password matches.
      */
-    public boolean verify(String plainPassword) {
-        return passwordHash != null && !passwordHash.isEmpty() && CryptoUtil.bcryptMatches(plainPassword, passwordHash);
+    public boolean verify(String plainPassword, CryptoUtil cryptoUtil) {
+        return passwordHash != null && !passwordHash.isEmpty()
+            && cryptoUtil.bcryptMatches(plainPassword, passwordHash);
     }
 }

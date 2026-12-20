@@ -37,7 +37,7 @@ import org.springframework.http.ResponseEntity;
 import top.ruilink.inkwash.system.api.view.SysMetaView;
 
 /**
- * Guards the {@code MetaController} response contract (ISS-047).
+ * Guards the {@code MetaController} response contract.
  *
  * <p>
  * Two things must hold: the endpoints return the {@code api.view} type rather
@@ -57,7 +57,7 @@ class MetaControllerTest {
         props.setProperty("group", "top.ruilink");
         props.setProperty("artifact", "inkwash-api");
         props.setProperty("name", "inkwash");
-        props.setProperty("version", "0.5.2");
+        props.setProperty("version", "0.5.3");
         props.setProperty("time", String.valueOf(Instant.parse("2026-10-06T10:00:00Z").toEpochMilli()));
         props.setProperty("short.name", "Inkwash");
         props.setProperty("formal.name", "Inkwash 水墨");
@@ -90,7 +90,7 @@ class MetaControllerTest {
         assertEquals("Inkwash", view.getShortName());
         assertEquals("Inkwash 水墨", view.getFormalName());
         assertEquals("inkwash", view.getProjectName());
-        assertEquals("0.5.2", view.getVersion());
+        assertEquals("0.5.3", view.getVersion());
         assertEquals("a note taking app", view.getDescription());
         assertEquals("Dyllon", view.getAuthor());
         assertEquals("21", view.getJavaVersion());

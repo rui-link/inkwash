@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Guards that declared validation bounds never exceed the physical column width
- * (ISS-059).
+ *.
  *
  * <p>
  * A {@code @Size(max = 120)} on a field mapped to {@code VARCHAR(60)} looks
@@ -150,7 +150,8 @@ class ColumnWidthConsistencyTest {
     private static Map<String, Integer> columnWidths(String schema, String table) {
         Map<String, Integer> widths = new LinkedHashMap<>();
         Matcher block = Pattern
-            .compile("CREATE TABLE " + table + "\\s*\\((.*?)\\n\\s*\\)\\s*(ENGINE|;)", Pattern.DOTALL).matcher(schema);
+            .compile("CREATE TABLE (?:IF NOT EXISTS )?" + table + "\\s*\\((.*?)\\n\\s*\\)\\s*(ENGINE|;)", Pattern.DOTALL)
+            .matcher(schema);
         if (!block.find()) {
             return widths;
         }

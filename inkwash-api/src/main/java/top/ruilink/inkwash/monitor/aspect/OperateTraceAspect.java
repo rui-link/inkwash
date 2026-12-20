@@ -19,9 +19,11 @@ package top.ruilink.inkwash.monitor.aspect;
 
 import java.lang.reflect.Method;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -31,6 +33,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -70,11 +75,8 @@ public class OperateTraceAspect {
     private static final Set<Class<?>> SKIP_PARAM_TYPES = Set.of(HttpServletRequest.class, HttpServletResponse.class,
         BindingResult.class, MultipartFile.class);
 
-    private static final Set<String> SENSITIVE_FIELDS = Set.of("password", "plainPassword", "oldPassword",
-        "newPassword", "confirmPassword", "idcode", "smsCode", "captchaCode");
-
-    private static final Pattern SENSITIVE_PATTERN = Pattern
-        .compile("\"(%s)\":\"[^\"]*\"".formatted(String.join("|", SENSITIVE_FIELDS)));
+    private static final Set<String> SENSITIVE_FIELDS = Set.of("password", "plainpassword", "oldpassword",
+        "newpassword", "confirmpassword", "idcode", "smscode", "captchacode");
 
     @Around("@within(top.ruilink.inkwash.base.annotation.OperateTrace) "
         + "|| @annotation(top.ruilink.inkwash.base.annotation.OperateTrace)")
@@ -98,10 +100,9 @@ public class OperateTraceAspect {
                 Journal entity = buildLogEntity(point, failReason, duration);
                 journalService.save(entity);
             } catch (Exception e) {
-                // This catch only covers submission to the async executor; once the task is
-                // queued, failures land on the async thread and are counted by
-                // JournalServiceImpl (ISS-042). Either way the row is lost, so both stages
-                // feed the same counter.
+                // This catch only covers submission to the async executor; once queued,
+                // failures land on the async thread and are counted by JournalServiceImpl.
+                // Both stages feed the same loss counter.
                 auditLossMetrics.recordSubmitLoss();
                 log.error("提交操作日志失败, method={}", point.getSignature().toShortString(), e);
             }
@@ -157,8 +158,9 @@ public class OperateTraceAspect {
                         .toArray();
                     String json = objectMapper
                         .writeValueAsString(truncatedArgs.length == 1 ? truncatedArgs[0] : truncatedArgs);
-                    json = SENSITIVE_PATTERN.matcher(json).replaceAll(m -> "\"%s\":\"***\"".formatted(m.group(1)));
-                    entity.setParam(json.length() > 4000 ? json.substring(0, 4000) : json);
+                    JsonNode masked = maskSensitive(objectMapper.readTree(json));
+                    String resultJson = objectMapper.writeValueAsString(masked);
+                    entity.setParam(resultJson.length() > 4000 ? resultJson.substring(0, 4000) : resultJson);
                 } catch (Exception e) {
                     entity.setParam("[serialization error]");
                 }
@@ -174,6 +176,29 @@ public class OperateTraceAspect {
         entity.setCreator(entity.getUserId());
         entity.setCreateTime(LocalDateTime.now());
         return entity;
+    }
+
+    /**
+     * Recursively replaces sensitive field values anywhere in the argument tree.
+     * Operating on parsed JSON instead of a regex avoids leaking secrets that
+     * contain escaped quotes and preserves valid JSON for nested objects/arrays.
+     */
+    private static JsonNode maskSensitive(JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            List<String> fields = new ArrayList<>(object.propertyNames());
+            for (String field : fields) {
+                if (SENSITIVE_FIELDS.contains(field.toLowerCase(Locale.ROOT))) {
+                    object.put(field, "***");
+                } else {
+                    object.set(field, maskSensitive(object.get(field)));
+                }
+            }
+        } else if (node instanceof ArrayNode array) {
+            for (int i = 0; i < array.size(); i++) {
+                array.set(i, maskSensitive(array.get(i)));
+            }
+        }
+        return node;
     }
 
     private static OperateTrace resolveOperateTrace(MethodSignature signature) {

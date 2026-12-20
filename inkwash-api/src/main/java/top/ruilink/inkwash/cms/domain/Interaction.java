@@ -51,12 +51,6 @@ public class Interaction {
 
     private Boolean averse;
 
-    /**
-     * Time of the first interaction between this user and this article.
-     *
-     * <p>
-     * Added by D-16 so the favourite/like/dislike lists can be ordered by
-     * interaction time instead of by surrogate key.
-     */
+    /** Time of the first interaction between this user and this article. */
     private LocalDateTime createTime;
 }

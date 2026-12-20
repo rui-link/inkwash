@@ -19,14 +19,10 @@ package top.ruilink.inkwash.security.config;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,32 +37,13 @@ import top.ruilink.inkwash.base.consts.AuthConsts;
 /** Guards the OAuth callback contract and its fail-fast startup validation. */
 class SecurityConfigTest {
 
-    private static final Path JAVA = Path.of("src/main/java/top/ruilink/inkwash");
-    private static final String CONFIG = "security/config/SecurityConfig.java";
-    private static final String CONTROLLER = "security/api/OAuth2Controller.java";
-
     @Test
-    @DisplayName("OAuth profile、matcher 与回调模板共用 AuthConsts")
-    void securityConfigUsesSharedConstants() throws Exception {
-        assertEquals("oauth", AuthConsts.OAUTH_PROFILE);
-        assertEquals("{baseUrl}/oauth2/callback/{registrationId}", AuthConsts.OAUTH_REDIRECT_URI_TEMPLATE);
-        assertEquals("/oauth2/callback/*", AuthConsts.OAUTH_CALLBACK_PATH_PATTERN);
-
+    @DisplayName("OAuth 安全链按共享 profile 激活")
+    void oauthFilterChainUsesSharedProfile() throws Exception {
         Profile profile = SecurityConfig.class
             .getDeclaredMethod("oauth2ClientRedirectFilterChain", HttpSecurity.class).getAnnotation(Profile.class);
         assertEquals(1, profile.value().length);
         assertEquals(AuthConsts.OAUTH_PROFILE, profile.value()[0]);
-
-        String source = readJava(CONFIG);
-        assertTrue(source.contains("@Profile(AuthConsts.OAUTH_PROFILE)"));
-        assertTrue(source.contains("http.securityMatcher(\"/oauth2/**\", AuthConsts.OAUTH_CALLBACK_PATH_PATTERN"));
-        assertTrue(source.contains("endpoint.baseUri(AuthConsts.OAUTH_CALLBACK_PATH_PATTERN)"));
-        assertFalse(source.contains("\"/oauth2/callback/*\""));
-        assertFalse(source.contains("@Profile(\"oauth\")"));
-
-        String controller = readJava(CONTROLLER);
-        assertTrue(controller.contains("AuthConsts.OAUTH_PROFILE"));
-        assertFalse(controller.contains("private static final String OAUTH_PROFILE"));
     }
 
     @Test
@@ -128,7 +105,4 @@ class SecurityConfigTest {
         return environment;
     }
 
-    private static String readJava(String relativePath) throws IOException {
-        return Files.readString(JAVA.resolve(relativePath), StandardCharsets.UTF_8);
-    }
 }

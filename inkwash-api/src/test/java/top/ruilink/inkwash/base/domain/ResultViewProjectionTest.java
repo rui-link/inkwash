@@ -59,17 +59,12 @@ import top.ruilink.inkwash.system.api.UserController;
 import top.ruilink.inkwash.system.api.view.UserView;
 
 /**
- * Locks the {@code @JsonView} projection contract required by design doc S2.4 /
- * constraint D8.
+ * Verifies the {@code @JsonView} projection contract.
  *
  * <p>
- * ISS-017 existed because {@code ArticleView} declared 19 field-level
- * {@code @JsonView} annotations while {@code ArticleController} activated no
- * view at all. Jackson leaves {@code DEFAULT_VIEW_INCLUSION} at {@code true},
- * so a handler without an activated view serialises <em>every</em> field — the
- * Basic/Detail/Full split was pure decoration, and the unauthenticated
- * {@code GET /api/cms/articles} returned {@code opinion} and {@code reviewerId}
- * for every published article.
+ * Jackson leaves {@code DEFAULT_VIEW_INCLUSION} at {@code true}, so a handler
+ * without an activated view serialises <em>every</em> field, making the
+ * Basic/Detail/Full split ineffective.
  *
  * <p>
  * The activation mechanism is a {@code @JsonView} annotation <em>on the

@@ -48,13 +48,10 @@ import com.github.benmanes.caffeine.cache.Caffeine;
  * Application cache manager configuration.
  *
  * <p>
- * Lives in {@code base} because it is application-wide infrastructure with no
- * domain knowledge: it enables caching for every module and registers caches on
- * behalf of {@code system} ({@code userPermissions}, {@code rolePermissions},
- * {@code menuTree}) and {@code cms} ({@code sensitiveWords}). It previously sat
- * in {@code monitor/config}, where it registered nothing for its own module —
- * {@code monitor} legitimately owns cache <em>views</em> ({@code CacheView}),
- * not cache wiring.
+ * Application-wide infrastructure with no domain knowledge: enables caching for
+ * every module and registers caches on behalf of {@code system}
+ * ({@code userPermissions}, {@code rolePermissions}, {@code menuTree}) and
+ * {@code cms} ({@code sensitiveWords}).
  *
  * <p>
  * The per-cache names all come from

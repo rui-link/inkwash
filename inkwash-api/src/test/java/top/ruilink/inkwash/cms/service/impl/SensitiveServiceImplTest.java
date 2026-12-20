@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -132,18 +133,16 @@ class SensitiveServiceImplTest {
     }
 
     @Test
-    @DisplayName("getMatcher 与 getAllActiveWords 共用同一缓存名")
-    void matcherAndWordsShareOneCacheName() throws NoSuchMethodException {
+    @DisplayName("只缓存 JSON 可序列化的词表，匹配器在每次调用时按词表重建")
+    void onlyWordsAreCachedNotTheAutomaton() throws NoSuchMethodException {
         org.springframework.cache.annotation.Cacheable words = SensitiveServiceImpl.class.getMethod("getAllActiveWords")
             .getAnnotation(org.springframework.cache.annotation.Cacheable.class);
         org.springframework.cache.annotation.Cacheable matcher = SensitiveServiceImpl.class.getMethod("getMatcher")
             .getAnnotation(org.springframework.cache.annotation.Cacheable.class);
 
         assertNotNull(words);
-        assertNotNull(matcher);
         assertEquals(top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE, words.value()[0]);
-        assertEquals(top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE, matcher.value()[0],
-            "两者必须同属一个缓存，否则 TTL 与失效路径会再次分叉（ISS-027）");
+        assertNull(matcher, "SensitiveMatcher 含泛型数组转移表，无法经 Redis JSON 序列化器还原，不得放入缓存");
     }
 
     void getMatcher_buildsFromActiveWords() {

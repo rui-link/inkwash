@@ -57,12 +57,10 @@ public class JournalServiceImpl implements JournalService {
      * Inserts the audit row on the {@code async-} pool.
      *
      * <p>
-     * The {@code try/catch} stays: {@code system-design.md} §6.2 requires the audit
-     * write to never affect the business outcome, and it must keep running outside
-     * the business transaction so the row survives a rollback. What was missing
-     * before ISS-042 was any machine-readable signal, so this method now also bumps
-     * {@link AuditLossMetrics} — an operator can alert on a non-zero
-     * {@code inkwash.audit.loss} instead of hoping someone reads the log.
+     * The audit write must never affect the business outcome and runs outside the
+     * business transaction so the row survives a rollback. Losses bump
+     * {@link AuditLossMetrics} so an operator can alert on a non-zero
+     * {@code inkwash.audit.loss} rather than relying on logs.
      *
      * <p>
      * The rejection policy is {@code CallerRunsPolicy}, so under saturation the

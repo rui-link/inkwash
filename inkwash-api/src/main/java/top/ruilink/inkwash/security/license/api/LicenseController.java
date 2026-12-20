@@ -17,6 +17,7 @@
  */
 package top.ruilink.inkwash.security.license.api;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -63,7 +64,7 @@ public class LicenseController {
     private final String machineCode = HardwareFingerprinter.machineCode();
     private final Object verifyLock = new Object();
     private volatile LicenseVerifyResult cachedVerifyResult;
-    private volatile long cachedVerifyAt;
+    private volatile long cachedVerifyExpiresAt;
 
     public LicenseController(LicenseValidator licenseValidator, TierService tierService, LicenseProperties licenseConfig) {
         this.licenseValidator = licenseValidator;
@@ -72,28 +73,43 @@ public class LicenseController {
     }
 
     /**
-     * Verify the deployed license signature at most once per configured cache TTL.
-     * Successful results are cached for {@code license.cache-ttl-minutes}; failed
-     * verifications are never cached so a repaired license is picked up quickly.
+     * Verify the deployed license signature at most once per configured cache TTL,
+     * bounded by the license expiration. Successful results are cached for at most
+     * {@code license.cache-ttl-minutes} and never past {@code expirationDate};
+     * failed verifications are never cached so a repaired license is picked up
+     * quickly.
      */
     private LicenseVerifyResult verifySysLicense(String licenseString) {
-        long ttlMs = licenseConfig.getCacheTtlMinutes() * 60 * 1000L;
+        long now = System.currentTimeMillis();
         LicenseVerifyResult cached = cachedVerifyResult;
-        if (cached != null && System.currentTimeMillis() - cachedVerifyAt < ttlMs) {
+        if (cached != null && now < cachedVerifyExpiresAt && !isExpired(cached)) {
             return cached;
         }
         synchronized (verifyLock) {
+            now = System.currentTimeMillis();
             cached = cachedVerifyResult;
-            if (cached != null && System.currentTimeMillis() - cachedVerifyAt < ttlMs) {
+            if (cached != null && now < cachedVerifyExpiresAt && !isExpired(cached)) {
                 return cached;
             }
             LicenseVerifyResult result = licenseValidator.verify(licenseString, machineCode);
+            cachedVerifyResult = null;
+            cachedVerifyExpiresAt = 0L;
             if (result.isSuccess()) {
+                long deadline = now + licenseConfig.getCacheTtlMinutes() * 60 * 1000L;
+                if (result.getLicenseData() != null && result.getLicenseData().getExpirationDate() != null) {
+                    long expiryMillis = result.getLicenseData().getExpirationDate()
+                        .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                    deadline = Math.min(deadline, expiryMillis);
+                }
+                cachedVerifyExpiresAt = deadline;
                 cachedVerifyResult = result;
-                cachedVerifyAt = System.currentTimeMillis();
             }
             return result;
         }
+    }
+
+    private static boolean isExpired(LicenseVerifyResult result) {
+        return result.getLicenseData() != null && result.getLicenseData().isExpired();
     }
 
     /**

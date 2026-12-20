@@ -36,7 +36,7 @@ import top.ruilink.inkwash.cms.service.impl.ArticleServiceImpl;
 
 /**
  * Locks the cascading cleanup performed by
- * {@code ArticleServiceImpl.deleteArticle} (ISS-012).
+ * {@code ArticleServiceImpl.deleteArticle}.
  *
  * <p>
  * Before the fix the method deleted only the article row and its term links,

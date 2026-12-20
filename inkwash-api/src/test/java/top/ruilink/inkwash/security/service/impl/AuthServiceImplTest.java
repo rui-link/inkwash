@@ -19,6 +19,7 @@ package top.ruilink.inkwash.security.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
@@ -97,6 +98,8 @@ class AuthServiceImplTest {
     private LoginCompletion loginCompletion;
     @Mock
     private QrEventSink qrEventSinkAdapter;
+    @Mock
+    private org.springframework.beans.factory.ObjectProvider<top.ruilink.inkwash.base.support.sms.SmsSenderProvider> smsSenderProvider;
 
     private AuthServiceImpl service() {
         JwtProperties jwtProperties = new JwtProperties();
@@ -110,7 +113,9 @@ class AuthServiceImplTest {
         return new AuthServiceImpl(captchaService, tokenService, accountService, eventPublisher,
             userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion, cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
-            new RateLimitProperties(), qrEventSinkAdapter);
+            new RateLimitProperties(), qrEventSinkAdapter,
+            new top.ruilink.inkwash.base.support.crypto.CryptoUtil(
+                new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()), smsSenderProvider);
     }
 
     @Nested
@@ -240,5 +245,34 @@ class AuthServiceImplTest {
             verify(tokenService).generateTokens(42L, "qr-legacy-1", AuthType.QR_CODE.getCode());
             verify(captchaService).setQrToken("qr-xyz", "access-token:refresh-token");
         }
+    }
+
+    @Test
+    @DisplayName("扫码状态接口对短手机号也必须完整脱敏")
+    void getScannedInfo_ShortPhone_FullyMasked() {
+        SysUser shortPhoneUser = new SysUser();
+        shortPhoneUser.setId(9L);
+        shortPhoneUser.setNickname("tester");
+        shortPhoneUser.setPhone("12345");
+        when(captchaService.getScannedUser("qr-short")).thenReturn(9L);
+        when(userService.getById(9L)).thenReturn(shortPhoneUser);
+
+        var view = service().getScannedInfo("qr-short");
+
+        assertEquals("*****", view.phone());
+    }
+
+    @Test
+    @DisplayName("未配置短信通道时发送验证码返回 503，而非静默成功")
+    void sendSmsCode_NoConfiguredChannel_Returns503() {
+        when(captchaService.verifyCaptcha("c1", "1234")).thenReturn(true);
+
+        var ex = assertThrows(top.ruilink.inkwash.base.exception.BusinessException.class,
+            () -> service().sendSmsCode(
+                new top.ruilink.inkwash.security.api.param.SmsCodeParam("13800138000", "c1", "1234")));
+
+        assertEquals(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, ex.getHttpStatus());
+        assertEquals("error.sms.channel_unavailable", ex.getMessageKey());
+        verify(captchaService, never()).generateSmsCode(anyString());
     }
 }

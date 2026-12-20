@@ -160,11 +160,12 @@ class ValidateCommandTest {
     }
 
     /**
-     * review cmd L-01: the printed expiry must say it is recorded, not enforced.
+     * Expiration date is now enforced (CODE-REVIEW #7): validate prints the real
+     * expiry and rejects a license whose expirationDate has passed.
      */
     @Test
-    @DisplayName("validate 的到期时间明确标注为只记录不强制（L-01）")
-    void validate_ExpiryIsLabelledRecordedOnly(@TempDir Path dir) {
+    @DisplayName("validate 输出到期日期，过期授权被拒绝")
+    void validate_ExpiryIsEnforced(@TempDir Path dir) throws Exception {
         Path priv = dir.resolve("private.pem");
         Path pub = dir.resolve("public.pem");
         assertEquals(0, new CommandLine(new LicenseCommand()).execute("keygen", "--private-key-file", priv.toString(),
@@ -178,8 +179,26 @@ class ValidateCommandTest {
         RunResult result = run(new ValidateCommand(), "--license", lic.toString(), "--public-key-file", pub.toString());
 
         assertEquals(0, result.exitCode());
-        assertTrue(result.stdout().contains("(recorded only; not enforced)"),
-            "stdout must label expirationDate as recorded-only, got: " + result.stdout());
+        assertTrue(result.stdout().contains("Expires At: "), "stdout must print expirationDate: " + result.stdout());
+        assertTrue(!result.stdout().contains("(recorded only; not enforced)"),
+            "expirationDate is enforced, no recorded-only note expected");
+
+        var keys = new top.ruilink.inkwash.cmd.license.LicenseKeyManager(Files.readString(priv).trim(), null);
+        var expired = top.ruilink.inkwash.cmd.license.LicenseData.builder().subject("Inkwash").holder("Acme")
+            .email("a@example.com").issuedDate(java.time.LocalDateTime.now().minusDays(2))
+            .expirationDate(java.time.LocalDateTime.now().minusDays(1))
+            .type(top.ruilink.inkwash.cmd.license.LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial")
+            .modules(java.util.List.of("system")).version(1).build();
+        Path expiredLic = dir.resolve("expired.dat");
+        Files.writeString(expiredLic,
+            new top.ruilink.inkwash.cmd.license.LicenseGenerator(keys).generateLicense(expired));
+
+        RunResult expiredResult = run(new ValidateCommand(), "--license", expiredLic.toString(), "--public-key-file",
+            pub.toString());
+
+        assertNotEquals(0, expiredResult.exitCode());
+        assertTrue(expiredResult.stderr().contains("License expired at"),
+            "stderr must report EXPIRED reason, got: " + expiredResult.stderr());
     }
 
     /** The fingerprint validate must print, computed from the public key PEM. */

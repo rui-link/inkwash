@@ -17,6 +17,8 @@
  */
 package top.ruilink.inkwash.base.support.file.service.impl;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -76,6 +78,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             throw new BusinessException("error.file.size_exceeded");
         }
         MimeTypeValidator.validate(ext, file.getContentType());
+        MimeTypeValidator.validateContent(ext, readHead(file));
 
         String path = folder.getFolderName();
         FileStorageService.UploadResult uploadResult = fileStorageService.upload(file, path, ext);
@@ -211,6 +214,18 @@ public class FileUploadServiceImpl implements FileUploadService {
                 deleteStoredFile(fileKey);
             }
         });
+    }
+
+    /**
+     * Reads at most the first 16 bytes so magic-byte checks never buffer the
+     * entire upload.
+     */
+    private static byte[] readHead(MultipartFile file) {
+        try (InputStream in = file.getInputStream()) {
+            return in.readNBytes(16);
+        } catch (IOException e) {
+            throw new BusinessException("error.file.upload_failed");
+        }
     }
 
     /**

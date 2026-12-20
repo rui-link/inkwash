@@ -27,9 +27,8 @@ import top.ruilink.inkwash.system.mapper.UserMapper;
  * publication notices.
  *
  * <p>
- * Submission fans out to every editor in a single {@code createBatch} call
- * (D-10 / ISS-022); rejection and publication address a single recipient and
- * still use {@code create}.
+ * Submission fans out to every editor in a single {@code createBatch} call;
+ * rejection and publication address a single recipient with {@code create}.
  *
  * @author Dyllon
  * @since 0.5.1

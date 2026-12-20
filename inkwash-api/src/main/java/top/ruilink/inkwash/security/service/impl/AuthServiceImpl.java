@@ -19,6 +19,7 @@ package top.ruilink.inkwash.security.service.impl;
 
 import java.time.LocalDateTime;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -42,6 +43,7 @@ import top.ruilink.inkwash.base.event.LogoutEvent;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
+import top.ruilink.inkwash.base.support.sms.SmsSenderProvider;
 import top.ruilink.inkwash.base.web.ClientInfoUtil;
 import top.ruilink.inkwash.security.adapter.SecurityUtil;
 import top.ruilink.inkwash.security.api.param.LoginParam;
@@ -96,6 +98,8 @@ public class AuthServiceImpl implements AuthService {
     private final RateLimiterService rateLimiterService;
     private final RateLimitProperties rateLimitProperties;
     private final QrEventSink qrEventSink;
+    private final CryptoUtil cryptoUtil;
+    private final ObjectProvider<SmsSenderProvider> smsSenderProvider;
 
     public AuthServiceImpl(CaptchaService captchaService, 
         TokenService tokenService, AccountService accountService, ApplicationEventPublisher eventPublisher,
@@ -105,7 +109,7 @@ public class AuthServiceImpl implements AuthService {
         LoginCompletion loginCompletion,
         AuthCookieService authCookieService, JwtTokenProvider tokenProvider, RegisterProperties registerProperties,
         RateLimiterService rateLimiterService, RateLimitProperties rateLimitProperties,
-        QrEventSink qrEventSink) {
+        QrEventSink qrEventSink, CryptoUtil cryptoUtil, ObjectProvider<SmsSenderProvider> smsSenderProvider) {
         this.captchaService = captchaService;
         this.tokenService = tokenService;
         this.accountService = accountService;
@@ -121,15 +125,15 @@ public class AuthServiceImpl implements AuthService {
         this.rateLimiterService = rateLimiterService;
         this.rateLimitProperties = rateLimitProperties;
         this.qrEventSink = qrEventSink;
+        this.cryptoUtil = cryptoUtil;
+        this.smsSenderProvider = smsSenderProvider;
     }
 
-    // ========== Image captcha ==========
     @Override
     public CaptchaView getCaptcha() {
         return captchaService.generateCaptcha();
     }
 
-    // ========== SMS captcha ==========
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void sendSmsCode(SmsCodeParam smsCodeParam) {
@@ -139,9 +143,16 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("error.auth.captcha_error");
         }
 
-        // 2. Per-phone quota: 1/min and 10/day, to stop SMS
-        // bombing even when the image captcha was solved once.
+        // 2. Refuse before consuming quota or minting a code when no SMS channel
+        // is configured: returning success here would silently strand users.
         String phone = smsCodeParam.phone();
+        SmsSenderProvider sender = smsSenderProvider.getIfAvailable();
+        if (sender == null || !sender.isConfigured()) {
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "error.sms.channel_unavailable");
+        }
+
+        // 3. Per-phone quota: 1/min and 10/day, to stop SMS
+        // bombing even when the image captcha was solved once.
         RateLimitProperties.Limit perMinute = rateLimitProperties.getCodePhone();
         RateLimitProperties.Limit perDay = rateLimitProperties.getCodePhoneDaily();
         if (!rateLimiterService.tryConsume("rl:sms-phone:" + phone, perMinute.getCount(),
@@ -151,14 +162,11 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "error.ratelimit.exceeded");
         }
 
-        // 3. Generate the SMS verification code
-        captchaService.generateSmsCode(phone);
-
-        // TODO: send the SMS by calling the provider API. No SMS channel is wired up.
-        log.info("模拟发送短信验证码 to phone {}", MaskUtil.maskPhone(phone));
+        // 4. Generate and deliver the SMS verification code
+        String code = captchaService.generateSmsCode(phone);
+        sender.send(phone, code);
     }
 
-    // ========== Common login ==========
     @Override
     public AccountView login(LoginParam loginParam) {
         try {
@@ -202,13 +210,11 @@ public class AuthServiceImpl implements AuthService {
         return attrs != null ? attrs.getRequest() : null;
     }
 
-    // ========== Token refresh ==========
     @Override
     public AccountView refreshToken(String refreshToken) {
         return tokenService.refreshTokens(refreshToken);
     }
 
-    // ========== Logout ==========
     @Override
     public void logout(HttpServletRequest request) {
         // Cookie-mode logouts carry the access token in the HttpOnly cookie and the
@@ -249,7 +255,6 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
-    // ========== QR code login ==========
     @Override
     public CaptchaView generateQrCode(String client, String origin) {
         return captchaService.generateQrCode(client, origin);
@@ -336,7 +341,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("error.user.not_found");
         }
         log.info("二维码扫码上报, qrCodeId={}, userId={}", qrCodeId, userId);
-        return QrCodeStatusView.scanned(user.getNickname(), maskPhone(user.getPhone()));
+        return QrCodeStatusView.scanned(user.getNickname(), MaskUtil.maskPhone(user.getPhone()));
     }
 
     @Override
@@ -349,14 +354,7 @@ public class AuthServiceImpl implements AuthService {
         if (user == null) {
             return null;
         }
-        return QrCodeStatusView.scanned(user.getNickname(), maskPhone(user.getPhone()));
-    }
-
-    private String maskPhone(String phone) {
-        if (phone == null || phone.length() < 7) {
-            return phone;
-        }
-        return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4);
+        return QrCodeStatusView.scanned(user.getNickname(), MaskUtil.maskPhone(user.getPhone()));
     }
 
     @Override
@@ -364,7 +362,6 @@ public class AuthServiceImpl implements AuthService {
         return captchaService.getQrToken(qrCodeId);
     }
 
-    // ========== User registration ==========
     @Override
     @Transactional(rollbackFor = Exception.class)
     public RegisterResultView registerByPassword(PasswordRegisterParam param) {
@@ -389,7 +386,7 @@ public class AuthServiceImpl implements AuthService {
         userService.createRawUser(user);
         userService.joinDefaultGroup(user.getId());
 
-        String passwordHash = CryptoUtil.bcryptEncrypt(param.password());
+        String passwordHash = cryptoUtil.bcryptEncrypt(param.password());
         SysAccount account = new SysAccount();
         account.setUserId(user.getId());
         account.setIdentity(param.username());
@@ -446,7 +443,6 @@ public class AuthServiceImpl implements AuthService {
         return new RegisterResultView(user.getId(), userStatus.getCode(), message);
     }
 
-    // ========== Private methods ==========
 
     private void recordLoginInfo(Object principal, LoginContext context, boolean success, String message) {
         try {

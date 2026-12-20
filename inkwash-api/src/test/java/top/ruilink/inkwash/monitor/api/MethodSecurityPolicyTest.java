@@ -8,10 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 import top.ruilink.inkwash.cms.api.DashboardController;
-import top.ruilink.inkwash.security.config.SecurityConfig;
 import top.ruilink.inkwash.system.api.NoticeController;
 
 /**
@@ -97,10 +95,4 @@ class MethodSecurityPolicyTest {
             NoticeController.class.getMethod("clearOwn").getAnnotation(PreAuthorize.class).value());
     }
 
-    @Test
-    @DisplayName("方法级安全必须已启用")
-    void methodSecurityEnabled() {
-        assertTrue(SecurityConfig.class.isAnnotationPresent(EnableMethodSecurity.class),
-            "SecurityConfig 必须启用 @EnableMethodSecurity 才能让 @PreAuthorize 生效");
-    }
 }

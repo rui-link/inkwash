@@ -38,7 +38,6 @@ public class LocaleUtil {
         LocaleUtil.messageSource = source;
     }
 
-    // ===================== Public static methods =====================
 
     /**
      * Returns the localised message for the current request locale, falling back to

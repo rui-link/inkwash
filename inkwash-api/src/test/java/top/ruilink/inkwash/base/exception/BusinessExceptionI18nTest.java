@@ -45,11 +45,10 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
- * Locks the {@code messageKey} contract introduced by ISS-018 / ISS-041 /
- * ISS-049.
+ * Verifies the {@code messageKey} contract.
  *
  * <p>
- * Three regressions are guarded here:
+ * Three properties are checked here:
  * <ol>
  * <li>a {@code BusinessException} must expose the raw key via
  * {@link #getMessageKey()} while {@link #getMessage()} resolves it for the

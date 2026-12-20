@@ -39,7 +39,7 @@ cd inkwash-cmd
 mvn clean package -DskipTests
 ```
 
-This produces the executable JAR `target/inkwash-cmd-0.5.2.jar` (requires JDK 25 and Maven installed).
+This produces the executable JAR `target/inkwash-cmd-0.5.3.jar` (requires JDK 25 and Maven installed).
 
 ## Subcommands
 
@@ -55,10 +55,10 @@ This produces the executable JAR `target/inkwash-cmd-0.5.2.jar` (requires JDK 25
 
 ```bash
 # 1. Get the target machine's code (run it on the customer's machine, or have ops report it)
-java -jar inkwash-cmd-0.5.2.jar machine-code
+java -jar inkwash-cmd-0.5.3.jar machine-code
 
 # 2. The administrator issues the license on an **offline issuing machine** (example: professional edition, bound to the customer's machine code)
-java -jar inkwash-cmd-0.5.2.jar generate \
+java -jar inkwash-cmd-0.5.3.jar generate \
   --holder "Company." \
   --email user@example.com \
   --edition professional \
@@ -72,7 +72,7 @@ Other key parameters (all reachable from the command line):
 | Parameter | Description |
 | --- | --- |
 | `-t/--type PERMANENT \| TRIAL` | License type |
-| `-d/--days <N>` | Validity window written to `expirationDate` for the record only (0 = permanent; TRIAL defaults to 30; **not enforced at runtime**) |
+| `-d/--days <N>` | Validity window written to `expirationDate` and enforced at runtime (0 = permanent; TRIAL defaults to 30) |
 | `-u/--users <N>` | Maximum user count (0 = the edition default) |
 | `-s/--subject` | License subject name (defaults to `Inkwash`) |
 | `--output <FILE>` | Write to FILE instead of stdout; refuses to overwrite an existing file unless `--force` is given |
@@ -92,9 +92,9 @@ Other key parameters (all reachable from the command line):
 
 ## License Verification Boundaries
 
-- The **expiration date (`expirationDate`) of `license.dat` is a recorded field**: the current version does not enforce it
-  at startup (a design decision, same rule on the CLI and API sides). If you need an expiry policy, the delivery contract
-  governs before you deliver.
+- The **expiration date (`expirationDate`) of `license.dat` is enforced** by both the CLI verifier and the API backend:
+  once the local wall clock reaches that instant, verification fails with `EXPIRED` and all licensed endpoints return 403.
+  A missing `expirationDate` means a permanent license.
 - What `validate` proves is only that "**the caller's public key verifies it**" — it cannot prove the file was issued by the
   vendor; anchor your trust in the fingerprint of the public key the delivered party uses (the procedure is above).
 - The machine code is a fingerprint-hash soft binding, suitable for cost control in formal delivery scenarios (it does not

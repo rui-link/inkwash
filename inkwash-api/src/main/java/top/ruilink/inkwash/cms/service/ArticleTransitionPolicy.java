@@ -34,9 +34,8 @@ import top.ruilink.inkwash.cms.enums.ArticleStatus;
  * The table owns the source and target status, whether an opinion is required,
  * the error key surfaced for a status mismatch, and the event intent. Actor
  * rules (author-only submission, separation of review and publication duties,
- * author-or-admin retraction) are also decided here. The {@link Article} domain
- * methods keep their lower-level state guards unchanged; this policy replaces
- * only the service's former duplicate pre-checks.
+ * author-or-admin retraction) are also decided here. {@link Article} keeps its
+ * lower-level state guards.
  *
  * @author Dyllon
  * @since 0.5.1

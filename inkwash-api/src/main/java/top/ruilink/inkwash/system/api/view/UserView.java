@@ -43,7 +43,6 @@ import top.ruilink.inkwash.system.enums.UserStatus;
 @Data
 public class UserView {
 
-    // ========== Basic view fields (Basic Summary) ==========
 
     @JsonView(ResultView.Basic.class)
     private Long id;

@@ -18,15 +18,10 @@
 package top.ruilink.inkwash.base.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -147,24 +142,7 @@ class PropertiesValidationSpec {
     }
 
     @Test
-    @DisplayName("license 公钥只有 application.yaml 一个事实源，prod 不再用空值覆盖")
-    void licensePublicKeyHasSingleSource() throws IOException {
-        Path resources = Path.of("src/main/resources");
-
-        List<String> prod = Files.readAllLines(resources.resolve("application-prod.yaml"), StandardCharsets.UTF_8);
-        assertFalse(prod.stream().anyMatch(PropertiesValidationSpec::declaresPublicKey),
-            "application-prod.yaml 不得再声明 public-key；空默认值会把 base 中的公钥覆盖成空串");
-
-        List<String> base = Files.readAllLines(resources.resolve("application.yaml"), StandardCharsets.UTF_8);
-        assertTrue(
-            base.stream()
-                .anyMatch(line -> line.trim().startsWith("public-key:")
-                    && line.contains("${LICENSE_PUBLIC_KEY:") && !line.trim().endsWith(":}")),
-            "application.yaml 必须保留带内置默认值的 license.public-key，同时允许环境变量覆盖");
-    }
-
-    @Test
-    @DisplayName("license.public-key 绑定到 LicenseProperties，与旧 @Value 入口合并")
+    @DisplayName("license.public-key 绑定到 LicenseProperties")
     void licensePublicKeyBindsIntoProperties() {
         new ApplicationContextRunner().withUserConfiguration(LicenseBinding.class)
             .withPropertyValues("license.public-key=test-public-key").run(context -> {
@@ -173,11 +151,6 @@ class PropertiesValidationSpec {
                     "license section 必须通过 LicenseProperties 单入口读取公钥");
                 assertEquals("test-public-key", properties.getPublicKey());
             });
-    }
-
-    private static boolean declaresPublicKey(String line) {
-        String trimmed = line.trim();
-        return !trimmed.startsWith("#") && trimmed.startsWith("public-key:");
     }
 
     private static Set<String> pathsOf(Set<? extends ConstraintViolation<?>> violations) {

@@ -26,16 +26,12 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**
- * Makes lost audit rows alertable (ISS-042).
+ * Exposes lost audit rows as an alertable counter.
  *
  * <p>
- * {@code system-design.md} §6.2 mandates two things that together produce a
- * blind spot: the {@code @OperateTrace} aspect must never fail the business
- * request ("永不失败"), and {@code JournalServiceImpl.save} runs on a separate
- * thread via {@code @Async}. Both are deliberate. The consequence is that a
- * lost {@code mon_journal} row leaves no signal a machine can act on — only a
- * log line nobody is guaranteed to read, and the endpoint is explicitly not
- * allowed to react.
+ * The {@code @OperateTrace} aspect must never fail the business request and
+ * {@code JournalServiceImpl.save} runs asynchronously, so a lost
+ * {@code mon_journal} row cannot be reported through the endpoint.
  *
  * <p>
  * This class supplies that signal as a monotonic counter, exported through the

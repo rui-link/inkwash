@@ -46,7 +46,7 @@ import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CategoryMapper;
 
 /**
- * Locks the {@code cms_category.level} contract introduced by ISS-032.
+ * Locks the {@code cms_category.level} contract.
  *
  * <p>
  * The entity declared a {@code level} field while the table had a {@code sort}

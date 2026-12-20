@@ -2,6 +2,26 @@
 
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [0.5.3] - 2026-12-20
+
+### 新增
+
+- 接入 springdoc OpenAPI/Swagger 文档，dev 提供 `/v3/api-docs` 与 `/swagger-ui.html`，prod 及网关默认关闭。
+- 引入 ArchUnit，以字节码级规则守卫模块依赖边界、包职责与方法安全启用状态。
+- License 增加到期校验（API 与 CLI 一致），试用授权有效期至 2036-12-31。
+- 短信发送扩展点 `SmsSenderProvider`，未配置时验证码接口返回 503，不再静默假成功。
+- 上传文件增加文件头魔数校验，审计日志脱敏改为 JSON 树递归处理。
+
+### 变更
+
+- 清理限定配置文件具体值的无效测试，保留属性绑定与启动校验等行为契约。
+- 统一可信代理 IP 解析与认证限流，Redis 超时收紧至 3 秒并纳入就绪探针。
+
+### 安全
+
+- `MYSQL_URL` 在 prod 必填且拒绝 `useSSL=false`，并移除随包 SQL 中的 `DROP TABLE`。
+- 默认口令为公开值，仅用于本地开发；生产部署前须在个人中心改用强口令。
+
 ## [0.5.2] - 2026-11-30
 
 ### 新增

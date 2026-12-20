@@ -54,7 +54,7 @@ public final class SensitiveMatcher implements Serializable {
      * {@link #findMatches(String)} back to the matched word. Callers must NOT pair
      * those indices with a separately fetched word list: the automaton and that
      * list may come from different snapshots, which yields the wrong word or an
-     * {@code IndexOutOfBoundsException} (ISS-015).
+     * {@code IndexOutOfBoundsException}.
      */
     private final List<String> patterns;
 

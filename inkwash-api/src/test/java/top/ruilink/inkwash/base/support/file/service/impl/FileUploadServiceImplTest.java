@@ -62,11 +62,13 @@ class FileUploadServiceImplTest {
     @InjectMocks
     private FileUploadServiceImpl fileUploadService;
 
+    private static final byte[] PNG_HEADER = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+
     @Test
     @DisplayName("没有扩展名的文件直接拒绝，不落盘也不入库")
     void upload_NoExtension_Rejected() {
         MockMultipartFile file = new MockMultipartFile("file", "README", "application/octet-stream",
-            "x".getBytes(StandardCharsets.UTF_8));
+            PNG_HEADER);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> fileUploadService.upload(file, 1));
 
@@ -79,7 +81,7 @@ class FileUploadServiceImplTest {
     @DisplayName("以点结尾的文件名同样没有扩展名，也要拒绝")
     void upload_TrailingDot_Rejected() {
         MockMultipartFile file = new MockMultipartFile("file", "archive.", "application/octet-stream",
-            "x".getBytes(StandardCharsets.UTF_8));
+            PNG_HEADER);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> fileUploadService.upload(file, 1));
 
@@ -91,7 +93,7 @@ class FileUploadServiceImplTest {
     @DisplayName("扩展名只解析一次：已校验的小写扩展名原样交给存储层")
     void upload_PassesValidatedExtensionToStorage() {
         MockMultipartFile file = new MockMultipartFile("file", "Photo.PNG", "image/png",
-            "x".getBytes(StandardCharsets.UTF_8));
+            PNG_HEADER);
         when(fileStorageService.upload(file, "public", "png"))
             .thenReturn(new FileStorageService.UploadResult("2026-11/public/uuid.png", 1, "image/png"));
 
@@ -102,10 +104,23 @@ class FileUploadServiceImplTest {
     }
 
     @Test
+    @DisplayName("伪装为 PNG 的 HTML 内容在落盘前被拒绝")
+    void upload_HtmlDisguisedAsPng_RejectedByHeader() {
+        MockMultipartFile file = new MockMultipartFile("file", "evil.png", "image/png",
+            "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> fileUploadService.upload(file, 1));
+
+        assertEquals("error.file.type_mismatch", ex.getMessageKey());
+        verify(fileStorageService, never()).upload(any(), anyString(), anyString());
+        verify(fileMapper, never()).insert(any());
+    }
+
+    @Test
     @DisplayName("入库失败时删除已落盘的文件，事务回滚不留孤儿")
     void upload_InsertFails_DeletesStoredFile() {
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png",
-            "x".getBytes(StandardCharsets.UTF_8));
+            PNG_HEADER);
         when(fileStorageService.upload(file, "public", "png"))
             .thenReturn(new FileStorageService.UploadResult("2026-11/public/uuid.png", 1, "image/png"));
         doThrow(new IllegalStateException("db down")).when(fileMapper).insert(any());
@@ -125,7 +140,7 @@ class FileUploadServiceImplTest {
     @DisplayName("提交成功后保留文件")
     void upload_CommitSucceeds_KeepsStoredFile() {
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png",
-            "x".getBytes(StandardCharsets.UTF_8));
+            PNG_HEADER);
         when(fileStorageService.upload(file, "public", "png"))
             .thenReturn(new FileStorageService.UploadResult("2026-11/public/uuid.png", 1, "image/png"));
 

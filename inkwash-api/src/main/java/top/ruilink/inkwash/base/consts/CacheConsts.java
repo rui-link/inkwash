@@ -40,27 +40,17 @@ public interface CacheConsts {
 
     String ROLE_PERMISSIONS_CACHE = "rolePermissions";
 
-    /**
-     * Assembled menu tree.
-     *
-     * <p>
-     * Previously spelled as a bare {@code "menuTree"} literal in two places inside
-     * {@code CacheConfig} — once per cache-manager branch. Two independent literals
-     * for one cache name are a silent-breakage risk: if only one branch were
-     * edited, Caffeine and Redis would end up registering caches under
-     * <em>different</em> names, and {@code @Cacheable("menuTree")} would resolve
-     * against whichever backend happened to be configured.
-     */
+    /** Assembled menu tree. Shared by all cache-manager branches. */
     String MENU_TREE_CACHE = "menuTree";
 
     /**
      * Active sensitive words, and the automaton built from them.
      *
      * <p>
-     * Registered explicitly in both {@code CacheConfig} branches (ISS-016): a
-     * dynamically created Caffeine cache never expires while Redis falls back to
-     * {@code cacheDefaults}, so leaving the name unregistered made the effective
-     * TTL depend on {@code cache.type}.
+     * Registered explicitly in both {@code CacheConfig} branches: a dynamically
+     * created Caffeine cache never expires while Redis falls back to
+     * {@code cacheDefaults}, so the effective TTL would otherwise depend on
+     * {@code cache.type}.
      */
     String SENSITIVE_WORDS_CACHE = "sensitive:words";
 }

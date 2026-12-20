@@ -85,10 +85,11 @@ public class UserServiceImpl implements UserService {
     private final PasswordResetService passwordResetService;
 
     private final RegisterProperties registerProperties;
+    private final CryptoUtil cryptoUtil;
 
     public UserServiceImpl(UserMapper userMapper, AccountMapper accountMapper, IdentityService identityService,
         SortValidator sortValidator, GroupMapper groupMapper, PasswordResetService passwordResetService,
-        RegisterProperties registerProperties) {
+        RegisterProperties registerProperties, CryptoUtil cryptoUtil) {
         this.userMapper = userMapper;
         this.accountMapper = accountMapper;
         this.identityService = identityService;
@@ -96,9 +97,9 @@ public class UserServiceImpl implements UserService {
         this.groupMapper = groupMapper;
         this.passwordResetService = passwordResetService;
         this.registerProperties = registerProperties;
+        this.cryptoUtil = cryptoUtil;
     }
 
-    // ========== Query operations ==========
 
     @Override
     public SysUser findByIdentityAndType(String identity, AuthType authType) {
@@ -171,7 +172,6 @@ public class UserServiceImpl implements UserService {
         return view;
     }
 
-    // ========== Write operations ==========
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -210,7 +210,7 @@ public class UserServiceImpl implements UserService {
         account.setUserId(user.getId());
         account.setIdentity(param.getUsername());
         account.setAuthType(AuthType.PASSWORD);
-        account.setCredential(new PasswordCredential(CryptoUtil.bcryptEncrypt(param.getPassword())));
+        account.setCredential(new PasswordCredential(cryptoUtil.bcryptEncrypt(param.getPassword())));
         account.setStatus(PasswordStatus.ENABLE.getCode());
         accountMapper.create(account);
 

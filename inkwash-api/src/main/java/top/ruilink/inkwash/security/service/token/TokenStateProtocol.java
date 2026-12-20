@@ -30,8 +30,8 @@ import top.ruilink.inkwash.security.jwt.JwtProperties;
  * It sits directly on top of the generic {@link CacheService} and owns every
  * {@code jwt:} state key, the TTL floors and the CAS sequence used by the token
  * lifecycle (refresh rotation, reuse detection, blacklist, per-user revocation).
- * Callers such as {@code TokenServiceImpl} only delegate here; they no longer
- * know any cache key or TTL arithmetic.
+ * Callers such as {@code TokenServiceImpl} only delegate here and do not handle
+ * cache keys or TTL arithmetic.
  * </p>
  */
 public class TokenStateProtocol {

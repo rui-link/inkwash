@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.advice.ProblemDetailBuilder;
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 import top.ruilink.inkwash.base.support.mask.MaskUtil;
+import top.ruilink.inkwash.base.web.ClientInfoUtil;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -101,7 +102,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             limit = properties.getCodeIp();
             bucketType = "code-ip";
         }
-        String ip = clientIp(request);
+        String ip = ClientInfoUtil.getClientIp(request);
 
         boolean allowed = rateLimiterService.tryConsume("rl:" + bucketType + ":" + ip, limit.getCount(),
             limit.getDurationSeconds());
@@ -126,11 +127,4 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         return false;
     }
 
-    private String clientIp(HttpServletRequest request) {
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        return request.getRemoteAddr();
-    }
 }

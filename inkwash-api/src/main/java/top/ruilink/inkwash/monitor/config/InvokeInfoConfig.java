@@ -32,7 +32,7 @@ import org.springframework.validation.annotation.Validated;
  * <p>Currently used only by the operation-journal write path.
  *
  * <p>
- * <b>Back-pressure note (ISS-042).</b> The rejection policy is
+ * <b>Back-pressure note.</b> The rejection policy is
  * {@link ThreadPoolExecutor.CallerRunsPolicy}: when both {@code maxPoolSize}
  * and {@code queueCapacity} are exhausted, the task runs on the
  * <em>calling</em> thread. For audit that is the desired trade-off — an

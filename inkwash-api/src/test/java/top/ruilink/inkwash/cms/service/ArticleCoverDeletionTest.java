@@ -57,7 +57,7 @@ import top.ruilink.inkwash.security.adapter.SysUserDetails;
 import top.ruilink.inkwash.system.domain.SysUser;
 
 /**
- * Guards the cover-file deletion ordering introduced by ISS-050.
+ * Guards the cover-file deletion ordering.
  *
  * <p>
  * The bug being pinned down: the cover was unlinked from storage

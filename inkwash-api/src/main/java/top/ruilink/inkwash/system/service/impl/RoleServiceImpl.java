@@ -68,7 +68,6 @@ public class RoleServiceImpl implements RoleService {
         this.sortValidator = sortValidator;
     }
 
-    // ========== Query operations ==========
 
     @Override
     public SysRole getById(Integer roleId) {
@@ -100,7 +99,6 @@ public class RoleServiceImpl implements RoleService {
         return RoleConverter.toRoleDetailView(role, permissions);
     }
 
-    // ========== Write operations ==========
 
     @Override
     @Transactional(rollbackFor = Exception.class)

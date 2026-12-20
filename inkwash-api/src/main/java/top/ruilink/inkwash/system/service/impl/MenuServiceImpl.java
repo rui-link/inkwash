@@ -71,7 +71,6 @@ public class MenuServiceImpl implements MenuService {
         this.sortValidator = sortValidator;
     }
 
-    // ========== Query operations ==========
 
     @Override
     public SysMenu getById(Long menuId) {
@@ -151,7 +150,6 @@ public class MenuServiceImpl implements MenuService {
         return result;
     }
 
-    // ========== Write operations ==========
 
     @Override
     @Transactional(rollbackFor = Exception.class)

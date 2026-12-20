@@ -113,6 +113,8 @@ class TrialLicenseVerificationSpec {
         assertEquals(LicenseData.LicenseType.TRIAL, data.getType());
         assertEquals("trial", data.getEdition());
         assertEquals(Integer.valueOf(10), data.getMaxUsers());
+        assertEquals(java.time.LocalDateTime.of(2036, 12, 31, 23, 59, 59), data.getExpirationDate(),
+            "随包试用授权的到期日应为 2036-12-31");
     }
 
     @Test

@@ -204,9 +204,6 @@ INSERT INTO sys_group_role (group_id, role_id) VALUES (4, 4);
 -- ============================================
 -- 6. Initialize Users (sys_user)
 -- ============================================
--- SECURITY: Default passwords MUST be changed on first login.
--- These are development-only defaults.
--- Note: Password will be bcrypt hashed
 INSERT INTO sys_user (id, nickname, realname, gender, avatar, phone, email, idtype, idcode, motto, birthDate, status, education, location, biography, creator, updater, create_time, update_time) VALUES
 	(1, 'system', '管理员', 1, '', '', 'system@ruilink.top', NULL, NULL, '天行健，君子以自强不息', NULL, 1, 0, '610100', '大学之道，在明明德，在亲民，在止于至善。知止而后有定，定而后能静，静而后能安，安而后能虑，虑而后能得。物有本末，事有终始。知所先后，则近道矣。', 1, 1, NOW(), NOW()),
 	(2, 'admin', '主管', 1, '', '', 'admin@ruilink.top', NULL, NULL, '地势坤，君子以厚德载物', NULL, 1, NULL, '610400', '夫君子之行，静以修身，俭以养德。非淡泊无以明志，非宁静无以致远。夫学须静也，才须学也，非学无以广才，非志无以成学。淫慢则不能励精，险躁则不能治性。\n年与时驰，意与日去，遂成枯落，多不接世，悲守穷庐，将复何及！', 1, 1, NOW(), NOW());

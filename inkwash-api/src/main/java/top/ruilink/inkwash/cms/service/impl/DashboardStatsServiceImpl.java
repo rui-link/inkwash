@@ -68,8 +68,8 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
 
         RangeSpec spec = resolveRange(range);
         List<Bucket> buckets = buildBuckets(spec);
-        Map<String, long[]> statuses = statusCounts(range, buckets, spec);
-        Map<String, long[]> published = publishedCounts(range, buckets, spec);
+        Map<String, long[]> statuses = statusCounts(buckets, spec);
+        Map<String, long[]> published = publishedCounts(buckets, spec);
         return buckets.stream().map(b -> {
             StatisticView.ArticleStatItem item = new StatisticView.ArticleStatItem();
             item.setTimeAxis(b.period);
@@ -89,8 +89,8 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
 
         RangeSpec spec = resolveRange(range);
         List<Bucket> buckets = buildBuckets(spec);
-        Map<String, long[]> users = userCounts(range, buckets, spec);
-        Map<String, long[]> authors = authorCounts(range, buckets, spec);
+        Map<String, long[]> users = userCounts(buckets, spec);
+        Map<String, long[]> authors = authorCounts(buckets, spec);
         return buckets.stream().map(b -> {
             StatisticView.UserStatItem item = new StatisticView.UserStatItem();
             item.setTimeAxis(b.period);
@@ -158,8 +158,8 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
     public StatisticView.MyArticleStats getMyArticleStats(StatisticRange range, Long userId) {
         RangeSpec spec = resolveRange(range);
         List<Bucket> buckets = buildBuckets(spec);
-        Map<String, long[]> counts = myStatusCounts(range, buckets, spec, userId);
-        Map<String, long[]> published = myPublishedCounts(range, buckets, spec, userId);
+        Map<String, long[]> counts = myStatusCounts(buckets, spec, userId);
+        Map<String, long[]> published = myPublishedCounts(buckets, spec, userId);
         StatisticView.MyArticleStats out = new StatisticView.MyArticleStats();
         out.setItems(buckets.stream().map(b -> {
             StatisticView.ArticleStatItem item = new StatisticView.ArticleStatItem();
@@ -192,9 +192,8 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         return summary;
     }
 
-    // ========== Assembly helpers ==========
 
-    private Map<String, long[]> statusCounts(StatisticRange range, List<Bucket> buckets, RangeSpec spec) {
+    private Map<String, long[]> statusCounts(List<Bucket> buckets, RangeSpec spec) {
         Map<String, long[]> map = emptyCounts(buckets, 4);
         Map<LocalDate, String> index = dayIndex(buckets);
         LocalDateTime start = spec.start().atStartOfDay();
@@ -215,7 +214,7 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         return map;
     }
 
-    private Map<String, long[]> publishedCounts(StatisticRange range, List<Bucket> buckets, RangeSpec spec) {
+    private Map<String, long[]> publishedCounts(List<Bucket> buckets, RangeSpec spec) {
         Map<String, long[]> map = emptyCounts(buckets, 1);
         Map<LocalDate, String> index = dayIndex(buckets);
         LocalDateTime start = spec.start().atStartOfDay();
@@ -229,7 +228,7 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         return map;
     }
 
-    private Map<String, long[]> myStatusCounts(StatisticRange range, List<Bucket> buckets, RangeSpec spec,
+    private Map<String, long[]> myStatusCounts(List<Bucket> buckets, RangeSpec spec,
         Long authorId) {
         Map<String, long[]> map = emptyCounts(buckets, 4);
         Map<LocalDate, String> index = dayIndex(buckets);
@@ -251,7 +250,7 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         return map;
     }
 
-    private Map<String, long[]> myPublishedCounts(StatisticRange range, List<Bucket> buckets, RangeSpec spec,
+    private Map<String, long[]> myPublishedCounts(List<Bucket> buckets, RangeSpec spec,
         Long authorId) {
         Map<String, long[]> map = emptyCounts(buckets, 1);
         Map<LocalDate, String> index = dayIndex(buckets);
@@ -273,7 +272,7 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
             authorId);
     }
 
-    private Map<String, long[]> userCounts(StatisticRange range, List<Bucket> buckets, RangeSpec spec) {
+    private Map<String, long[]> userCounts(List<Bucket> buckets, RangeSpec spec) {
         Map<String, long[]> map = emptyCounts(buckets, 1);
         Map<LocalDate, String> index = dayIndex(buckets);
         LocalDateTime start = spec.start().atStartOfDay();
@@ -287,7 +286,7 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         return map;
     }
 
-    private Map<String, long[]> authorCounts(StatisticRange range, List<Bucket> buckets, RangeSpec spec) {
+    private Map<String, long[]> authorCounts(List<Bucket> buckets, RangeSpec spec) {
         Map<String, long[]> map = emptyCounts(buckets, 1);
         Map<LocalDate, String> index = dayIndex(buckets);
         LocalDateTime start = spec.start().atStartOfDay();
@@ -425,7 +424,6 @@ public class DashboardStatsServiceImpl implements DashboardStatsService {
         return index;
     }
 
-    // ========== Role checks ==========
 
     private record RangeSpec(LocalDate start, LocalDate endExclusive, StatisticUnit unit, boolean closed,
         boolean monthAligned) {

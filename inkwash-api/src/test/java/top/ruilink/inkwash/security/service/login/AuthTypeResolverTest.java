@@ -152,7 +152,7 @@ class AuthTypeResolverTest {
         LoginStrategyFactory factory = factoryWith(
             new PasswordLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class),
                 mock(AccountService.class), mock(UserService.class), mock(IdentityService.class),
-                new CredentialProperties()),
+                new CredentialProperties(), mock(top.ruilink.inkwash.base.support.crypto.CryptoUtil.class)),
             new SmsLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class),
                 mock(UserService.class), mock(IdentityService.class), new RegisterProperties()),
             new QrCodeLoginStrategy(mock(CaptchaService.class), mock(AccountService.class), mock(UserService.class),

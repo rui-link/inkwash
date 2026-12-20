@@ -122,18 +122,12 @@ public interface InteractionMapper {
      * Ordering note shared by the three paged interaction queries.
      *
      * <p>
-     * They order by {@code create_time DESC, id DESC}. Before D-16 they ordered by
-     * {@code id DESC} only, which matched the javadoc by accident because the
-     * unique key {@code (article_id, actor_id)} means one row per pair: the
-     * surrogate key increases in step with the first interaction, so
-     * {@code id DESC} was a proxy for time. The proxy broke in one visible way —
-     * un-favouriting then re-favouriting an article left the row (and therefore its
-     * position) untouched, so the article never returned to the top.
-     *
-     * <p>
-     * {@code id DESC} is kept as a tiebreaker: {@code create_time} has one-second
-     * resolution on MySQL {@code DATETIME}, so same-second interactions would
-     * otherwise order non-deterministically across pages.
+     * They order by {@code create_time DESC, id DESC}: re-favouriting an article
+     * updates the existing row without changing its surrogate id, so ordering by
+     * id alone would not move it back to the top. {@code id DESC} is a tiebreaker
+     * because {@code create_time} has one-second resolution on MySQL
+     * {@code DATETIME} and same-second rows would otherwise paginate
+     * non-deterministically.
      */
 
     /**

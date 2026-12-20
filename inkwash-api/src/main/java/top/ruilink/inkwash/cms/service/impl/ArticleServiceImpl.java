@@ -80,7 +80,7 @@ public class ArticleServiceImpl implements ArticleService {
     private final FileUploadService fileUploadService;
     private final ApplicationEventPublisher eventPublisher;
     private final ArticleViewResolver articleViewResolver;
-    /** Injected so deleteArticle can cascade; see ISS-012. */
+    /** Injected so deleteArticle can cascade its related rows. */
     private final CommentMapper commentMapper;
     private final CommentInteractionMapper commentInteractionMapper;
     private final InteractionMapper interactionMapper;
@@ -175,12 +175,8 @@ public class ArticleServiceImpl implements ArticleService {
         String coverUrl = article.getCoverUrl();
 
         // Order matters: comment-interaction rows reference comments, so they must go
-        // first.
-        // Replies are stored flat (parent_id), so one statement per table covers the
-        // whole thread.
-        // Without these, cms_comment / cms_interaction accumulate one orphan row per
-        // (article, reader) pair and the "my favourites/likes" queries return deleted
-        // articles (ISS-012).
+        // first. Replies are stored flat (parent_id), so one statement per table
+        // covers the whole thread and avoids orphan rows.
         commentInteractionMapper.deleteByArticleId(articleId);
         commentMapper.deleteByArticleId(articleId);
         interactionMapper.deleteByArticleId(articleId);
@@ -191,22 +187,12 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     /**
-     * Removes the cover file only once the surrounding transaction has committed
-     * (ISS-050).
+     * Removes the cover file only once the surrounding transaction has committed.
      *
      * <p>
-     * Deleting the file inline, before the row deletions, made the two sides
-     * disagree in both directions: a later rollback left a live article row
-     * pointing at a file that no longer existed, and a failed file deletion left an
-     * orphan file behind after the row was gone. Registering an {@code afterCommit}
-     * callback removes the first failure mode entirely — a rollback simply never
-     * runs the callback, so the file stays with its article.
-     *
-     * <p>
-     * The second failure mode (a storage error <em>after</em> commit) cannot be
-     * undone by ordering, so it is logged at error level with both identifiers and
-     * left to a future compensation pass; see the residual note in
-     * {@code ISSUES.md}.
+     * An {@code afterCommit} callback keeps a rollback from leaving a live article
+     * row pointing at a deleted file. A storage error after commit cannot be
+     * undone by ordering, so it is logged with both identifiers for compensation.
      */
     private void deleteCoverAfterCommit(String coverUrl, Long articleId) {
         if (coverUrl == null || coverUrl.isEmpty()) {
@@ -252,12 +238,8 @@ public class ArticleServiceImpl implements ArticleService {
             .forAction(ArticleTransitionPolicy.Action.SUBMIT);
         ArticleTransitionPolicy.assertActorAllowed(transition, article, currentUserId, false);
 
-        // One read, not two: the matcher owns the word list it was built from, so
-        // resolving
-        // match indices through it can never mix snapshots (ISS-015). Fetching the list
-        // separately would let `words.get(idx)` return a different word, or blow up,
-        // when
-        // the cache was evicted between the two calls.
+        // The matcher owns the word list it was built from, so resolving match
+        // indices through it cannot mix snapshots if the cache is evicted mid-call.
         assertNoSensitiveWords(article);
 
         int expected = article.getStatus().getCode();

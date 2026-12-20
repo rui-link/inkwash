@@ -49,6 +49,7 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
     private final CaptchaService captchaService;
     private final LoginAttemptService loginAttemptService;
     private final CredentialProperties credentialConfig;
+    private final CryptoUtil cryptoUtil;
 
     /**
      * Pre-computed password hash for the timing-equal dummy verify on unknown
@@ -59,11 +60,12 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
 
     public PasswordLoginStrategy(CaptchaService captchaService, LoginAttemptService loginAttemptService,
         AccountService accountService, UserService userService, IdentityService identityService,
-        CredentialProperties credentialConfig) {
+        CredentialProperties credentialConfig, CryptoUtil cryptoUtil) {
         super(userService, accountService, identityService);
         this.captchaService = captchaService;
         this.loginAttemptService = loginAttemptService;
         this.credentialConfig = credentialConfig;
+        this.cryptoUtil = cryptoUtil;
     }
 
     @Override
@@ -98,7 +100,7 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
 
         SysAccount account = accountService.findByIdentityAndType(username, AuthType.PASSWORD);
         if (account == null) {
-            CryptoUtil.bcryptMatches(param.plainPassword(), DUMMY_HASH);
+            cryptoUtil.bcryptMatches(param.plainPassword(), DUMMY_HASH);
             throw new BusinessException("error.auth.password_error",
                 loginAttemptService.getRemainingAttempts(username));
         }
@@ -107,7 +109,7 @@ public class PasswordLoginStrategy extends AbstractLoginStrategy {
         if (cred == null) {
             throw new BusinessException("error.account.no_password");
         }
-        boolean verified = cred.verify(param.plainPassword());
+        boolean verified = cred.verify(param.plainPassword(), cryptoUtil);
 
         if (!verified) {
             loginAttemptService.recordLoginFailure(username);

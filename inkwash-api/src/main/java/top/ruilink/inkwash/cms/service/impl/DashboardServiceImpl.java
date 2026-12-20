@@ -57,7 +57,7 @@ public class DashboardServiceImpl implements DashboardService {
         dashboard.setMyAgrees(interactionMapper.countAgreesByUser(userId));
         dashboard.setAgreesReceived(interactionMapper.countAgreesReceived(userId));
         dashboard.setFavoritesReceived(interactionMapper.countFavoritesReceived(userId));
-        dashboard.setCommentsReceived(commentMapper.countDistinctArticlesByCommenter(userId));
+        dashboard.setCommentsReceived(commentMapper.countReceivedByAuthor(userId));
         return dashboard;
     }
 

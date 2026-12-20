@@ -48,6 +48,7 @@ inkwash-api/uploads/
 .settings/
 .classpath
 .project
+.workbuddy/
 .factorypath
 *.class
 .DS_Store

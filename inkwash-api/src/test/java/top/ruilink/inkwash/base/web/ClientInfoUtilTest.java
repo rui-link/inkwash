@@ -172,8 +172,8 @@ class ClientInfoUtilTest {
         }
 
         @Test
-        void trustedProxyExactHost_usesFirstXffIp() {
-            ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10"));
+        void trustedProxyExactHost_skipsTrustedHopsFromRight() {
+            ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10", "10.0.0.1"));
             HttpServletRequest request = mock(HttpServletRequest.class);
             when(request.getRemoteAddr()).thenReturn("10.0.0.10");
             when(request.getHeader("X-Forwarded-For")).thenReturn("203.0.113.5, 10.0.0.1");
@@ -181,7 +181,26 @@ class ClientInfoUtilTest {
         }
 
         @Test
-        void trustedProxyCidr_usesFirstXffIp() {
+        void trustedProxy_ignoresForgedLeftmostXff() {
+            ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10"));
+            HttpServletRequest request = mock(HttpServletRequest.class);
+            when(request.getRemoteAddr()).thenReturn("10.0.0.10");
+            when(request.getHeader("X-Forwarded-For")).thenReturn("198.51.100.77, 203.0.113.5");
+            assertEquals("203.0.113.5", ClientInfoUtil.getClientIp(request));
+        }
+
+        @Test
+        void trustedProxyPrefersGatewayWrittenXRealIp() {
+            ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10"));
+            HttpServletRequest request = mock(HttpServletRequest.class);
+            when(request.getRemoteAddr()).thenReturn("10.0.0.10");
+            when(request.getHeader("X-Real-IP")).thenReturn("203.0.113.8");
+            when(request.getHeader("X-Forwarded-For")).thenReturn("198.51.100.77, 203.0.113.8");
+            assertEquals("203.0.113.8", ClientInfoUtil.getClientIp(request));
+        }
+
+        @Test
+        void trustedProxyCidr_usesRightmostUntrustedXffIp() {
             ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.0/8"));
             HttpServletRequest request = mock(HttpServletRequest.class);
             when(request.getRemoteAddr()).thenReturn("10.1.2.3");

@@ -37,7 +37,7 @@ import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 
 /**
- * Locks the {@code ArticleParam} contract for the update endpoint (ISS-030).
+ * Locks the {@code ArticleParam} contract for the update endpoint.
  *
  * <p>
  * The update endpoint takes the article id from the <em>path</em> and never

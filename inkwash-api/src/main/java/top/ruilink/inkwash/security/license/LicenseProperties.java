@@ -42,10 +42,8 @@ import java.util.List;
 public class LicenseProperties {
     /**
      * Base64-encoded X.509 RSA public key used to verify shipped licenses.
-     * Previously read through {@code @Value("${license.public-key:}")} inside
-     * {@code LicenseValidator}; this is now the single entry point for the
-     * whole license section. Empty by default so an unconfigured installation
-     * keeps failing closed.
+     * Single entry point for the license section; empty by default so an
+     * unconfigured installation keeps failing closed.
      */
     private String publicKey = "";
     /**

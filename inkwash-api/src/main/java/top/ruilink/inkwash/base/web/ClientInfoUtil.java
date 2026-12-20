@@ -49,6 +49,13 @@ public final class ClientInfoUtil {
     /**
      * Resolves the client IP, trusting proxy headers only for configured proxies to
      * avoid forged X-Forwarded-For.
+     *
+     * <p>
+     * {@code X-Real-IP} written by the trusted gateway ({@code $remote_addr})
+     * takes precedence because it cannot be spoofed by the client. When walking
+     * {@code X-Forwarded-For}, entries are scanned right-to-left and trusted proxy
+     * hops are skipped; taking the leftmost entry would trust a client-forged
+     * prefix appended by {@code $proxy_add_x_forwarded_for}.
      */
     public static String getClientIp(HttpServletRequest request) {
         if (request == null) {
@@ -58,17 +65,25 @@ public final class ClientInfoUtil {
         if (!isTrustedProxy(remoteAddr)) {
             return remoteAddr;
         }
-        String ip = request.getHeader("X-Forwarded-For");
-        if (isUnknown(ip)) {
-            ip = request.getHeader("Proxy-Client-IP");
+        String realIp = request.getHeader("X-Real-IP");
+        if (!isUnknown(realIp) && !realIp.contains(",")) {
+            return realIp.trim();
         }
-        if (isUnknown(ip)) {
-            ip = request.getHeader("X-Real-IP");
+        String xff = request.getHeader("X-Forwarded-For");
+        if (!isUnknown(xff)) {
+            String[] parts = xff.split(",");
+            for (int i = parts.length - 1; i >= 0; i--) {
+                String candidate = parts[i].trim();
+                if (!isUnknown(candidate) && !isTrustedProxy(candidate)) {
+                    return candidate;
+                }
+            }
         }
-        if (isUnknown(ip)) {
-            return remoteAddr;
+        String proxyClientIp = request.getHeader("Proxy-Client-IP");
+        if (!isUnknown(proxyClientIp) && !proxyClientIp.contains(",")) {
+            return proxyClientIp.trim();
         }
-        return ip.contains(",") ? ip.split(",")[0].trim() : ip;
+        return remoteAddr;
     }
 
     private static boolean isUnknown(String ip) {

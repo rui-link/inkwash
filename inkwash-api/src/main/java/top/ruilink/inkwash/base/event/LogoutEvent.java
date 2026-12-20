@@ -8,7 +8,7 @@ package top.ruilink.inkwash.base.event;
  * only ever records session <em>starts</em> and a login session is never closed
  * in the log, so the authentication trail cannot be reconstructed.
  * {@code mon_journal} deliberately does not cover this — the two tables have
- * separate responsibilities (see the design document, §6.2.1).
+ * separate responsibilities.
  *
  * <p>
  * Only the user id is carried: closing a session needs no more, and the logout

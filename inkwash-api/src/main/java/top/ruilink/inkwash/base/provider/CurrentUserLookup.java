@@ -26,10 +26,9 @@ import java.util.function.Supplier;
  * layer into the {@code base} current-user seam.
  *
  * <p>
- * One installed instance replaces the former family of per-rule installers:
- * {@code base} callers keep consuming the eight narrow getters, while every
- * decision rule (anonymous mapping, nickname fallback, authority checks) stays
- * owned by the installing layer.
+ * {@code base} callers consume the eight narrow getters, while every decision
+ * rule (anonymous mapping, nickname fallback, authority checks) stays owned by
+ * the installing layer.
  * </p>
  *
  * @author Dyllon

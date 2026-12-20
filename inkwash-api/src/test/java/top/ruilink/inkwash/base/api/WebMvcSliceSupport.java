@@ -119,8 +119,9 @@ public abstract class WebMvcSliceSupport {
          * {@code @Configuration} and therefore outside the MVC slice.
          */
         @Bean
-        OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties authCookieConfig) {
-            return new OriginCheckCsrfFilter(corsConfig, authCookieConfig);
+        OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties authCookieConfig,
+            tools.jackson.databind.json.JsonMapper jsonMapper) {
+            return new OriginCheckCsrfFilter(corsConfig, authCookieConfig, jsonMapper);
         }
     }
 }
