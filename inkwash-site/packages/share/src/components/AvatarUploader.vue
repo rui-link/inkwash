@@ -50,7 +50,6 @@ import { ElMessage } from 'element-plus';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import 'cropperjs/dist/cropper.css';
 import UserAvatar from './UserAvatar.vue';
 
 // v-model 单源绑定 (review vue#10)：defineModel 取代手写
@@ -109,20 +108,20 @@ function onFileSelected(event) {
 function initCropper() {
   if (!cropImg.value) return;
   destroyCropper();
-  cropper = new Cropper(cropImg.value, {
-    aspectRatio: 1,
-    viewMode: 1,
-    autoCropArea: 1,
-    responsive: true,
-  });
+  cropper = new Cropper(cropImg.value);
+  const selection = cropper.getCropperSelection();
+  if (selection) {
+    selection.aspectRatio = 1;
+  }
 }
 
-function confirmCrop() {
+async function confirmCrop() {
   if (!cropper || !currentFile) return;
-  const canvas = cropper.getCroppedCanvas({
+  const selection = cropper.getCropperSelection();
+  if (!selection) return;
+  const canvas = await selection.$toCanvas({
     width: 256,
     height: 256,
-    imageSmoothingQuality: 'high',
   });
   canvas.toBlob((blob) => {
     if (!blob) return;
@@ -174,6 +173,11 @@ onBeforeUnmount(() => {
 .crop-container {
   width: 100%;
   height: 320px;
+}
+
+.crop-container :deep(cropper-canvas) {
+  width: 100%;
+  height: 100%;
 }
 
 .crop-container img {

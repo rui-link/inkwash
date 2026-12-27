@@ -6,14 +6,14 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.1</version>
 		<relativePath /> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>top.ruilink</groupId>
 	<artifactId>inkwash</artifactId>
 	<version>0.5.3</version>
 	<name>Inkwash</name>
-	<description>Inkwash 水墨管理系统的后端服务模块，基于 Spring Boot 4.1.x + MyBatis 实现的
+	<description>Inkwash 水墨管理系统的后端服务模块，基于 Spring Boot 4.2.x + MyBatis 实现的
 		RESTful API 与权限、License 等基础能力</description>
 	<url />
 	<licenses>
@@ -108,22 +108,22 @@
 		<dependency>
 			<groupId>com.google.zxing</groupId>
 			<artifactId>core</artifactId>
-			<version>3.5.4</version>
+			<version>3.6.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.google.zxing</groupId>
 			<artifactId>javase</artifactId>
-			<version>3.5.4</version>
+			<version>3.6.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.bucket4j</groupId>
 			<artifactId>bucket4j_jdk17-core</artifactId>
-			<version>8.22.0</version>
+			<version>8.23.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.icegreen</groupId>
 			<artifactId>greenmail</artifactId>
-			<version>2.1.13</version>
+			<version>2.1.18</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -211,7 +211,7 @@
 		<dependency>
 			<groupId>com.tngtech.archunit</groupId>
 			<artifactId>archunit-junit5</artifactId>
-			<version>1.4.1</version>
+			<version>1.5.1</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -328,7 +328,7 @@
 							<additionalProperties>
 								<short.name>水墨</short.name>
 								<formal.name>水墨管理系统</formal.name>
-								<description>水墨管理系统（Inkwash）：基于Spring Boot 4.1.x
+								<description>水墨管理系统（Inkwash）：基于Spring Boot 4.2.x
 									+ MyBatis 后端与 Vue3 + ElementPlus 前端的全栈应用管理系统</description>
 								<author>Dyllon</author>
 								<copyright>&#169;2026 ruilink team，版权所有</copyright>
