@@ -2,6 +2,22 @@
 
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式。
 
+## [0.6.1] - 2027-01-01
+
+### 变更
+
+- 版本号统一更新至 0.6.1，同步更新 Maven、pnpm workspace、Compose 镜像标签与文档中的版本引用。
+- 后端与 CLI 升级至 Spring Boot 4.2.1，同步升级 ZXing、Bucket4j、GreenMail、ArchUnit 及前端依赖。
+- 重设计五套主题（朱砂印、天青瓷、竹影、金秋、玄墨），各自采用独立版式与纹样；玄墨对齐深色主题规范，正文对比度满足 WCAG 4.5:1，焦点可见并尊重减少动态效果偏好。
+- Java 代码中无命名冲突的完整路径类名统一改为 `import`，仅保留确有冲突的全限定名，并清理未使用的导入。
+- 按项目格式化规则统一整理 Java、JS 与样式代码格式。
+
+### 修复
+
+- `OAuth2UserAdapter` 改用 `RestClient` 获取 GitHub 已验证邮箱，移除已弃用的 `RestTemplate`。
+- `PasswordEncoderConfigTest` 改为按参数类型获取构造器，消除构造器泛型强转的 unchecked 警告。
+- 修复 `pnpm lint` 报错：移除未使用的 `statSync` 导入，为 `refresh.spec.js` 中的异步 `rejects` 断言补齐 `await`。
+
 ## [0.5.3] - 2026-12-20
 
 ### 新增

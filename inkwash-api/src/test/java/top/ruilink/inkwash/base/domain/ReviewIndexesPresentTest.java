@@ -72,8 +72,7 @@ class ReviewIndexesPresentTest {
         for (String file : List.of("mysql-schema.sql", "h2-schema.sql")) {
             String sql = readSchema(file);
             for (String table : List.of("sys_account", "sys_notice", "mon_login_info", "cms_article_term")) {
-                assertTrue(Pattern
-                    .compile("CREATE TABLE (?:IF NOT EXISTS )?" + table + " \\(").matcher(sql).find(),
+                assertTrue(Pattern.compile("CREATE TABLE (?:IF NOT EXISTS )?" + table + " \\(").matcher(sql).find(),
                     () -> file + " 缺少建表定义: " + table);
             }
         }

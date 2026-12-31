@@ -500,8 +500,7 @@ class InteractionServiceTest {
         void pagedQueriesSortByCreateTimeThenId() throws NoSuchMethodException {
             for (String method : List.of("selectFavoriteArticleIdsPaged", "selectAverseArticleIdsPaged",
                 "selectAgreeArticleIdsPaged")) {
-                Select select = InteractionMapper.class
-                    .getMethod(method, Long.class, int.class, int.class)
+                Select select = InteractionMapper.class.getMethod(method, Long.class, int.class, int.class)
                     .getAnnotation(Select.class);
 
                 assertNotNull(select, method + " 缺少 @Select");

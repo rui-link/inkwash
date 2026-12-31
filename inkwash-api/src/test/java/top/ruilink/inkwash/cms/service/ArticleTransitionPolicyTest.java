@@ -97,8 +97,8 @@ class ArticleTransitionPolicyTest {
                 false, "error.article.resubmit_requires_rejected", ArticleStatus.PENDING, true);
             assertTransition(ArticleTransitionPolicy.Action.APPROVE, ArticleStatus.PENDING, ArticleStatus.APPROVED,
                 false, "error.article.review_requires_pending", ArticleStatus.APPROVED, true);
-            assertTransition(ArticleTransitionPolicy.Action.REJECT, ArticleStatus.PENDING, ArticleStatus.REJECTED,
-                true, "error.article.review_requires_pending", ArticleStatus.REJECTED, true);
+            assertTransition(ArticleTransitionPolicy.Action.REJECT, ArticleStatus.PENDING, ArticleStatus.REJECTED, true,
+                "error.article.review_requires_pending", ArticleStatus.REJECTED, true);
             assertTransition(ArticleTransitionPolicy.Action.PUBLISH, ArticleStatus.APPROVED, ArticleStatus.PUBLISHED,
                 false, "error.article.publish_requires_approved", ArticleStatus.PUBLISHED, false);
             assertTransition(ArticleTransitionPolicy.Action.RETRACT, ArticleStatus.PUBLISHED, ArticleStatus.RETRACTED,

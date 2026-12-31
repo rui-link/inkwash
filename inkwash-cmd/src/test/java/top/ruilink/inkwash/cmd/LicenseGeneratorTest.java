@@ -49,13 +49,11 @@ class LicenseGeneratorTest {
 
         // Decode the envelope, rewrite the holder inside the signed content,
         // re-encode everything with the original signature left in place.
-        String envelopeJson = new String(Base64.getDecoder().decode(license.trim()),
-            StandardCharsets.UTF_8);
+        String envelopeJson = new String(Base64.getDecoder().decode(license.trim()), StandardCharsets.UTF_8);
         int contentStart = envelopeJson.indexOf("\"content\":\"") + "\"content\":\"".length();
         int contentEnd = envelopeJson.indexOf('"', contentStart);
         String contentB64 = envelopeJson.substring(contentStart, contentEnd);
-        String contentJson = new String(Base64.getDecoder().decode(contentB64),
-            StandardCharsets.UTF_8);
+        String contentJson = new String(Base64.getDecoder().decode(contentB64), StandardCharsets.UTF_8);
         assertTrue(contentJson.contains("\"holder\":\"Test Holder\""),
             "tamper fixture assumes the serialized holder field, got: " + contentJson);
         String tamperedContentJson = contentJson.replace("Test Holder", "Evil Holder");

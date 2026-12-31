@@ -76,20 +76,15 @@ class AuthServiceSmsRateLimitTest {
         jwtProperties.setHeader("Authorization");
         jwtProperties.setTokenPrefix("Bearer");
         AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
-        SmsSenderProvider sender = mock(
-            SmsSenderProvider.class);
+        SmsSenderProvider sender = mock(SmsSenderProvider.class);
         when(sender.isConfigured()).thenReturn(true);
         @SuppressWarnings("unchecked")
-        ObjectProvider<SmsSenderProvider> provider = mock(
-            ObjectProvider.class);
+        ObjectProvider<SmsSenderProvider> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(sender);
-        service = new AuthServiceImpl(captchaService, tokenService, accountService,
-            eventPublisher, userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion,
-            cookieService,
+        service = new AuthServiceImpl(captchaService, tokenService, accountService, eventPublisher, userService,
+            identityService, passwordPolicyService, loginStrategyFactory, loginCompletion, cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
-            new RateLimitProperties(), qrEventSinkAdapter,
-            new CryptoUtil(
-                new BCryptPasswordEncoder()), provider);
+            new RateLimitProperties(), qrEventSinkAdapter, new CryptoUtil(new BCryptPasswordEncoder()), provider);
     }
 
     private SmsCodeParam param() {

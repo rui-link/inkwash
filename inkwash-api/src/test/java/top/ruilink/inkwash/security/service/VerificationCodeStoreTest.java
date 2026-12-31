@@ -153,7 +153,7 @@ class VerificationCodeStoreTest {
         for (int i = 0; i < threads; i++) {
             Thread t = new Thread(() -> {
                 ready.countDown();
-                try { 
+                try {
                     start.await();
                     if (store.verify("phone-1", "123456")) {
                         successCount.incrementAndGet();

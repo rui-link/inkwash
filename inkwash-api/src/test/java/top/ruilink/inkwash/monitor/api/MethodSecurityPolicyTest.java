@@ -87,11 +87,10 @@ class MethodSecurityPolicyTest {
     void noticePersonalEndpoints_requireAuthenticated() throws Exception {
         assertEquals("isAuthenticated()",
             NoticeController.class.getMethod("unreadCount").getAnnotation(PreAuthorize.class).value());
-        assertEquals("isAuthenticated()",
-            NoticeController.class.getMethod("markRead", NoticeReadParam.class)
-                .getAnnotation(PreAuthorize.class).value());
-        assertEquals("isAuthenticated()", NoticeController.class.getMethod("deleteOwn", List.class)
+        assertEquals("isAuthenticated()", NoticeController.class.getMethod("markRead", NoticeReadParam.class)
             .getAnnotation(PreAuthorize.class).value());
+        assertEquals("isAuthenticated()",
+            NoticeController.class.getMethod("deleteOwn", List.class).getAnnotation(PreAuthorize.class).value());
         assertEquals("isAuthenticated()",
             NoticeController.class.getMethod("clearOwn").getAnnotation(PreAuthorize.class).value());
     }

@@ -64,14 +64,13 @@ class LicenseInterceptorExpirationCacheTest {
     }
 
     private static LicenseData licenseData(LocalDateTime expirationDate) {
-        return new LicenseData("Inkwash", "Holder", "h@example.com", LocalDateTime.now().minusDays(1),
-            expirationDate, null, LicenseData.LicenseType.TRIAL, 10, "trial", null, List.of("system"), 1);
+        return new LicenseData("Inkwash", "Holder", "h@example.com", LocalDateTime.now().minusDays(1), expirationDate,
+            null, LicenseData.LicenseType.TRIAL, 10, "trial", null, List.of("system"), 1);
     }
 
     private static LicenseValidator.LicenseVerifyResult valid(LocalDateTime expirationDate) {
-        return LicenseValidator.LicenseVerifyResult.builder().success(true)
-            .status(LicenseValidator.VerifyStatus.VALID).message("License is valid")
-            .licenseData(licenseData(expirationDate)).build();
+        return LicenseValidator.LicenseVerifyResult.builder().success(true).status(LicenseValidator.VerifyStatus.VALID)
+            .message("License is valid").licenseData(licenseData(expirationDate)).build();
     }
 
     @Test
@@ -80,8 +79,8 @@ class LicenseInterceptorExpirationCacheTest {
         LocalDateTime expiration = LocalDateTime.now().plusMinutes(10);
         when(validator.getConfiguredLicense()).thenReturn("license");
         when(validator.verify(anyString(), anyString())).thenReturn(valid(expiration));
-        when(tierService.checkAccess(any(), anyString())).thenReturn(new TierService.TierCheckResult(
-            true, false, 1, 10, "trial", List.of("system")));
+        when(tierService.checkAccess(any(), anyString()))
+            .thenReturn(new TierService.TierCheckResult(true, false, 1, 10, "trial", List.of("system")));
 
         assertTrue(interceptor.preHandle(new MockHttpServletRequest("POST", "/api/system/users"),
             new MockHttpServletResponse(), new Object()));
@@ -103,8 +102,8 @@ class LicenseInterceptorExpirationCacheTest {
     void permanentLicenseUsesConfiguredTtl() throws Exception {
         when(validator.getConfiguredLicense()).thenReturn("license");
         when(validator.verify(anyString(), anyString())).thenReturn(valid(null));
-        when(tierService.checkAccess(any(), anyString())).thenReturn(new TierService.TierCheckResult(
-            true, false, 1, 10, "trial", List.of("system")));
+        when(tierService.checkAccess(any(), anyString()))
+            .thenReturn(new TierService.TierCheckResult(true, false, 1, 10, "trial", List.of("system")));
 
         assertTrue(interceptor.preHandle(new MockHttpServletRequest("POST", "/api/system/users"),
             new MockHttpServletResponse(), new Object()));

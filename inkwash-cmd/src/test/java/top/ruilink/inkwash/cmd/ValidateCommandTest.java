@@ -191,14 +191,12 @@ class ValidateCommandTest {
             "expirationDate is enforced, no recorded-only note expected");
 
         var keys = new LicenseKeyManager(Files.readString(priv).trim(), null);
-        var expired = LicenseData.builder().subject("Inkwash").holder("Acme")
-            .email("a@example.com").issuedDate(LocalDateTime.now().minusDays(2))
-            .expirationDate(LocalDateTime.now().minusDays(1))
-            .type(LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial")
-            .modules(List.of("system")).version(1).build();
+        var expired = LicenseData.builder().subject("Inkwash").holder("Acme").email("a@example.com")
+            .issuedDate(LocalDateTime.now().minusDays(2)).expirationDate(LocalDateTime.now().minusDays(1))
+            .type(LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial").modules(List.of("system")).version(1)
+            .build();
         Path expiredLic = dir.resolve("expired.dat");
-        Files.writeString(expiredLic,
-            new LicenseGenerator(keys).generateLicense(expired));
+        Files.writeString(expiredLic, new LicenseGenerator(keys).generateLicense(expired));
 
         RunResult expiredResult = run(new ValidateCommand(), "--license", expiredLic.toString(), "--public-key-file",
             pub.toString());
@@ -210,8 +208,7 @@ class ValidateCommandTest {
 
     /** The fingerprint validate must print, computed from the public key PEM. */
     private static String expectedFingerprint(Path publicKeyPem) throws Exception {
-        var keyManager = new LicenseKeyManager(null,
-            Files.readString(publicKeyPem).trim());
+        var keyManager = new LicenseKeyManager(null, Files.readString(publicKeyPem).trim());
         byte[] encoded = keyManager.getPublicKey().getEncoded();
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(encoded);
         StringBuilder sb = new StringBuilder(64);

@@ -98,10 +98,8 @@ class ResultViewProjectionTest {
         new Expected(ArticleController.class, "getArticle", ResultView.Full.class, new Class<?>[] { Long.class }),
         new Expected(GroupController.class, "getGroup", ResultView.Detail.class, new Class<?>[] { Integer.class }),
         new Expected(RoleController.class, "getRole", ResultView.Detail.class, new Class<?>[] { Integer.class }),
-        new Expected(UserController.class, "listUsers", ResultView.Detail.class,
-            new Class<?>[] { UserQuery.class }),
-        new Expected(MenuController.class, "listMenus", ResultView.Detail.class,
-            new Class<?>[] { MenuQuery.class }),
+        new Expected(UserController.class, "listUsers", ResultView.Detail.class, new Class<?>[] { UserQuery.class }),
+        new Expected(MenuController.class, "listMenus", ResultView.Detail.class, new Class<?>[] { MenuQuery.class }),
         new Expected(PermissionController.class, "listPermissions", ResultView.Detail.class,
             new Class<?>[] { PermissionQuery.class }));
 

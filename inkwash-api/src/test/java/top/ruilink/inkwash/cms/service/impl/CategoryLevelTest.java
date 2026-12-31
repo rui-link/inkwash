@@ -177,10 +177,10 @@ class CategoryLevelTest {
     @Test
     @DisplayName("Mapper 的 insert/update 都持久化 level")
     void mapperPersistsLevel() throws NoSuchMethodException {
-        String insert = String.join(" ", CategoryMapper.class.getMethod("insert", Category.class)
-            .getAnnotation(Insert.class).value());
-        String update = String.join(" ", CategoryMapper.class.getMethod("update", Category.class)
-            .getAnnotation(Update.class).value());
+        String insert = String.join(" ",
+            CategoryMapper.class.getMethod("insert", Category.class).getAnnotation(Insert.class).value());
+        String update = String.join(" ",
+            CategoryMapper.class.getMethod("update", Category.class).getAnnotation(Update.class).value());
 
         Assertions.assertTrue(insert.contains("level"), "INSERT 必须写入 level: " + insert);
         Assertions.assertTrue(insert.contains("#{level}"), insert);
@@ -195,8 +195,7 @@ class CategoryLevelTest {
 
         Assertions.assertTrue(sql.contains(CategoryMapper.COLUMNS), sql);
         Assertions.assertTrue(CategoryMapper.COLUMNS.contains("level"), "COLUMNS 常量必须含 level");
-        Assertions.assertFalse(CategoryMapper.COLUMNS.contains("sort"),
-            "sort 列已删除，不应再出现在 COLUMNS 中");
+        Assertions.assertFalse(CategoryMapper.COLUMNS.contains("sort"), "sort 列已删除，不应再出现在 COLUMNS 中");
     }
 
     @Nested
@@ -211,8 +210,7 @@ class CategoryLevelTest {
             when(categoryMapper.selectById(3L)).thenReturn(category(3, 2, 3));
             when(categoryMapper.selectById(2L)).thenReturn(category(2, 1, 2));
 
-            var ex = Assertions.assertThrows(
-                BusinessException.class,
+            var ex = Assertions.assertThrows(BusinessException.class,
                 () -> categoryService.updateCategory(1L, param(3)));
 
             assertEquals("error.category.cycle", ex.getMessageKey());
@@ -224,8 +222,7 @@ class CategoryLevelTest {
         void updateCategory_into_self_rejected() {
             when(categoryMapper.selectById(1L)).thenReturn(category(1, 0, 1));
 
-            var ex = Assertions.assertThrows(
-                BusinessException.class,
+            var ex = Assertions.assertThrows(BusinessException.class,
                 () -> categoryService.updateCategory(1L, param(1)));
 
             assertEquals("error.category.cycle", ex.getMessageKey());

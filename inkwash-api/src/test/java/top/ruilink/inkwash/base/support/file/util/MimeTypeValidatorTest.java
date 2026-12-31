@@ -137,15 +137,17 @@ class MimeTypeValidatorTest {
     void contentSignatures() {
         assertDoesNotThrow(() -> MimeTypeValidator.validateContent("png",
             new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }));
-        assertDoesNotThrow(() -> MimeTypeValidator.validateContent("jpg", new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF }));
-        assertDoesNotThrow(() -> MimeTypeValidator.validateContent("pdf", "%PDF-1.7".getBytes(StandardCharsets.US_ASCII)));
+        assertDoesNotThrow(
+            () -> MimeTypeValidator.validateContent("jpg", new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF }));
+        assertDoesNotThrow(
+            () -> MimeTypeValidator.validateContent("pdf", "%PDF-1.7".getBytes(StandardCharsets.US_ASCII)));
         assertDoesNotThrow(() -> MimeTypeValidator.validateContent("docx", new byte[] { 0x50, 0x4B, 0x03, 0x04 }));
         assertThrows(BusinessException.class, () -> MimeTypeValidator.validateContent("png",
             "<html><script>x</script></html>".getBytes(StandardCharsets.UTF_8)));
-        assertThrows(BusinessException.class, () -> MimeTypeValidator.validateContent("pdf",
-            new byte[] { 0x50, 0x4B, 0x03, 0x04 }));
+        assertThrows(BusinessException.class,
+            () -> MimeTypeValidator.validateContent("pdf", new byte[] { 0x50, 0x4B, 0x03, 0x04 }));
         assertThrows(BusinessException.class, () -> MimeTypeValidator.validateContent("zip", new byte[0]));
-        assertDoesNotThrow(() -> MimeTypeValidator.validateContent("txt",
-            "plain text".getBytes(StandardCharsets.UTF_8)));
+        assertDoesNotThrow(
+            () -> MimeTypeValidator.validateContent("txt", "plain text".getBytes(StandardCharsets.UTF_8)));
     }
 }

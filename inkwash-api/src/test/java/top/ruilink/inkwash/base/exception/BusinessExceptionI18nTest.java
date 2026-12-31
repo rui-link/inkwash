@@ -136,8 +136,7 @@ class BusinessExceptionI18nTest {
 
     @Test
     void httpStatusAndCodeArePreserved() {
-        BusinessException ex = new BusinessException(HttpStatus.NOT_FOUND, 42,
-            "error.article.not_found");
+        BusinessException ex = new BusinessException(HttpStatus.NOT_FOUND, 42, "error.article.not_found");
 
         assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
         assertEquals(42, ex.getCode());

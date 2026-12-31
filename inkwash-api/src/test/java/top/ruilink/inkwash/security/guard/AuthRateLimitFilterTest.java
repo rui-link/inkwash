@@ -23,8 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 import top.ruilink.inkwash.base.web.ClientInfoUtil;
 
 /**
- * 认证端点 HTTP 层限流：超出配额返回 429 + Retry-After，
- * GET 请求不受影响。
+ * 认证端点 HTTP 层限流：超出配额返回 429 + Retry-After， GET 请求不受影响。
  */
 @DisplayName("AuthRateLimitFilter 429 语义")
 class AuthRateLimitFilterTest {
@@ -90,14 +89,14 @@ class AuthRateLimitFilterTest {
             mockMvc.perform(post("/api/auth/login").with(request -> {
                 request.setRemoteAddr("9.9.9.9");
                 return request;
-            }).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(result -> assertEquals(200,
-                result.getResponse().getStatus()));
+            }).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
         }
         mockMvc.perform(post("/api/auth/login").with(request -> {
             request.setRemoteAddr("8.8.8.8");
             return request;
-        }).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(result -> assertEquals(200,
-            result.getResponse().getStatus()));
+        }).contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
     }
 
     @Test
@@ -106,9 +105,9 @@ class AuthRateLimitFilterTest {
         for (int i = 0; i < 11; i++) {
             final int attempt = i;
             final String spoofedIp = "203.0.113." + i;
-            mockMvc.perform(post("/api/auth/login")
-                .header("X-Real-IP", spoofedIp)
-                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            mockMvc
+                .perform(post("/api/auth/login").header("X-Real-IP", spoofedIp).contentType(MediaType.APPLICATION_JSON)
+                    .content("{}"))
                 .andExpect(result -> assertEquals(attempt < 10 ? 200 : 429, result.getResponse().getStatus()));
         }
     }
@@ -119,23 +118,17 @@ class AuthRateLimitFilterTest {
         ClientInfoUtil.setTrustedProxies(Set.of("10.0.0.10"));
         for (int i = 0; i < 10; i++) {
             final int idx = i;
-            mockMvc.perform(post("/api/auth/login")
-                .with(request -> {
-                    request.setRemoteAddr("10.0.0.10");
-                    return request;
-                })
-                .header("X-Real-IP", "203.0.113.5")
-                .header("X-Forwarded-For", "198.51.100." + idx + ", 203.0.113.5")
+            mockMvc.perform(post("/api/auth/login").with(request -> {
+                request.setRemoteAddr("10.0.0.10");
+                return request;
+            }).header("X-Real-IP", "203.0.113.5").header("X-Forwarded-For", "198.51.100." + idx + ", 203.0.113.5")
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
         }
-        mockMvc.perform(post("/api/auth/login")
-            .with(request -> {
-                request.setRemoteAddr("10.0.0.10");
-                return request;
-            })
-            .header("X-Real-IP", "203.0.113.5")
-            .header("X-Forwarded-For", "198.51.100.99, 203.0.113.5")
+        mockMvc.perform(post("/api/auth/login").with(request -> {
+            request.setRemoteAddr("10.0.0.10");
+            return request;
+        }).header("X-Real-IP", "203.0.113.5").header("X-Forwarded-For", "198.51.100.99, 203.0.113.5")
             .contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(result -> assertEquals(429, result.getResponse().getStatus()));
     }
@@ -151,12 +144,12 @@ class AuthRateLimitFilterTest {
             .build();
 
         for (int i = 0; i < 2; i++) {
-            qrMockMvc.perform(get("/api/auth/qr/code")).andExpect(
-                result -> assertEquals(200, result.getResponse().getStatus()));
+            qrMockMvc.perform(get("/api/auth/qr/code"))
+                .andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
             qrMockMvc.perform(post("/api/auth/qr/exchange").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
         }
-        qrMockMvc.perform(get("/api/auth/qr/code")).andExpect(
-            result -> assertEquals(429, result.getResponse().getStatus()));
+        qrMockMvc.perform(get("/api/auth/qr/code"))
+            .andExpect(result -> assertEquals(429, result.getResponse().getStatus()));
     }
 }

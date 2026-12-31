@@ -11,9 +11,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 构建守卫：h2 与 h2console 只允许出现在 Maven profile（dev-deps）内，
- * 生产 JAR 不得携带内存数据库。直接扫描 pom.xml 文本——依赖坐标的位置
- * 是构建期事实，运行期反射看不出来。
+ * 构建守卫：h2 与 h2console 只允许出现在 Maven profile（dev-deps）内， 生产 JAR 不得携带内存数据库。直接扫描
+ * pom.xml 文本——依赖坐标的位置 是构建期事实，运行期反射看不出来。
  */
 @DisplayName("生产依赖守卫：H2 只能在 dev-deps profile 内")
 class ProdDependencyGuardTest {
@@ -46,7 +45,6 @@ class ProdDependencyGuardTest {
     void devDepsProfile_shouldExistAndDefaultActive() throws IOException {
         String pom = pomText();
         assertTrue(pom.contains("<id>dev-deps</id>"), "应有 dev-deps profile");
-        assertTrue(pom.contains("<activeByDefault>true</activeByDefault>"),
-            "dev-deps 应默认激活，保证 mvn test 开箱即用");
+        assertTrue(pom.contains("<activeByDefault>true</activeByDefault>"), "dev-deps 应默认激活，保证 mvn test 开箱即用");
     }
 }

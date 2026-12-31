@@ -121,8 +121,7 @@ class PasswordResetServiceImplTest {
     void setUp() {
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
-            Consumer<TransactionStatus> callback = invocation
-                .getArgument(0, Consumer.class);
+            Consumer<TransactionStatus> callback = invocation.getArgument(0, Consumer.class);
             callback.accept(new SimpleTransactionStatus());
             return null;
         }).when(transactionTemplate).executeWithoutResult(any());
@@ -145,7 +144,8 @@ class PasswordResetServiceImplTest {
     void resetPassword_Success() {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
-        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
+            .thenReturn(MailSendResult.SENT);
 
         ResetPasswordView view = passwordResetService.resetPassword(1L);
 
@@ -179,7 +179,8 @@ class PasswordResetServiceImplTest {
         passwordAccount.setUserId(1L);
         passwordAccount.setAuthType(AuthType.PASSWORD);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of(passwordAccount));
-        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
+            .thenReturn(MailSendResult.SENT);
 
         ResetPasswordView view = passwordResetService.resetPassword(1L);
 
@@ -195,7 +196,8 @@ class PasswordResetServiceImplTest {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
         when(identityService.findByTypeValue(IdentityType.PHONE, "13800138001")).thenReturn(null);
-        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
+            .thenReturn(MailSendResult.SENT);
 
         passwordResetService.resetPassword(1L);
 
@@ -204,13 +206,12 @@ class PasswordResetServiceImplTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MailSendResult.class, names = {"DISABLED", "NO_SENDER", "FAILED"})
+    @EnumSource(value = MailSendResult.class, names = { "DISABLED", "NO_SENDER", "FAILED" })
     @DisplayName("非 SENT 投递结果：抛 error.mail.send_failed，不写库、不吊销")
     void resetPassword_EmailNotSent_FailsWithoutWrite(MailSendResult result) {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
         when(accountMapper.selectByUserId(1L)).thenReturn(List.of());
-        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
-            .thenReturn(result);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(result);
 
         BusinessException ex = assertThrows(BusinessException.class, () -> passwordResetService.resetPassword(1L));
 
@@ -268,8 +269,7 @@ class PasswordResetServiceImplTest {
 
         BusinessException ex = assertThrows(BusinessException.class, () -> service.resetPassword(1L));
 
-        assertEquals("error.mail.send_failed", ex.getMessageKey(),
-            "SMTP 失败必须报告真实原因，不能误报为 error.user.no_email");
+        assertEquals("error.mail.send_failed", ex.getMessageKey(), "SMTP 失败必须报告真实原因，不能误报为 error.user.no_email");
         verify(accountMapper, never()).create(any(SysAccount.class));
         verify(tokenRevocationProvider, never()).revokeAllForUser(1L);
     }
@@ -292,7 +292,8 @@ class PasswordResetServiceImplTest {
     @DisplayName("写库事务失败：旧令牌不吊销，旧密码继续可用")
     void resetPassword_TransactionFails_DoesNotRevokeTokens() {
         when(userMapper.selectById(1L)).thenReturn(withEmail);
-        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString())).thenReturn(MailSendResult.SENT);
+        when(mailSenderProvider.send(eq("alice@example.com"), anyString(), anyString()))
+            .thenReturn(MailSendResult.SENT);
         doThrow(new IllegalStateException("db down")).when(transactionTemplate).executeWithoutResult(any());
 
         assertThrows(IllegalStateException.class, () -> passwordResetService.resetPassword(1L));

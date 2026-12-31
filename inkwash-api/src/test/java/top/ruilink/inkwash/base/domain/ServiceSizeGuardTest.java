@@ -63,8 +63,8 @@ class ServiceSizeGuardTest {
     void serviceImplementationsStayWithinBudget() throws IOException {
         List<String> offenders = findOffenders(SRC);
 
-        assertTrue(offenders.isEmpty(), () -> "以下服务实现类超过 " + MAX_LINES + " 行，请拆分或在文件头注明 " + MARKER + "：\n"
-            + String.join("\n", offenders));
+        assertTrue(offenders.isEmpty(),
+            () -> "以下服务实现类超过 " + MAX_LINES + " 行，请拆分或在文件头注明 " + MARKER + "：\n" + String.join("\n", offenders));
     }
 
     @Test

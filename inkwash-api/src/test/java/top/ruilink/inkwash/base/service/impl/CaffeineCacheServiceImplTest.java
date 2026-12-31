@@ -39,7 +39,8 @@ class CaffeineCacheServiceImplTest {
     void setUp() {
         cacheManager = new CaffeineCacheManager();
         cacheManager.registerCustomCache(GENERAL_CACHE, Caffeine.newBuilder().maximumSize(10000).recordStats().build());
-        cacheManager.registerCustomCache(GENERAL_TTL_CACHE, Caffeine.newBuilder().maximumSize(10000).recordStats().build());
+        cacheManager.registerCustomCache(GENERAL_TTL_CACHE,
+            Caffeine.newBuilder().maximumSize(10000).recordStats().build());
         service = new CaffeineCacheServiceImpl(cacheManager);
     }
 
@@ -292,8 +293,7 @@ class CaffeineCacheServiceImplTest {
     }
 
     private long nativeCacheSize(String cacheName) {
-        Cache<?, ?> cache = (Cache<?, ?>) cacheManager
-            .getCache(cacheName).getNativeCache();
+        Cache<?, ?> cache = (Cache<?, ?>) cacheManager.getCache(cacheName).getNativeCache();
         return cache.estimatedSize();
     }
 }

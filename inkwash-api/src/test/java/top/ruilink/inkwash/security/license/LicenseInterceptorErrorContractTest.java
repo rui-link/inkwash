@@ -26,10 +26,12 @@ import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 /**
  * License 错误响应统一为 RFC 9457 ProblemDetail。
  *
- * <p>此前 LicenseInterceptor 手写 {@code {"code":40003,...}} JSON，与全局
- * ProblemDetail 契约不一致；前端需两套解析。修复后 license/tier 错误同为
- * application/problem+json，扩展字段（code/requireLicense/tierExceeded 等）
- * 作为 ProblemDetail properties 保留，前端 isLicenseError 契约不变。</p>
+ * <p>
+ * 此前 LicenseInterceptor 手写 {@code {"code":40003,...}} JSON，与全局 ProblemDetail
+ * 契约不一致；前端需两套解析。修复后 license/tier 错误同为
+ * application/problem+json，扩展字段（code/requireLicense/tierExceeded 等） 作为
+ * ProblemDetail properties 保留，前端 isLicenseError 契约不变。
+ * </p>
  */
 @DisplayName("License 错误响应 ProblemDetail 契约")
 class LicenseInterceptorErrorContractTest {
@@ -87,8 +89,8 @@ class LicenseInterceptorErrorContractTest {
     void sendTierExceededError_shouldReturnProblemDetail() throws Exception {
         when(validator.getConfiguredLicense()).thenReturn("dummy-license");
         when(validator.verify(anyString(), anyString())).thenReturn(validTrialResult());
-        when(tierService.checkAccess(any(), anyString())).thenReturn(new TierService.TierCheckResult(
-            false, true, 11, 10, "trial", List.of("system")));
+        when(tierService.checkAccess(any(), anyString()))
+            .thenReturn(new TierService.TierCheckResult(false, true, 11, 10, "trial", List.of("system")));
 
         MockHttpServletResponse response = dispatch(interceptor());
 
@@ -107,10 +109,7 @@ class LicenseInterceptorErrorContractTest {
     }
 
     private LicenseValidator.LicenseVerifyResult validTrialResult() {
-        return LicenseValidator.LicenseVerifyResult.builder()
-            .success(true)
-            .message("OK")
-            .status(LicenseValidator.VerifyStatus.VALID)
-            .build();
+        return LicenseValidator.LicenseVerifyResult.builder().success(true).message("OK")
+            .status(LicenseValidator.VerifyStatus.VALID).build();
     }
 }

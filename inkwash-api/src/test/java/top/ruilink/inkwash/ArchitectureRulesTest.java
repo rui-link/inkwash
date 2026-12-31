@@ -53,57 +53,47 @@ class ArchitectureRulesTest {
     private static final String SECURITY = "top.ruilink.inkwash.security..";
 
     @ArchTest
-    static final ArchRule baseDoesNotDependOnUpperLayers = noClasses()
-        .that().resideInAPackage(BASE)
-        .should().dependOnClassesThat().resideInAnyPackage(SECURITY, SYSTEM, MONITOR, CMS)
+    static final ArchRule baseDoesNotDependOnUpperLayers = noClasses().that().resideInAPackage(BASE).should()
+        .dependOnClassesThat().resideInAnyPackage(SECURITY, SYSTEM, MONITOR, CMS)
         .because("base is the platform kernel and exposes abstractions for upper layers to install");
 
     @ArchTest
-    static final ArchRule systemDoesNotDependOnSecurityOrSidewaysLayers = noClasses()
-        .that().resideInAPackage(SYSTEM)
+    static final ArchRule systemDoesNotDependOnSecurityOrSidewaysLayers = noClasses().that().resideInAPackage(SYSTEM)
         .should().dependOnClassesThat().resideInAnyPackage(SECURITY, MONITOR, CMS)
         .because("system interacts with security through base.provider abstractions");
 
     @ArchTest
-    static final ArchRule monitorDoesNotDependOnBusinessLayers = noClasses()
-        .that().resideInAPackage(MONITOR)
-        .should().dependOnClassesThat().resideInAnyPackage(SECURITY, SYSTEM, CMS)
+    static final ArchRule monitorDoesNotDependOnBusinessLayers = noClasses().that().resideInAPackage(MONITOR).should()
+        .dependOnClassesThat().resideInAnyPackage(SECURITY, SYSTEM, CMS)
         .because("monitor only observes through base events and injected abstractions");
 
     @ArchTest
-    static final ArchRule cmsDoesNotDependOnSecurityExceptXssUtil = classes()
-        .that().resideInAPackage(CMS)
-        .should().onlyDependOnClassesThat(resideOutsideOfPackage(SECURITY).or(type(XssUtil.class)))
+    static final ArchRule cmsDoesNotDependOnSecurityExceptXssUtil = classes().that().resideInAPackage(CMS).should()
+        .onlyDependOnClassesThat(resideOutsideOfPackage(SECURITY).or(type(XssUtil.class)))
         .because("cms only reuses the stateless XssUtil from security.guard");
 
     @ArchTest
-    static final ArchRule securityDoesNotDependOnMonitorOrCms = noClasses()
-        .that().resideInAPackage(SECURITY)
-        .should().dependOnClassesThat().resideInAnyPackage(MONITOR, CMS);
+    static final ArchRule securityDoesNotDependOnMonitorOrCms = noClasses().that().resideInAPackage(SECURITY).should()
+        .dependOnClassesThat().resideInAnyPackage(MONITOR, CMS);
 
     @ArchTest
-    static final ArchRule handlerPackagesContainOnlyMyBatisTypeHandlers = classes()
-        .that().resideInAnyPackage("top.ruilink.inkwash.base.handler", "top.ruilink.inkwash.system.handler")
-        .and().areTopLevelClasses()
-        .should().beAssignableTo(BaseTypeHandler.class)
+    static final ArchRule handlerPackagesContainOnlyMyBatisTypeHandlers = classes().that()
+        .resideInAnyPackage("top.ruilink.inkwash.base.handler", "top.ruilink.inkwash.system.handler").and()
+        .areTopLevelClasses().should().beAssignableTo(BaseTypeHandler.class)
         .because("MybatisConfig scans handler packages for TypeHandlers only");
 
     @ArchTest
-    static final ArchRule globalExceptionHandlerLivesInAdvice = classes()
-        .that().areAnnotatedWith(RestControllerAdvice.class)
-        .should().resideInAPackage("top.ruilink.inkwash.base.advice")
+    static final ArchRule globalExceptionHandlerLivesInAdvice = classes().that()
+        .areAnnotatedWith(RestControllerAdvice.class).should().resideInAPackage("top.ruilink.inkwash.base.advice")
         .because("global exception handling is a base-layer advice");
 
     @ArchTest
-    static final ArchRule baseUtilContainsOnlyStatelessHelpers = noClasses()
-        .that().resideInAPackage("top.ruilink.inkwash.base.util")
-        .should().beAnnotatedWith(Component.class)
-        .orShould().beAnnotatedWith(Service.class)
-        .because("base/util holds pure functions, not Spring-managed beans");
+    static final ArchRule baseUtilContainsOnlyStatelessHelpers = noClasses().that()
+        .resideInAPackage("top.ruilink.inkwash.base.util").should().beAnnotatedWith(Component.class).orShould()
+        .beAnnotatedWith(Service.class).because("base/util holds pure functions, not Spring-managed beans");
 
     @ArchTest
-    static final ArchRule securityConfigEnablesMethodSecurity = classes()
-        .that().haveSimpleName("SecurityConfig")
+    static final ArchRule securityConfigEnablesMethodSecurity = classes().that().haveSimpleName("SecurityConfig")
         .should().beAnnotatedWith(EnableMethodSecurity.class)
         .because("@PreAuthorize requires method security to be active");
 }

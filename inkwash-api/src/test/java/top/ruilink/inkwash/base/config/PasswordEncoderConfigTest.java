@@ -35,7 +35,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.security.config.SecurityConfig;
 
-/** Guards the standalone PasswordEncoder wiring that keeps the context acyclic. */
+/**
+ * Guards the standalone PasswordEncoder wiring that keeps the context acyclic.
+ */
 class PasswordEncoderConfigTest {
 
     @Test
@@ -64,9 +66,10 @@ class PasswordEncoderConfigTest {
             .anyMatch(method -> PasswordEncoder.class.isAssignableFrom(method.getReturnType())
                 && method.isAnnotationPresent(Bean.class));
         assertFalse(declaresEncoder, "PasswordEncoder 应由独立配置类提供，而非 SecurityConfig");
-        assertEquals(1, Arrays.stream(PasswordEncoderConfig.class.getDeclaredMethods())
-            .filter(method -> PasswordEncoder.class.isAssignableFrom(method.getReturnType())
-                && method.isAnnotationPresent(Bean.class))
-            .count());
+        assertEquals(1,
+            Arrays.stream(PasswordEncoderConfig.class.getDeclaredMethods())
+                .filter(method -> PasswordEncoder.class.isAssignableFrom(method.getReturnType())
+                    && method.isAnnotationPresent(Bean.class))
+                .count());
     }
 }

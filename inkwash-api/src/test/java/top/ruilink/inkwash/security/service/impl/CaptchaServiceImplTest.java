@@ -77,8 +77,8 @@ class CaptchaServiceImplTest {
     }
 
     private String buildQrLoginUrl(String client, String origin, String qrCodeId) throws Exception {
-        Method m = CaptchaServiceImpl.class.getDeclaredMethod("buildQrLoginUrl", String.class,
-            String.class, String.class);
+        Method m = CaptchaServiceImpl.class.getDeclaredMethod("buildQrLoginUrl", String.class, String.class,
+            String.class);
         m.setAccessible(true);
         return (String) m.invoke(service, client, origin, qrCodeId);
     }

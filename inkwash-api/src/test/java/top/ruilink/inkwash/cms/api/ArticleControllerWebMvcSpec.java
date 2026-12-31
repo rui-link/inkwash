@@ -73,10 +73,8 @@ class ArticleControllerWebMvcSpec extends WebMvcSliceSupport {
     @DisplayName("缺少创建权限时 @PreAuthorize 返回 403")
     @WithMockUser(authorities = "cms:article:query")
     void createArticleWithoutAuthorityReturnsForbidden() throws Exception {
-        mockMvc
-            .perform(post("/api/cms/articles").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"标题\",\"content\":\"正文\",\"categoryId\":1}"))
-            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/cms/articles").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"title\":\"标题\",\"content\":\"正文\",\"categoryId\":1}")).andExpect(status().isForbidden());
     }
 
     @Test

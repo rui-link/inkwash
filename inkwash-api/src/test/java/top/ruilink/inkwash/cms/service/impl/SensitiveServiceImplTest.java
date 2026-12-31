@@ -127,12 +127,11 @@ class SensitiveServiceImplTest {
             SensitiveServiceImpl.class.getMethod("deleteSensitive", Long.class));
 
         for (Method m : mutators) {
-            CacheEvict evict = m
-                .getAnnotation(CacheEvict.class);
+            CacheEvict evict = m.getAnnotation(CacheEvict.class);
 
             assertNotNull(evict, m.getName() + " 必须 @CacheEvict，否则词表改动后缓存不失效");
-            assertArrayEquals(new String[] { CacheConsts.SENSITIVE_WORDS_CACHE },
-                evict.value(), m.getName() + " 必须清理同一个缓存名");
+            assertArrayEquals(new String[] { CacheConsts.SENSITIVE_WORDS_CACHE }, evict.value(),
+                m.getName() + " 必须清理同一个缓存名");
             assertTrue(evict.allEntries(), m.getName() + " 必须 allEntries = true：词表与匹配器同属一个缓存，不逐键清理");
         }
     }
@@ -140,10 +139,8 @@ class SensitiveServiceImplTest {
     @Test
     @DisplayName("只缓存 JSON 可序列化的词表，匹配器在每次调用时按词表重建")
     void onlyWordsAreCachedNotTheAutomaton() throws NoSuchMethodException {
-        Cacheable words = SensitiveServiceImpl.class.getMethod("getAllActiveWords")
-            .getAnnotation(Cacheable.class);
-        Cacheable matcher = SensitiveServiceImpl.class.getMethod("getMatcher")
-            .getAnnotation(Cacheable.class);
+        Cacheable words = SensitiveServiceImpl.class.getMethod("getAllActiveWords").getAnnotation(Cacheable.class);
+        Cacheable matcher = SensitiveServiceImpl.class.getMethod("getMatcher").getAnnotation(Cacheable.class);
 
         assertNotNull(words);
         assertEquals(CacheConsts.SENSITIVE_WORDS_CACHE, words.value()[0]);
@@ -201,10 +198,8 @@ class SensitiveServiceImplTest {
         word.setWord("以德报怨");
         when(sensitiveMapper.selectAllActive()).thenReturn(List.of(word));
 
-        assertThrows(BusinessException.class,
-            () -> sensitiveService.assertNoSensitiveWords("无害标题", "内容提到 以德报怨 就要被拦"));
-        assertThrows(BusinessException.class,
-            () -> sensitiveService.assertNoSensitiveWords("标题含 以德报怨 也要拦", null));
+        assertThrows(BusinessException.class, () -> sensitiveService.assertNoSensitiveWords("无害标题", "内容提到 以德报怨 就要被拦"));
+        assertThrows(BusinessException.class, () -> sensitiveService.assertNoSensitiveWords("标题含 以德报怨 也要拦", null));
     }
 
     @Test

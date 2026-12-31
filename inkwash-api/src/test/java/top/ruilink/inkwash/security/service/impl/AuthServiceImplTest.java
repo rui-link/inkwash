@@ -117,12 +117,11 @@ class AuthServiceImplTest {
 
     private AuthServiceImpl service(JwtProperties jwtProperties) {
         AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
-        return new AuthServiceImpl(captchaService, tokenService, accountService, eventPublisher,
-            userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion, cookieService,
+        return new AuthServiceImpl(captchaService, tokenService, accountService, eventPublisher, userService,
+            identityService, passwordPolicyService, loginStrategyFactory, loginCompletion, cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
-            new RateLimitProperties(), qrEventSinkAdapter,
-            new CryptoUtil(
-                new BCryptPasswordEncoder()), smsSenderProvider);
+            new RateLimitProperties(), qrEventSinkAdapter, new CryptoUtil(new BCryptPasswordEncoder()),
+            smsSenderProvider);
     }
 
     @Nested
@@ -275,8 +274,7 @@ class AuthServiceImplTest {
         when(captchaService.verifyCaptcha("c1", "1234")).thenReturn(true);
 
         var ex = assertThrows(BusinessException.class,
-            () -> service().sendSmsCode(
-                new SmsCodeParam("13800138000", "c1", "1234")));
+            () -> service().sendSmsCode(new SmsCodeParam("13800138000", "c1", "1234")));
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getHttpStatus());
         assertEquals("error.sms.channel_unavailable", ex.getMessageKey());

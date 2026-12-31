@@ -191,10 +191,10 @@ class LicenseControllerTest {
             when(licenseValidator.verify("LICENSE_STRING", MACHINE_CODE)).thenReturn(
                 LicenseVerifyResult.builder().success(true).status(VerifyStatus.VALID).message("License is valid")
                     .licenseData(nearExpiry).build(),
-                LicenseVerifyResult.builder().success(false).status(VerifyStatus.EXPIRED)
-                    .message("License expired").build());
-            when(tierService.checkAccess(nearExpiry, null)).thenReturn(new TierService.TierCheckResult(true, false,
-                1, 10, "trial", List.of("system")));
+                LicenseVerifyResult.builder().success(false).status(VerifyStatus.EXPIRED).message("License expired")
+                    .build());
+            when(tierService.checkAccess(nearExpiry, null))
+                .thenReturn(new TierService.TierCheckResult(true, false, 1, 10, "trial", List.of("system")));
 
             ResponseEntity<LicenseInfoView> first = licenseController.getLicenseInfo();
             Thread.sleep(250);

@@ -6,14 +6,12 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [vue()],
   build: {
-    esbuild: false,
-    minify: 'rolldown',
     lib: {
       entry: resolve(import.meta.dirname, 'src/index.js'),
       name: 'InkWashShare',
       fileName: 'inkwash-share',
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         'vue',
         'vue-router',

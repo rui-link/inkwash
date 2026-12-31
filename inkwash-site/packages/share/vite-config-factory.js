@@ -49,27 +49,20 @@ export function createViteConfig(options = {}) {
         }
       : {}),
     build: {
-      esbuild: false,
-      rollup: {
-        rolldown: true,
-        moduleStrategy: 'esm',
-      },
       outDir: 'dist',
       assetsDir: 'assets',
       emptyOutDir: true,
-      minify: 'rolldown',
-      cssMinify: 'rolldown',
       cssCodeSplit: true,
       sourcemap: false,
       reportCompressedSize: false,
       chunkSizeWarningLimit: 2048,
-      rollupOptions: {
+      rolldownOptions: {
         external: [...external],
         output: {
           entryFileNames: 'scripts/[name]-[hash].js',
           chunkFileNames: 'scripts/[name]-[hash].js',
           assetFileNames: (asset) => {
-            const name = asset.name || '';
+            const name = asset.names[0] || '';
             if (/\.(png|jpe?g|gif|svg|webp|ico)$/i.test(name)) {
               return 'assets/images/[name]-[hash][extname]';
             }
@@ -87,20 +80,18 @@ export function createViteConfig(options = {}) {
               return 'vendor-share';
             }
             if (id.includes('node_modules')) {
-              if (
-                id.includes('vue') ||
-                id.includes('@vue') ||
-                id.includes('pinia') ||
-                id.includes('vue-router') ||
-                id.includes('vue-i18n')
-              ) {
-                return 'vendor-vue';
-              }
+              // Specific libs first: pnpm paths contain peer suffixes like `_vue@3.5.48_`.
               if (id.includes('element-plus')) {
                 return 'vendor-ui';
               }
-              if (id.includes('echarts')) {
+              if (id.includes('@codemirror') || id.includes('markdown') || id.includes('md-editor')) {
+                return 'vendor-md';
+              }
+              if (id.includes('echarts') || id.includes('zrender')) {
                 return 'vendor-chart';
+              }
+              if (id.includes('vue') || id.includes('pinia')) {
+                return 'vendor-vue';
               }
               return 'vendor';
             }

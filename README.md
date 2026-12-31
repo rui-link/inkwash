@@ -102,7 +102,7 @@ For application configuration (MySQL + Redis, environment variables, license pub
 ### 2. Build artifacts (outside Docker)
 
 ```bash
-# Backend → inkwash-api/target/inkwash-0.5.3.jar
+# Backend → inkwash-api/target/inkwash-0.6.1.jar
 cd inkwash-api && ./mvnw -B -ntp -Pprod -DskipTests clean package && cd ..
 
 # Frontend → inkwash-site/packages/{web,admin}/dist
@@ -118,10 +118,10 @@ The admin `--base=/admin/` must stay paired with the `/admin/` prefix rewrite in
 ### 3. Build images
 
 ```bash
-docker build -t inkwash-api:0.5.3     inkwash-api
-docker build -t inkwash-web:0.5.3     --target web     inkwash-site
-docker build -t inkwash-admin:0.5.3   --target admin   inkwash-site
-docker build -t inkwash-gateway:0.5.3 --target gateway inkwash-site
+docker build -t inkwash-api:0.6.1     inkwash-api
+docker build -t inkwash-web:0.6.1     --target web     inkwash-site
+docker build -t inkwash-admin:0.6.1   --target admin   inkwash-site
+docker build -t inkwash-gateway:0.6.1 --target gateway inkwash-site
 ```
 
 The API image copies the existing fat jar into `/app/application.jar` and runs it directly; the site images only copy the prebuilt `dist` folders. No compiler, Node, or Maven runs inside the images.
@@ -225,7 +225,7 @@ Need a higher user quota? Request a license for your host:
 
 ```bash
 cd inkwash-cmd && mvn clean package -DskipTests
-java -jar target/inkwash-cmd-0.5.3.jar machine-code    # 32-char hexadecimal fingerprint of this machine
+java -jar target/inkwash-cmd-0.6.1.jar machine-code    # 32-char hexadecimal fingerprint of this machine
 ```
 
 Send that fingerprint to **dyllons@163.com** and you will receive a signed `license.dat`.

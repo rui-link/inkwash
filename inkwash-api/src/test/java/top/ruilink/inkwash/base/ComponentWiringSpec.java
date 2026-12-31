@@ -66,9 +66,7 @@ class ComponentWiringSpec {
         GlobalExceptionHandler handler = context.getBean(GlobalExceptionHandler.class);
 
         assertNotNull(handler, "统一异常处理器应存在于上下文中");
-        assertNotNull(
-            GlobalExceptionHandler.class
-                .getAnnotation(RestControllerAdvice.class),
+        assertNotNull(GlobalExceptionHandler.class.getAnnotation(RestControllerAdvice.class),
             "移动后必须仍是 @RestControllerAdvice，否则异常契约失效");
 
         boolean registeredAsAdvice = context.getBeanNamesForType(ControllerAdviceBean.class).length > 0

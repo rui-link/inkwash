@@ -140,10 +140,9 @@ describe('createTokenRefresher', () => {
 
     const silent = refresher.refreshOnce({ silent: true });
     const queued = refresher.refreshOnce();
-    const silentResult = expect(silent).rejects.toThrow('refresh failed');
-    const queuedResult = expect(queued).rejects.toThrow('refresh failed');
     rejectRefresh(new Error('refresh failed'));
-    await Promise.all([silentResult, queuedResult]);
+    await expect(silent).rejects.toThrow('refresh failed');
+    await expect(queued).rejects.toThrow('refresh failed');
 
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(onFailure).toHaveBeenCalledTimes(1);

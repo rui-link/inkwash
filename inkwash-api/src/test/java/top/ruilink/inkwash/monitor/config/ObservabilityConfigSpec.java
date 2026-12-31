@@ -16,10 +16,10 @@ import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfig
  * 可观测性装配：
  *
  * <ul>
- * <li>application.name 必须设置，Micrometer tag {@code application} 用于
- * Prometheus 多实例聚合。</li>
- * <li>prometheus 依赖在 runtime classpath，{@code /actuator/prometheus} 端点
- * 背后的 {@link PrometheusMeterRegistry} bean 必须存在。</li>
+ * <li>application.name 必须设置，Micrometer tag {@code application} 用于 Prometheus
+ * 多实例聚合。</li>
+ * <li>prometheus 依赖在 runtime classpath，{@code /actuator/prometheus} 端点 背后的
+ * {@link PrometheusMeterRegistry} bean 必须存在。</li>
  * </ul>
  */
 @SpringBootTest
@@ -43,10 +43,8 @@ class ObservabilityConfigSpec {
     @DisplayName("PrometheusMeterRegistry bean 存在且 application tag=inkwash")
     void prometheusMeterRegistry_shouldExistWithApplicationTag() {
         assertNotNull(prometheusMeterRegistry);
-        String applicationTag = prometheusMeterRegistry.counter("observability.smoke").getId()
-            .getTag("application");
-        assertEquals("inkwash", applicationTag,
-            () -> "meter 应带 application common tag，实际: " + applicationTag);
+        String applicationTag = prometheusMeterRegistry.counter("observability.smoke").getId().getTag("application");
+        assertEquals("inkwash", applicationTag, () -> "meter 应带 application common tag，实际: " + applicationTag);
         assertNotNull(prometheusMeterRegistry.scrape(), "scrape 输出不应为空");
     }
 }

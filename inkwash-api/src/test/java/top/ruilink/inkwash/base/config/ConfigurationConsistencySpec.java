@@ -90,8 +90,7 @@ class ConfigurationConsistencySpec {
         assertNotNull(condition);
         assertEquals(1, condition.name().length);
         assertEquals(expectedName, condition.name()[0], "条件键必须来自 FileStorageProperties 的 prefix + mode 字段");
-        assertEquals(new FileStorageProperties().getMode(), condition.havingValue(),
-            "havingValue 必须与属性类默认模式一致");
+        assertEquals(new FileStorageProperties().getMode(), condition.havingValue(), "havingValue 必须与属性类默认模式一致");
         assertTrue(condition.matchIfMissing(), "未配置 file.storage.mode 时仍启用本地存储");
     }
 

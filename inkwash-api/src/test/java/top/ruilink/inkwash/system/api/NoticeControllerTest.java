@@ -59,7 +59,8 @@ class NoticeControllerTest {
     @BeforeEach
     void installUser() {
         // The controller reaches the caller via CurrentUserProvider since D5
-        CurrentUserProvider.install(new CurrentUserLookup(() -> USER_ID, null, null, () -> false, () -> false, () -> false, _ -> false, null));
+        CurrentUserProvider.install(
+            new CurrentUserLookup(() -> USER_ID, null, null, () -> false, () -> false, () -> false, _ -> false, null));
     }
 
     @AfterEach

@@ -17,8 +17,10 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * License 失败结果不得进入 720 分钟负缓存。
  *
- * <p>失败被缓存意味着一次 IO 抖动 / 暂时缺失的 license.dat 会导致所有受保护接口
- * 长时间 403 且改配置无法自愈。修复后只有验证成功的结果才允许缓存。</p>
+ * <p>
+ * 失败被缓存意味着一次 IO 抖动 / 暂时缺失的 license.dat 会导致所有受保护接口 长时间 403
+ * 且改配置无法自愈。修复后只有验证成功的结果才允许缓存。
+ * </p>
  */
 @DisplayName("LicenseInterceptor 失败不写负缓存")
 class LicenseInterceptorFailureCacheTest {
@@ -58,9 +60,8 @@ class LicenseInterceptorFailureCacheTest {
     @DisplayName("验签失败：两次请求均 403 且缓存保持为空")
     void preHandle_whenSignatureInvalid_shouldNotCacheFailure() throws Exception {
         when(validator.getConfiguredLicense()).thenReturn("dummy-license");
-        when(validator.verify(anyString(), anyString()))
-            .thenReturn(LicenseValidator.LicenseVerifyResult.error("bad signature",
-                LicenseValidator.VerifyStatus.INVALID_SIGNATURE));
+        when(validator.verify(anyString(), anyString())).thenReturn(LicenseValidator.LicenseVerifyResult
+            .error("bad signature", LicenseValidator.VerifyStatus.INVALID_SIGNATURE));
 
         MockHttpServletResponse first = dispatch();
         MockHttpServletResponse second = dispatch();

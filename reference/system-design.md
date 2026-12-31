@@ -4,7 +4,7 @@
 | --- | --- |
 | 文档编号 | INKWASH-SD-002 |
 | 文档版本 | v1.0 |
-| 对应代码版本 | 0.5.3 |
+| 对应代码版本 | 0.6.1 |
 | 文档状态 | 正式规范稿（规范性文档） |
 | 编写日期 | 2026-11-10 |
 | 适用范围 | `inkwash-api`、`inkwash-cmd`、`inkwash-site` |
@@ -601,8 +601,8 @@ dev 用 Caffeine（进程内），prod 用 Redis（多实例共享，Redis 超�
 
 | 工程 | 形态 | 技术栈 | 产物 |
 | --- | --- | --- | --- |
-| `inkwash-api` | Maven 单体多包 | Java 25、Spring Boot 4.1.2、MyBatis 4.1.0 | 可执行 JAR `inkwash-0.5.3.jar` |
-| `inkwash-cmd` | Maven CLI | Java 25、Picocli、JJWT | `inkwash-cmd-0.5.3.jar` |
+| `inkwash-api` | Maven 单体多包 | Java 25、Spring Boot 4.2.1、MyBatis 4.1.0 | 可执行 JAR `inkwash-0.6.1.jar` |
+| `inkwash-cmd` | Maven CLI | Java 25、Picocli、JJWT | `inkwash-cmd-0.6.1.jar` |
 | `inkwash-site` | pnpm workspace | Vue 3.5、Vite 8、Pinia 4 | 静态资源（admin/web） |
 | `database` | SQL 脚本 | MySQL/H2 | schema 与数据 |
 

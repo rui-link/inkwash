@@ -41,8 +41,7 @@ class OperateTraceAspectMaskingTest {
 
     @Test
     void masksNestedObjectsArraysAndNonStringValues() throws Throwable {
-        String param = trace(Map.of("outer", Map.of("items", List.of(
-            Map.of("newPassword", 123456, "smsCode", "9\"876"),
+        String param = trace(Map.of("outer", Map.of("items", List.of(Map.of("newPassword", 123456, "smsCode", "9\"876"),
             Map.of("nested", Map.of("confirmPassword", List.of("a", "b")))))));
 
         var tree = JsonMapper.builder().build().readTree(param);

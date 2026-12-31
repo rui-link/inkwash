@@ -46,8 +46,7 @@ class OriginCheckCsrfFilterTest {
         corsProperties.setAllowedOrigin("http://localhost:9089, http://localhost:9088, http://localhost:9090 ");
         corsConfig = new CorsConfig(corsProperties);
         properties = new AuthCookieProperties();
-        filter = new OriginCheckCsrfFilter(corsConfig, properties,
-            JsonMapper.builder().build());
+        filter = new OriginCheckCsrfFilter(corsConfig, properties, JsonMapper.builder().build());
     }
 
     private ProbeChain run(MockHttpServletRequest request, MockHttpServletResponse response) throws Exception {
@@ -60,8 +59,7 @@ class OriginCheckCsrfFilterTest {
         CorsProperties corsProperties = new CorsProperties();
         corsProperties.setAllowedOrigin(raw);
         corsConfig = new CorsConfig(corsProperties);
-        filter = new OriginCheckCsrfFilter(corsConfig, properties,
-            JsonMapper.builder().build());
+        filter = new OriginCheckCsrfFilter(corsConfig, properties, JsonMapper.builder().build());
     }
 
     private void useAccessCookie(MockHttpServletRequest request) {

@@ -40,8 +40,8 @@ class SecurityConfigTest {
     @Test
     @DisplayName("OAuth 安全链按共享 profile 激活")
     void oauthFilterChainUsesSharedProfile() throws Exception {
-        Profile profile = SecurityConfig.class
-            .getDeclaredMethod("oauth2ClientRedirectFilterChain", HttpSecurity.class).getAnnotation(Profile.class);
+        Profile profile = SecurityConfig.class.getDeclaredMethod("oauth2ClientRedirectFilterChain", HttpSecurity.class)
+            .getAnnotation(Profile.class);
         assertEquals(1, profile.value().length);
         assertEquals(AuthConsts.OAUTH_PROFILE, profile.value()[0]);
     }
@@ -50,8 +50,7 @@ class SecurityConfigTest {
     @DisplayName("redirect-uri 与共享模板不一致时启动失败")
     void mismatchedRedirectUriFailsFast() {
         MockEnvironment environment = oauthEnvironment();
-        environment.setProperty(OAuthContractValidator.REDIRECT_URI_PROPERTY,
-            "{baseUrl}/login/oauth2/code/github");
+        environment.setProperty(OAuthContractValidator.REDIRECT_URI_PROPERTY, "{baseUrl}/login/oauth2/code/github");
 
         IllegalStateException error = assertThrows(IllegalStateException.class,
             () -> OAuthContractValidator.validate(environment, new ClassPathResource("application-oauth.yaml")));
@@ -73,9 +72,8 @@ class SecurityConfigTest {
                   on-profile: not-oauth
             """;
 
-        IllegalStateException error = assertThrows(IllegalStateException.class,
-            () -> OAuthContractValidator.validate(environment,
-                new ByteArrayResource(brokenYaml.getBytes(StandardCharsets.UTF_8))));
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> OAuthContractValidator
+            .validate(environment, new ByteArrayResource(brokenYaml.getBytes(StandardCharsets.UTF_8))));
 
         assertTrue(error.getMessage().contains("on-profile"));
         assertTrue(error.getMessage().contains(AuthConsts.OAUTH_PROFILE));

@@ -360,8 +360,8 @@ class ArticleServiceTest {
             when(articleMapper.selectById(9L)).thenReturn(rejectedArticle);
             // 审查 api#7: 敏感匹配逻辑收敛到 SensitiveServiceImpl（由
             // SensitiveServiceImplTest 锁定真实逻辑），这里锁定重提路径必须走共享校验点。
-            Mockito.lenient().doThrow(new BusinessException("error.sensitive.content_blocked"))
-                .when(sensitiveService).assertNoSensitiveWords("Rejected Article", "包含 以德报怨 的内容");
+            Mockito.lenient().doThrow(new BusinessException("error.sensitive.content_blocked")).when(sensitiveService)
+                .assertNoSensitiveWords("Rejected Article", "包含 以德报怨 的内容");
 
             assertThrows(BusinessException.class, () -> articleService.resubmitArticle(9L));
             verify(articleMapper, never()).updateStatus(any(Article.class), anyInt());

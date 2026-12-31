@@ -31,7 +31,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
-/** Verifies that springdoc generates the OpenAPI document and mounts Swagger UI. */
+/**
+ * Verifies that springdoc generates the OpenAPI document and mounts Swagger UI.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("dev")
 class OpenApiDocumentationSpec {

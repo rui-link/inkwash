@@ -402,8 +402,7 @@ class CommentServiceTest {
         void agreeComment_duplicateInsert_recoversViaConditionalUpdate() {
             givenVisibleComment();
             when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null);
-            when(commentInteractionMapper.insert(any()))
-                .thenThrow(new DuplicateKeyException("uk_comment_actor"));
+            when(commentInteractionMapper.insert(any())).thenThrow(new DuplicateKeyException("uk_comment_actor"));
             when(commentInteractionMapper.agreeIfNotAgreed(5L, 42L)).thenReturn(1);
 
             commentService.agreeComment(5L);
@@ -417,8 +416,7 @@ class CommentServiceTest {
         void agreeComment_duplicateInsertAlreadyAgreed_doesNotDoubleCount() {
             givenVisibleComment();
             when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null);
-            when(commentInteractionMapper.insert(any()))
-                .thenThrow(new DuplicateKeyException("uk_comment_actor"));
+            when(commentInteractionMapper.insert(any())).thenThrow(new DuplicateKeyException("uk_comment_actor"));
             when(commentInteractionMapper.agreeIfNotAgreed(5L, 42L)).thenReturn(0);
 
             commentService.agreeComment(5L);

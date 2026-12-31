@@ -196,8 +196,7 @@ class GroupServiceImplTest {
         cycle.setName("A");
         cycle.setParentId(3);
 
-        var cycleEx = assertThrows(BusinessException.class,
-            () -> groupService.updateGroup(1, cycle));
+        var cycleEx = assertThrows(BusinessException.class, () -> groupService.updateGroup(1, cycle));
 
         assertEquals("error.group.cycle", cycleEx.getMessageKey());
     }
@@ -210,8 +209,7 @@ class GroupServiceImplTest {
         param.setName("孤儿组");
         param.setParentId(999);
 
-        var ex = assertThrows(BusinessException.class,
-            () -> groupService.createGroup(param));
+        var ex = assertThrows(BusinessException.class, () -> groupService.createGroup(param));
 
         assertEquals("error.group.parent_missing", ex.getMessageKey());
         verify(groupMapper, never()).create(any());

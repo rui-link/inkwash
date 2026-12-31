@@ -104,10 +104,8 @@ class ArticleDeleteCascadeTest {
             when(articleMapper.selectById(ARTICLE_ID)).thenReturn(deletableArticle());
 
             try (
-                MockedStatic<CurrentUserProvider> currentUserProvider = Mockito
-                    .mockStatic(CurrentUserProvider.class)) {
-                currentUserProvider.when(CurrentUserProvider::getCurrentUserId)
-                    .thenReturn(AUTHOR_ID);
+                MockedStatic<CurrentUserProvider> currentUserProvider = Mockito.mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(AUTHOR_ID);
                 currentUserProvider.when(CurrentUserProvider::isAdmin).thenReturn(true);
 
                 articleService.deleteArticle(ARTICLE_ID);
@@ -126,10 +124,8 @@ class ArticleDeleteCascadeTest {
             when(articleMapper.selectById(ARTICLE_ID)).thenReturn(deletableArticle());
 
             try (
-                MockedStatic<CurrentUserProvider> currentUserProvider = Mockito
-                    .mockStatic(CurrentUserProvider.class)) {
-                currentUserProvider.when(CurrentUserProvider::getCurrentUserId)
-                    .thenReturn(AUTHOR_ID);
+                MockedStatic<CurrentUserProvider> currentUserProvider = Mockito.mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId).thenReturn(AUTHOR_ID);
                 currentUserProvider.when(CurrentUserProvider::isAdmin).thenReturn(true);
 
                 articleService.deleteArticle(ARTICLE_ID);
@@ -185,8 +181,7 @@ class ArticleDeleteCascadeTest {
 
         private String deleteSql(Class<?> mapper, String method) {
             try {
-                Delete d = mapper.getMethod(method, Long.class)
-                    .getAnnotation(Delete.class);
+                Delete d = mapper.getMethod(method, Long.class).getAnnotation(Delete.class);
                 assertNotNull(d, mapper.getSimpleName() + "#" + method + " 缺少 @Delete");
                 return String.join(" ", d.value()).replaceAll("\\s+", " ").trim();
             } catch (NoSuchMethodException e) {

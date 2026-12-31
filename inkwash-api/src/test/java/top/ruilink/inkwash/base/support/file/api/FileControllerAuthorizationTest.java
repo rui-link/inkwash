@@ -99,8 +99,7 @@ class FileControllerAuthorizationTest {
 
         // 缺 @PreAuthorize 之外的门槛时这里会抛 AccessDeniedException；只要能走到
         // 服务调用就说明只校验 isAuthenticated()。服务返回 null 也足够。
-        MockMultipartFile file = new MockMultipartFile("file",
-            "a.png", "image/png", new byte[] { 1 });
+        MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", new byte[] { 1 });
         when(fileUploadService.upload(file, 2)).thenReturn(null);
 
         controller.upload(file, 2);

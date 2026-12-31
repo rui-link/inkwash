@@ -168,13 +168,11 @@ class DataMaskSerializerSelfExemptTest {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new UsernamePasswordAuthenticationToken(String.valueOf(userId), null, List.of()));
         SecurityContextHolder.setContext(context);
-        CurrentUserProvider.install(new CurrentUserLookup(
-            () -> {
-                Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-                return authentication == null || !authentication.isAuthenticated() ? null
-                    : Long.parseLong(authentication.getName());
-            },
-            null, null, () -> false, () -> false, () -> false, _ -> false, null));
+        CurrentUserProvider.install(new CurrentUserLookup(() -> {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            return authentication == null || !authentication.isAuthenticated() ? null
+                : Long.parseLong(authentication.getName());
+        }, null, null, () -> false, () -> false, () -> false, _ -> false, null));
     }
 
     @Test

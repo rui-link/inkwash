@@ -25,9 +25,10 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>配置必须真实生效：此前 {@code jackson:} 块被误放在 {@code auth:} 下，
  * {@code spring.jackson.*} 从未被读取（non-null / date-format 全部无效）。</li>
  * <li>record 的 null 字段序列化时被省略（NON_NULL 包含策略）。</li>
- * <li>{@code java.util.Date} 输出 {@code yyyy-MM-dd HH:mm:ss}，时区 Asia/Shanghai。</li>
- * <li>{@code LocalDateTime} 保持 ISO-8601（date-format 只作用于 Date；前端 dayjs
- * 按原样解析 ISO）。</li>
+ * <li>{@code java.util.Date} 输出 {@code yyyy-MM-dd HH:mm:ss}，时区
+ * Asia/Shanghai。</li>
+ * <li>{@code LocalDateTime} 保持 ISO-8601（date-format 只作用于 Date；前端 dayjs 按原样解析
+ * ISO）。</li>
  * </ul>
  */
 @SpringBootTest

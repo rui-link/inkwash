@@ -95,8 +95,7 @@ class AuthTypeResolverTest {
     @Test
     @DisplayName("显式 authType 与参数子类型冲突时，策略仍按 supports 选择")
     void getStrategy_SelectsBySupportsEvenWhenExplicitAuthTypeDisagrees() {
-        LoginStrategyFactory factory = factoryWith(
-            new StubLoginStrategy(AuthType.SMS_CODE, SmsLoginParam.class),
+        LoginStrategyFactory factory = factoryWith(new StubLoginStrategy(AuthType.SMS_CODE, SmsLoginParam.class),
             new StubLoginStrategy(AuthType.PASSWORD, PasswordLoginParam.class));
 
         assertEquals(AuthType.PASSWORD, factory.getStrategy(passwordParam(AuthType.SMS_CODE)).authType());
@@ -154,8 +153,8 @@ class AuthTypeResolverTest {
             new PasswordLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class),
                 mock(AccountService.class), mock(UserService.class), mock(IdentityService.class),
                 new CredentialProperties(), mock(CryptoUtil.class)),
-            new SmsLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class),
-                mock(UserService.class), mock(IdentityService.class), new RegisterProperties()),
+            new SmsLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class), mock(UserService.class),
+                mock(IdentityService.class), new RegisterProperties()),
             new QrCodeLoginStrategy(mock(CaptchaService.class), mock(AccountService.class), mock(UserService.class),
                 mock(IdentityService.class)),
             new OAuth2LoginStrategy(mock(OAuth2LoginService.class)));

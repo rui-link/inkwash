@@ -26,9 +26,9 @@ export const THEMES = [
     id: 'chinese-red',
     name: '朱砂印',
     nameEn: 'Vermilion Seal',
-    primary: '#a62d22',
-    secondary: '#fcf5f0',
-    surface: '#fffdfb',
+    primary: '#8a2018',
+    secondary: '#f8eeea',
+    surface: '#fffaf8',
     description: '朱砂宣纸，印章风骨',
   },
   {

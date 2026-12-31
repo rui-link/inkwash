@@ -70,7 +70,6 @@ class RateLimiterServiceTest {
             service.tryConsume("rl:probe:" + i, 10, 60);
         }
 
-        assertTrue(service.liveBucketCount() <= 10_000,
-            () -> "桶数量应受上限约束，实际 " + service.liveBucketCount());
+        assertTrue(service.liveBucketCount() <= 10_000, () -> "桶数量应受上限约束，实际 " + service.liveBucketCount());
     }
 }

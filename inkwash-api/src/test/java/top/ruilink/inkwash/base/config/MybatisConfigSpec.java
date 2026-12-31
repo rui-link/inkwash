@@ -13,8 +13,8 @@ import top.ruilink.inkwash.system.domain.SysUser;
 import top.ruilink.inkwash.system.domain.credential.Credential;
 
 /**
- * MyBatis 全局装配契约：包扫描（type aliases / type handlers）与驼峰映射
- * 一律在 {@link MybatisConfig} 中以代码注册，不依赖 YAML 配置项。
+ * MyBatis 全局装配契约：包扫描（type aliases / type handlers）与驼峰映射 一律在
+ * {@link MybatisConfig} 中以代码注册，不依赖 YAML 配置项。
  */
 @SpringBootTest
 @DisplayName("MyBatis 代码化装配")

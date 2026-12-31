@@ -113,8 +113,7 @@ class TokenServiceImplTest {
         }).when(cacheService).addSetMember(anyString(), anyString(), any(Duration.class));
         lenient().when(cacheService.getSetMembers(anyString())).thenAnswer(inv -> {
             Object stored = cacheStore.get(inv.getArgument(0, String.class));
-            return stored instanceof Set<?> set ? new LinkedHashSet<Object>(set)
-                : new LinkedHashSet<String>();
+            return stored instanceof Set<?> set ? new LinkedHashSet<Object>(set) : new LinkedHashSet<String>();
         });
         lenient().when(jwtConfig.getAccessExpireTime()).thenReturn(86400000L);
     }
@@ -179,8 +178,7 @@ class TokenServiceImplTest {
 
             @SuppressWarnings("unchecked")
             Set<String> fams = (Set<String>) cacheStore.get("jwt:user-fams:1");
-            Assertions.assertTrue(fams != null && fams.contains(jti),
-                "family 索引 jwt:user-fams:{userId} 必须登记该用户的家族");
+            Assertions.assertTrue(fams != null && fams.contains(jti), "family 索引 jwt:user-fams:{userId} 必须登记该用户的家族");
             @SuppressWarnings("unchecked")
             Set<String> jtis = (Set<String>) cacheStore.get("jwt:active-jti:1");
             Assertions.assertTrue(jtis != null && jtis.contains(jti),
@@ -189,8 +187,7 @@ class TokenServiceImplTest {
             // 管理员按用户全量吊销：家族 + 活跃 jti 全部封
             tokenServiceImpl.revokeAllForUser(1L);
             Assertions.assertNotNull(cacheStore.get("jwt:revoked:" + jti), "每个家族必须进入吊销名单");
-            Assertions.assertNotNull(cacheStore.get("jwt:revoked-jti:" + jti),
-                "每个活跃 jti 必须进入吊销名单");
+            Assertions.assertNotNull(cacheStore.get("jwt:revoked-jti:" + jti), "每个活跃 jti 必须进入吊销名单");
             assertTrue(tokenServiceImpl.isAccessJtiRevoked(1L, jti));
         }
 

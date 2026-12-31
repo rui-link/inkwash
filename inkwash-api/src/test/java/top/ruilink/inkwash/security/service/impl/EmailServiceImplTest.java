@@ -48,11 +48,12 @@ import top.ruilink.inkwash.security.jwt.CredentialProperties;
 import top.ruilink.inkwash.security.service.VerifyCodeStore;
 
 /**
- * {@code EmailServiceImpl} no longer owns an SMTP path: it delegates delivery to
- * {@code base}'s {@link MailSenderProvider} and keeps only the verification-code
- * lifecycle. These tests lock the delegation contract and, crucially, that the
- * concrete {@link MailSendResult} is never collapsed into a misleading "mail
- * disabled" claim. Real SMTP delivery is covered by {@code JavaMailSenderProviderTest}.
+ * {@code EmailServiceImpl} no longer owns an SMTP path: it delegates delivery
+ * to {@code base}'s {@link MailSenderProvider} and keeps only the
+ * verification-code lifecycle. These tests lock the delegation contract and,
+ * crucially, that the concrete {@link MailSendResult} is never collapsed into a
+ * misleading "mail disabled" claim. Real SMTP delivery is covered by
+ * {@code JavaMailSenderProviderTest}.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -76,7 +77,8 @@ class EmailServiceImplTest {
     }
 
     private EmailServiceImpl buildEmailService(MailSenderProvider provider) {
-        return new EmailServiceImpl(new VerifyCodeStore(new InMemoryCacheService()), new CredentialProperties(), provider);
+        return new EmailServiceImpl(new VerifyCodeStore(new InMemoryCacheService()), new CredentialProperties(),
+            provider);
     }
 
     private String loggedMessages() {
@@ -121,8 +123,7 @@ class EmailServiceImplTest {
     @DisplayName("sendCode - 未配置 SMTP 发送器时日志不得误报为邮件未启用")
     void sendCode_noSender_logsRealReason() {
         MailSenderProvider provider = mock(MailSenderProvider.class);
-        when(provider.send(eq("dev@example.com"), eq("邮箱验证码"), anyString()))
-            .thenReturn(MailSendResult.NO_SENDER);
+        when(provider.send(eq("dev@example.com"), eq("邮箱验证码"), anyString())).thenReturn(MailSendResult.NO_SENDER);
         EmailServiceImpl emailService = buildEmailService(provider);
 
         emailService.sendCode("dev@example.com");
@@ -135,8 +136,7 @@ class EmailServiceImplTest {
     @DisplayName("sendCode - SMTP 投递失败时以 WARN 如实记录，不得声称邮件未启用")
     void sendCode_smtpFailure_logsRealReason() {
         MailSenderProvider provider = mock(MailSenderProvider.class);
-        when(provider.send(eq("dev@example.com"), eq("邮箱验证码"), anyString()))
-            .thenReturn(MailSendResult.FAILED);
+        when(provider.send(eq("dev@example.com"), eq("邮箱验证码"), anyString())).thenReturn(MailSendResult.FAILED);
         EmailServiceImpl emailService = buildEmailService(provider);
 
         emailService.sendCode("dev@example.com");
@@ -168,8 +168,7 @@ class EmailServiceImplTest {
     @DisplayName("verifyCode/clearCode - 仍由本地存储承载，清除后不可再校验")
     void verifyAndClearCode_useLocalStore() {
         MailSenderProvider provider = mock(MailSenderProvider.class);
-        when(provider.send(eq("a@example.com"), eq("邮箱验证码"), anyString()))
-            .thenReturn(MailSendResult.DISABLED);
+        when(provider.send(eq("a@example.com"), eq("邮箱验证码"), anyString())).thenReturn(MailSendResult.DISABLED);
         EmailServiceImpl emailService = buildEmailService(provider);
 
         String code = emailService.sendCode("a@example.com");

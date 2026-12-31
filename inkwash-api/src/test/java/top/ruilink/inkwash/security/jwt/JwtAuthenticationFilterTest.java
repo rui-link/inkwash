@@ -152,8 +152,7 @@ class JwtAuthenticationFilterTest {
         when(tokenProvider.validateToken("header-jwt")).thenReturn(true);
         when(tokenService.isTokenRevoked("header-jwt")).thenReturn(false);
         when(tokenProvider.extractUsername("header-jwt")).thenReturn("3:disabled");
-        when(userDetailsService.loadUserByUsername("3:disabled"))
-            .thenThrow(new DisabledException("disabled"));
+        when(userDetailsService.loadUserByUsername("3:disabled")).thenThrow(new DisabledException("disabled"));
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         ProbeChain chain = new ProbeChain();

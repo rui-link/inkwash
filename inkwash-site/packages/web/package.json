@@ -1,6 +1,6 @@
 {
   "name": "inkwash-web",
-  "version": "0.5.3",
+  "version": "0.6.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

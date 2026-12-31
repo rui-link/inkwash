@@ -31,15 +31,8 @@ class CurrentUserProviderTest {
     @Test
     @DisplayName("install 后所有窄口按 lookup 委派")
     void installDelegatesAllEightGetters() {
-        CurrentUserProvider.install(new CurrentUserLookup(
-            () -> 7L,
-            () -> 7L,
-            () -> "dyllon",
-            () -> true,
-            () -> true,
-            () -> false,
-            authority -> "cms:article:review".equals(authority),
-            () -> "dyllon-nick"));
+        CurrentUserProvider.install(new CurrentUserLookup(() -> 7L, () -> 7L, () -> "dyllon", () -> true, () -> true,
+            () -> false, authority -> "cms:article:review".equals(authority), () -> "dyllon-nick"));
 
         assertEquals(7L, CurrentUserProvider.getCurrentUserIdOrNull());
         assertEquals(7L, CurrentUserProvider.getCurrentUserId());

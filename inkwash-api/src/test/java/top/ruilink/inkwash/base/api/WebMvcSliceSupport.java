@@ -46,14 +46,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Shared slice-test wiring: the real security chain, the servlet-layer filters
- * it registers, and mocks for everything those filters and {@link SecurityConfig}
- * need from the service layer.
+ * it registers, and mocks for everything those filters and
+ * {@link SecurityConfig} need from the service layer.
  *
  * <p>
  * Filters are deliberately kept real (only their collaborators are mocked) so
- * each test exercises the production filter order. The auth rate limiter and the
- * Origin CSRF check are switched off through their properties so requests are
- * not rejected before reaching the controller; the license interceptor is
+ * each test exercises the production filter order. The auth rate limiter and
+ * the Origin CSRF check are switched off through their properties so requests
+ * are not rejected before reaching the controller; the license interceptor is
  * mocked because licensing is orthogonal to controller authorization.
  * </p>
  *

@@ -82,48 +82,48 @@
 [data-theme='chinese-red'] {
   color-scheme: light;
 
-  --primary-color: #7e1d16;
-  --primary-light: #9d3327;
-  --accent-color: #a62d22;
-  --accent-color-light: #8c2219;
-  --accent-deep: #6d1a13;
+  --primary-color: #681510;
+  --primary-light: #85241b;
+  --accent-color: #8a2018;
+  --accent-color-light: #711813;
+  --accent-deep: #57110d;
   --accent-ink: #fffaf7;
-  --accent-soft: #f7e3dd;
-  --ornament-color: #a62d22;
+  --accent-soft: #f3d9d2;
+  --ornament-color: #8a2018;
   --signal-color: #2f6b63;
 
   --success-color: #2b6b4f;
   --warning-color: #9a6110;
-  --danger-color: #b02e27;
+  --danger-color: #a82a23;
   --color-danger: var(--danger-color);
 
-  --text-color: #2e1712;
-  --text-secondary: #6c4036;
-  --text-tertiary: #7c5248;
-  --bg-color: #fcf5f0;
-  --bg-secondary: #f7e6df;
-  --bg-subtle: #f2dcd3;
-  --surface-bg: #fffdfb;
-  --header-bg: rgba(252, 245, 240, 0.9);
-  --footer-bg: #f5e2da;
-  --border-color: #e7c8bd;
-  --border-strong: #d6a89a;
+  --text-color: #2a130f;
+  --text-secondary: #653a31;
+  --text-tertiary: #764b42;
+  --bg-color: #f8eeea;
+  --bg-secondary: #f1deda;
+  --bg-subtle: #e9d2ca;
+  --surface-bg: #fffaf8;
+  --header-bg: rgba(248, 238, 234, 0.92);
+  --footer-bg: #f0d9d2;
+  --border-color: #dfbfb3;
+  --border-strong: #cb9e8f;
 
-  --glow-a: rgba(166, 45, 34, 0.06);
+  --glow-a: rgba(138, 32, 24, 0.07);
   --glow-b: rgba(47, 107, 99, 0.045);
   --grid-line: transparent;
-  --overlay-color: rgba(46, 23, 18, 0.42);
-  --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' opacity='0.06'%3E%3Cpath d='M8 8h20v20H8z M36 36h20v20H36z' stroke='%23a62d22' fill='none' stroke-width='1'/%3E%3C/svg%3E");
-  --scene-filter: sepia(0.28) saturate(1.18) hue-rotate(-22deg);
+  --overlay-color: rgba(42, 19, 15, 0.44);
+  --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' opacity='0.07'%3E%3Cpath d='M8 8h20v20H8z M36 36h20v20H36z' stroke='%238a2018' fill='none' stroke-width='1'/%3E%3C/svg%3E");
+  --scene-filter: sepia(0.3) saturate(1.14) hue-rotate(-22deg);
 
-  --shadow-sm: 0 1px 2px rgba(46, 23, 18, 0.06);
-  --shadow-md: 0 6px 20px rgba(111, 32, 24, 0.08);
-  --shadow-lg: 0 18px 48px rgba(111, 32, 24, 0.12);
+  --shadow-sm: 0 1px 2px rgba(42, 19, 15, 0.07);
+  --shadow-md: 0 6px 20px rgba(90, 26, 20, 0.09);
+  --shadow-lg: 0 18px 48px rgba(90, 26, 20, 0.13);
   --radius-sm: 2px;
   --radius-md: 6px;
   --radius-lg: 10px;
   --heading-tracking: 0.04em;
-  --ornament-opacity: 0.38;
+  --ornament-opacity: 0.4;
 }
 
 /* 竹影：和纸竹叶、柔和圆角、自然呼吸感 */

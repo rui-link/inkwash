@@ -66,10 +66,8 @@ class RoleControllerWebMvcSpec extends WebMvcSliceSupport {
     @DisplayName("缺少创建权限时 @PreAuthorize 返回 403")
     @WithMockUser(authorities = "system:role:query")
     void createRoleWithoutAuthorityReturnsForbidden() throws Exception {
-        mockMvc
-            .perform(post("/api/system/roles").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"code\":\"ROLE_TEST\",\"name\":\"测试角色\"}"))
-            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/system/roles").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"code\":\"ROLE_TEST\",\"name\":\"测试角色\"}")).andExpect(status().isForbidden());
     }
 
     @Test

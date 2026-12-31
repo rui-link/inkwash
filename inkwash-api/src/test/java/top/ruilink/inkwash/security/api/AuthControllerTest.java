@@ -344,7 +344,8 @@ class AuthControllerTest {
             when(authService.getQrToken(qrCodeId)).thenReturn("access:refresh");
             when(authService.verifyQrSseToken(qrCodeId, "sse-abc")).thenReturn(true);
 
-            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc", new MockHttpServletRequest());
+            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc",
+                new MockHttpServletRequest());
 
             assertEquals(200, response.getStatusCode().value());
             assertEquals("CONFIRMED", response.getBody().status());
@@ -360,8 +361,8 @@ class AuthControllerTest {
             when(authService.getQrToken(qrCodeId)).thenReturn("access:refresh");
             when(authService.verifyQrSseToken(qrCodeId, "sse-abc")).thenReturn(true);
 
-            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(
-                qrCodeId, null, requestWithQrSseCookie(qrCodeId, "sse-abc"));
+            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, null,
+                requestWithQrSseCookie(qrCodeId, "sse-abc"));
 
             assertEquals("CONFIRMED", response.getBody().status());
             assertNotNull(response.getBody().ticket());
@@ -375,8 +376,8 @@ class AuthControllerTest {
             when(authService.verifyQrSseToken(qrCodeId, null)).thenReturn(false);
             when(authService.isQrCodeValid(qrCodeId)).thenReturn(true);
 
-            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(
-                qrCodeId, null, new MockHttpServletRequest());
+            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, null,
+                new MockHttpServletRequest());
 
             assertNull(response.getBody().ticket());
         }
@@ -403,7 +404,8 @@ class AuthControllerTest {
             when(authService.isQrCodeValid(qrCodeId)).thenReturn(true);
             when(authService.getScannedInfo(qrCodeId)).thenReturn(QrCodeStatusView.scanned("tester", "138****8000"));
 
-            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc", new MockHttpServletRequest());
+            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc",
+                new MockHttpServletRequest());
 
             assertEquals("SCANNED", response.getBody().status());
             assertEquals("tester", response.getBody().nickname());
@@ -417,7 +419,8 @@ class AuthControllerTest {
             when(authService.getQrToken(qrCodeId)).thenReturn(null);
             when(authService.isQrCodeValid(qrCodeId)).thenReturn(true);
 
-            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc", new MockHttpServletRequest());
+            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc",
+                new MockHttpServletRequest());
 
             assertEquals("PENDING", response.getBody().status());
         }
@@ -429,7 +432,8 @@ class AuthControllerTest {
             when(authService.getQrToken(qrCodeId)).thenReturn(null);
             when(authService.isQrCodeValid(qrCodeId)).thenReturn(false);
 
-            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc", new MockHttpServletRequest());
+            ResponseEntity<QrCodeStatusView> response = authController.checkQrCodeStatus(qrCodeId, "sse-abc",
+                new MockHttpServletRequest());
 
             assertEquals("EXPIRED", response.getBody().status());
         }
@@ -526,8 +530,7 @@ class AuthControllerTest {
             SseEmitter emitter = new SseEmitter();
             when(authService.subscribeQrCode("qr-123", "sse-abc")).thenReturn(emitter);
 
-            SseEmitter result = authController.qrSse("qr-123", null,
-                requestWithQrSseCookie("qr-123", "sse-abc"));
+            SseEmitter result = authController.qrSse("qr-123", null, requestWithQrSseCookie("qr-123", "sse-abc"));
 
             assertEquals(emitter, result);
         }

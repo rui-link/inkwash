@@ -125,8 +125,7 @@ class LoginEventListenerTest {
         @Test
         @DisplayName("监听器异常不得向上传播")
         void swallowsServiceFailure() {
-            Mockito.doThrow(new IllegalStateException("db down")).when(loginInfoService)
-                .recordLogout(any());
+            Mockito.doThrow(new IllegalStateException("db down")).when(loginInfoService).recordLogout(any());
 
             listener.handleLogoutEvent(new LogoutEvent(7L));
 

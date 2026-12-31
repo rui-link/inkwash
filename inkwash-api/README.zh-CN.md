@@ -94,7 +94,7 @@ cd inkwash-api
 ```bash
 cd inkwash-api
 ./mvnw clean package -DskipTests
-java -jar target/inkwash-0.5.3.jar --spring.profiles.active=prod
+java -jar target/inkwash-0.6.1.jar --spring.profiles.active=prod
 ```
 
 ## 数据库初始化

@@ -41,7 +41,7 @@ class MailSendPolicyTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MailSendResult.class, names = {"DISABLED", "NO_SENDER", "FAILED"})
+    @EnumSource(value = MailSendResult.class, names = { "DISABLED", "NO_SENDER", "FAILED" })
     @DisplayName("isDelivered - 非 SENT 一律视为未送达")
     void isDelivered_nonSent_returnsFalse(MailSendResult result) {
         assertFalse(MailSendPolicy.isDelivered(result));

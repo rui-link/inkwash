@@ -39,8 +39,8 @@ import top.ruilink.inkwash.security.adapter.QrTicketService;
 
 /**
  * Authentication endpoints through the production security chain: the anonymous
- * surface must stay reachable, malformed payloads must surface as ProblemDetail,
- * and {@code /me} must not leak to anonymous callers.
+ * surface must stay reachable, malformed payloads must surface as
+ * ProblemDetail, and {@code /me} must not leak to anonymous callers.
  *
  * @author Dyllon
  * @since 0.5.1
@@ -68,9 +68,8 @@ class AuthControllerWebMvcSpec extends WebMvcSliceSupport {
     @Test
     @DisplayName("登录请求体非法时返回 400 ProblemDetail")
     void loginWithMalformedBodyReturnsProblemDetail() throws Exception {
-        mockMvc
-            .perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"authType\":1}"))
+        mockMvc.perform(
+            post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"authType\":1}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.type").exists());
     }
 

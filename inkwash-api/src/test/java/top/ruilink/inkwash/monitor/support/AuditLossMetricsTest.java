@@ -140,8 +140,7 @@ class AuditLossMetricsTest {
     @DisplayName("save 标注 @Async，运行在业务事务之外")
     void save_isAsync() throws Exception {
         Method save = JournalServiceImpl.class.getMethod("save", Journal.class);
-        assertEquals(true, save.isAnnotationPresent(Async.class),
-            "审计写入必须保持 @Async，否则会随业务事务一起回滚");
+        assertEquals(true, save.isAnnotationPresent(Async.class), "审计写入必须保持 @Async，否则会随业务事务一起回滚");
     }
 
     @Test

@@ -82,8 +82,7 @@ class TrialLicenseVerificationSpec {
         }
     }
 
-    private String withEnvelope(Consumer<ObjectNode> mutation)
-        throws Exception {
+    private String withEnvelope(Consumer<ObjectNode> mutation) throws Exception {
         var mapper = JsonMapper.builder().build();
         String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
         var envelope = (ObjectNode) mapper.readTree(envelopeJson);
@@ -119,8 +118,7 @@ class TrialLicenseVerificationSpec {
         assertEquals(LicenseData.LicenseType.TRIAL, data.getType());
         assertEquals("trial", data.getEdition());
         assertEquals(Integer.valueOf(10), data.getMaxUsers());
-        assertEquals(LocalDateTime.of(2036, 12, 31, 23, 59, 59), data.getExpirationDate(),
-            "随包试用授权的到期日应为 2036-12-31");
+        assertEquals(LocalDateTime.of(2036, 12, 31, 23, 59, 59), data.getExpirationDate(), "随包试用授权的到期日应为 2036-12-31");
     }
 
     @Test
@@ -190,11 +188,9 @@ class TrialLicenseVerificationSpec {
     void licenseEnvelopeIdentifiesConfiguredKey() throws Exception {
         String configured = licenseProperties.getPublicKey();
         byte[] der = Base64.getDecoder().decode(configured);
-        String expectedKid = HexFormat.of()
-            .formatHex(MessageDigest.getInstance("SHA-256").digest(der));
+        String expectedKid = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(der));
         String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
-        var envelope = (ObjectNode) JsonMapper.builder().build()
-            .readTree(envelopeJson);
+        var envelope = (ObjectNode) JsonMapper.builder().build().readTree(envelopeJson);
 
         assertEquals(1, envelope.get("version").asInt());
         assertEquals("SHA256withRSA", envelope.get("alg").asString());

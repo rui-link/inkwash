@@ -22,8 +22,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 
 /**
- * 启动横幅契约：ApplicationReadyEvent 触发时输出端口、profile 与
- * actuator 健康检查地址，方便部署后立刻人工确认。
+ * 启动横幅契约：ApplicationReadyEvent 触发时输出端口、profile 与 actuator 健康检查地址，方便部署后立刻人工确认。
  */
 @DisplayName("StartupInfoListener 启动横幅")
 class StartupInfoListenerTest {
@@ -58,14 +57,12 @@ class StartupInfoListenerTest {
         listener.onApplicationEvent(event);
 
         List<ILoggingEvent> events = listAppender.list;
-        assertTrue(events.stream()
-            .anyMatch(e -> e.getLevel() == Level.INFO
-                && e.getFormattedMessage().contains("Inkwash API is ready")
-                && e.getFormattedMessage().contains("9080")
-                && e.getFormattedMessage().contains("prod")
-                && e.getFormattedMessage().contains("/actuator/health")),
-            () -> "应输出含端口与 health 地址的横幅，实际: "
-                + events.stream().map(ILoggingEvent::getFormattedMessage).toList());
+        assertTrue(
+            events.stream()
+                .anyMatch(e -> e.getLevel() == Level.INFO && e.getFormattedMessage().contains("Inkwash API is ready")
+                    && e.getFormattedMessage().contains("9080") && e.getFormattedMessage().contains("prod")
+                    && e.getFormattedMessage().contains("/actuator/health")),
+            () -> "应输出含端口与 health 地址的横幅，实际: " + events.stream().map(ILoggingEvent::getFormattedMessage).toList());
     }
 
     @Test
@@ -76,7 +73,6 @@ class StartupInfoListenerTest {
 
         listener.onApplicationEvent(event);
 
-        assertTrue(listAppender.list.stream()
-            .anyMatch(e -> e.getFormattedMessage().contains("9080")), "应回退到默认端口 9080");
+        assertTrue(listAppender.list.stream().anyMatch(e -> e.getFormattedMessage().contains("9080")), "应回退到默认端口 9080");
     }
 }

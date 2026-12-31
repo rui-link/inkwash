@@ -122,12 +122,10 @@ class ArticleParamUpdateContractTest {
     @Test
     @DisplayName("updateArticle 的 id 参数标注 @PathVariable")
     void updateArticleIdComesFromThePath() throws NoSuchMethodException {
-        Method m = ArticleController.class.getMethod("updateArticle", Long.class,
-            ArticleParam.class);
+        Method m = ArticleController.class.getMethod("updateArticle", Long.class, ArticleParam.class);
 
         assertTrue(
-            Arrays.stream(m.getParameterAnnotations()[0])
-                .anyMatch(a -> a.annotationType() == PathVariable.class),
+            Arrays.stream(m.getParameterAnnotations()[0]).anyMatch(a -> a.annotationType() == PathVariable.class),
             "updateArticle 的第一个参数必须是 @PathVariable，id 不来自 body");
         assertEquals(Long.class, m.getParameterTypes()[0]);
     }
@@ -200,11 +198,9 @@ class ArticleParamUpdateContractTest {
     @DisplayName("UserParam 更新契约（P2-6）")
     class UserParamUpdateContract {
 
-        private Set<ConstraintViolation<UserParam>> validateUserUpdate(
-            UserParam param) {
+        private Set<ConstraintViolation<UserParam>> validateUserUpdate(UserParam param) {
             try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
-                return factory.getValidator().validate(param,
-                    UserParam.Update.class);
+                return factory.getValidator().validate(param, UserParam.Update.class);
             }
         }
 

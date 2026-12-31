@@ -12,15 +12,10 @@ public final class CurrentUserProviderTestSupport {
     }
 
     public static void installFromSecurityUtil() {
-        CurrentUserProvider.install(new CurrentUserLookup(
-            SecurityUtil::getCurrentUserIdOrNull,
-            SecurityUtil::getCurrentUserId,
-            SecurityUtil::getCurrentUsername,
-            SecurityUtil::isAuthenticated,
-            SecurityUtil::isAdmin,
-            SecurityUtil::isEditor,
-            SecurityUtil::hasAuthority,
-            SecurityUtil::getCurrentNickname));
+        CurrentUserProvider
+            .install(new CurrentUserLookup(SecurityUtil::getCurrentUserIdOrNull, SecurityUtil::getCurrentUserId,
+                SecurityUtil::getCurrentUsername, SecurityUtil::isAuthenticated, SecurityUtil::isAdmin,
+                SecurityUtil::isEditor, SecurityUtil::hasAuthority, SecurityUtil::getCurrentNickname));
     }
 
     public static void reset() {

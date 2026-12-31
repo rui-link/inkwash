@@ -31,8 +31,7 @@ import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 class LicenseValidatorTest {
 
     /**
-     * Warning 文案已改为 i18n：用真实 MessageSource 验证
-     * key 能解析到语言包，而不是断言硬编码中文。
+     * Warning 文案已改为 i18n：用真实 MessageSource 验证 key 能解析到语言包，而不是断言硬编码中文。
      */
     static {
         var source = new ResourceBundleMessageSource();
@@ -86,8 +85,7 @@ class LicenseValidatorTest {
         LicenseValidator validator = new LicenseValidator(new LicenseProperties());
 
         String license = validator.getConfiguredLicense();
-        String json = new String(Base64.getDecoder().decode(license.trim()),
-            StandardCharsets.UTF_8);
+        String json = new String(Base64.getDecoder().decode(license.trim()), StandardCharsets.UTF_8);
 
         assertTrue(json.contains("\"signature\""), "随包授权应为已签名的 license 文件");
         // The payload is signed rather than edited in place, so the trial tier is
@@ -96,8 +94,7 @@ class LicenseValidatorTest {
         // public key
         // and is covered by TrialLicenseVerificationSpec, which wires the real config.
         String payload = new String(
-            Base64.getDecoder()
-                .decode(new JsonMapper().readTree(json).get("content").asString()),
+            Base64.getDecoder().decode(new JsonMapper().readTree(json).get("content").asString()),
             StandardCharsets.UTF_8);
 
         assertTrue(payload.contains("\"type\":\"TRIAL\""), "随包授权必须是 TRIAL —— 商业档位只通过外部配置路径下发");
@@ -115,21 +112,20 @@ class LicenseValidatorTest {
         LicenseValidator validator = new LicenseValidator(props);
         validator.init();
 
-        LicenseValidator.LicenseVerifyResult expired = validator.verify(signed(licenseData(
-            LocalDateTime.now().minusMinutes(1)), keys), null);
+        LicenseValidator.LicenseVerifyResult expired = validator
+            .verify(signed(licenseData(LocalDateTime.now().minusMinutes(1)), keys), null);
         assertFalse(expired.isSuccess());
         assertEquals(LicenseValidator.VerifyStatus.EXPIRED, expired.getStatus());
         assertEquals("License已过期，请联系管理员获取有效License",
             LicenseValidator.getWarningMessage(expired.getStatus().name(), expired.getMessage()));
 
         assertTrue(validator.verify(signed(licenseData(LocalDateTime.now().plusDays(1)), keys), null).isSuccess());
-        assertTrue(validator.verify(signed(licenseData(null), keys), null).isSuccess(),
-            "expirationDate 为 null 表示永久授权");
+        assertTrue(validator.verify(signed(licenseData(null), keys), null).isSuccess(), "expirationDate 为 null 表示永久授权");
     }
 
     private static LicenseData licenseData(LocalDateTime expirationDate) {
-        return new LicenseData("Inkwash", "Holder", "h@example.com", LocalDateTime.now().minusDays(1),
-            expirationDate, null, LicenseData.LicenseType.TRIAL, 10, "trial", null, List.of("system"), 1);
+        return new LicenseData("Inkwash", "Holder", "h@example.com", LocalDateTime.now().minusDays(1), expirationDate,
+            null, LicenseData.LicenseType.TRIAL, 10, "trial", null, List.of("system"), 1);
     }
 
     private static String signed(LicenseData data, KeyPair keys) throws Exception {

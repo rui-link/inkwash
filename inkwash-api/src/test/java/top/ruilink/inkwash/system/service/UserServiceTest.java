@@ -903,8 +903,7 @@ class UserServiceTest {
             group.setName("Users");
             when(groupMapper.selectByName("Users")).thenReturn(group);
             when(userMapper.selectGroupsByUserId(1L)).thenReturn(List.of());
-            doThrow(new DataIntegrityViolationException("boom")).when(userMapper)
-                .assignGroup(1L, 4);
+            doThrow(new DataIntegrityViolationException("boom")).when(userMapper).assignGroup(1L, 4);
 
             assertThrows(DataAccessException.class, () -> userService.joinDefaultGroup(1L));
         }
@@ -1153,8 +1152,7 @@ class UserServiceTest {
         void createUser_duplicateKey_translated() {
             when(accountMapper.selectByIdentityAndType("david", AuthType.PASSWORD)).thenReturn(null);
             when(userMapper.selectByNickname("david")).thenReturn(null);
-            when(userMapper.create(any(SysUser.class)))
-                .thenThrow(new DuplicateKeyException("uk_user_nickname"));
+            when(userMapper.create(any(SysUser.class))).thenThrow(new DuplicateKeyException("uk_user_nickname"));
 
             var ex = assertThrows(BusinessException.class, () -> userService.createUser(param("david", "david")));
 
@@ -1166,8 +1164,7 @@ class UserServiceTest {
         void updateUser_duplicateKey_translated() {
             when(userMapper.selectById(1L)).thenReturn(user1);
             when(userMapper.selectByNickname("newname")).thenReturn(null);
-            Mockito.doThrow(new DuplicateKeyException("uk_user_nickname"))
-                .when(userMapper).update(any(SysUser.class));
+            Mockito.doThrow(new DuplicateKeyException("uk_user_nickname")).when(userMapper).update(any(SysUser.class));
 
             var ex = assertThrows(BusinessException.class, () -> userService.updateUser(1L, param("alice", "newname")));
 

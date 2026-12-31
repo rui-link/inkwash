@@ -102,7 +102,7 @@ pnpm dev:admin                  # 管理端 → http://localhost:9090
 ### 2. 构建产物（Docker 之外）
 
 ```bash
-# 后端 → inkwash-api/target/inkwash-0.5.3.jar
+# 后端 → inkwash-api/target/inkwash-0.6.1.jar
 cd inkwash-api && ./mvnw -B -ntp -Pprod -DskipTests clean package && cd ..
 
 # 前端 → inkwash-site/packages/{web,admin}/dist
@@ -118,10 +118,10 @@ cd ..
 ### 3. 构建镜像
 
 ```bash
-docker build -t inkwash-api:0.5.3     inkwash-api
-docker build -t inkwash-web:0.5.3     --target web     inkwash-site
-docker build -t inkwash-admin:0.5.3   --target admin   inkwash-site
-docker build -t inkwash-gateway:0.5.3 --target gateway inkwash-site
+docker build -t inkwash-api:0.6.1     inkwash-api
+docker build -t inkwash-web:0.6.1     --target web     inkwash-site
+docker build -t inkwash-admin:0.6.1   --target admin   inkwash-site
+docker build -t inkwash-gateway:0.6.1 --target gateway inkwash-site
 ```
 
 API 镜像直接复制现成的 fat jar 为 `/app/application.jar` 并运行；前端镜像只复制构建好的 `dist`。镜像内不运行 Maven、Node 或编译器。
@@ -224,7 +224,7 @@ Vitest 4 · Playwright · oxlint + oxfmt
 
 ```bash
 cd inkwash-cmd && mvn clean package -DskipTests
-java -jar target/inkwash-cmd-0.5.3.jar machine-code    # 本机 32 位十六进制指纹
+java -jar target/inkwash-cmd-0.6.1.jar machine-code    # 本机 32 位十六进制指纹
 ```
 
 把该指纹发到 **dyllons@163.com**，你会收到一份签名后的 `license.dat`。
