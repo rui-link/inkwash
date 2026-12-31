@@ -31,24 +31,28 @@ function setSurfaceVars(themeId) {
   const mix = genMixColor(theme.primary);
   const isDark = themeId === 'ink-dark';
 
+  root.setAttribute('data-theme', themeId);
+  root.style.colorScheme = isDark ? 'dark' : 'light';
+
   if (isDark) {
+    // Aligned with the shared Ink Atelier dark palette (deep navy black + copper + ice blue)
     root.classList.add('dark');
-    setStyleProperty('--menubar-bg', '#1d2024');
-    setStyleProperty('--menubar-hover-bg', '#2e3238');
-    setStyleProperty('--menubar-text', '#a3abb4');
-    setStyleProperty('--menubar-logo-text', '#ffffff');
+    setStyleProperty('--menubar-bg', '#0e111a');
+    setStyleProperty('--menubar-hover-bg', '#1e2330');
+    setStyleProperty('--menubar-text', '#cfd3de');
+    setStyleProperty('--menubar-logo-text', '#f3efe7');
     setStyleProperty('--menubar-active-text', mix.DEFAULT);
-    setStyleProperty('--navbar-bg', '#1d2024');
-    setStyleProperty('--navbar-border', '#2e3238');
-    setStyleProperty('--page-bg', '#15171a');
-    setStyleProperty('--footer-bg', '#1d2024');
-    setStyleProperty('--card-bg', '#1d2024');
-    setStyleProperty('--card-header-bg', '#1d2024');
-    setStyleProperty('--table-header-bg', '#1d2024');
-    setStyleProperty('--table-stripe-bg', '#22262b');
-    setStyleProperty('--table-border', '#2e3238');
-    setStyleProperty('--tag-default-bg', '#2e3238');
-    setStyleProperty('--input-bg', '#22262b');
+    setStyleProperty('--navbar-bg', '#0e111a');
+    setStyleProperty('--navbar-border', 'rgba(226, 232, 240, 0.1)');
+    setStyleProperty('--page-bg', '#090b11');
+    setStyleProperty('--footer-bg', '#0e111a');
+    setStyleProperty('--card-bg', '#141823');
+    setStyleProperty('--card-header-bg', '#141823');
+    setStyleProperty('--table-header-bg', '#141823');
+    setStyleProperty('--table-stripe-bg', '#1e2330');
+    setStyleProperty('--table-border', 'rgba(226, 232, 240, 0.1)');
+    setStyleProperty('--tag-default-bg', '#1e2330');
+    setStyleProperty('--input-bg', '#1e2330');
     setStyleProperty('--header-shadow', '0 1px 3px rgba(0, 0, 0, 0.35)');
   } else {
     root.classList.remove('dark');
@@ -113,6 +117,15 @@ export const useSettingsStore = defineStore('settings', () => {
     setStyleProperty('--el-color-primary-light-7', mix.light[7]);
     setStyleProperty('--el-color-primary-light-8', mix.light[8]);
     setStyleProperty('--el-color-primary-light-9', mix.light[9]);
+
+    if (theme.value === 'ink-dark') {
+      // 暗色下悬停更亮、弱化态走透明铜色，对齐 AgentKit Atelier
+      setStyleProperty('--el-color-primary-light-3', '#f0bb95');
+      setStyleProperty('--el-color-primary-light-5', 'rgba(232, 168, 124, 0.38)');
+      setStyleProperty('--el-color-primary-light-7', 'rgba(232, 168, 124, 0.22)');
+      setStyleProperty('--el-color-primary-light-8', 'rgba(232, 168, 124, 0.14)');
+      setStyleProperty('--el-color-primary-light-9', 'rgba(232, 168, 124, 0.14)');
+    }
   }
 
   watch(

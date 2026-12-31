@@ -22,48 +22,55 @@ $tabview-height: 34px;
 $footer-height: 32px;
 
 :root {
-  --menubar-bg: #f0f9ff;
-  --menubar-text: #1e293b;
-  --menubar-logo-text: #2f7e9e;
+  --menubar-bg: #e6eff4;
+  --menubar-text: #14293a;
+  --menubar-logo-text: #1d6f8f;
   --menubar-active-text: var(--el-color-primary);
-  --menubar-hover-bg: #e0f2fe;
+  --menubar-hover-bg: #dce9f0;
   --navbar-bg: #ffffff;
-  --navbar-border: #bae6fd;
-  --page-bg: #f8fafc;
-  --footer-bg: #e2e8f0;
+  --navbar-border: #cddde6;
+  --page-bg: #f4f7f9;
+  --footer-bg: #e9f1f5;
   --card-bg: #ffffff;
-  --card-header-bg: #f0f9ff;
-  --table-header-bg: #f0f9ff;
-  --table-stripe-bg: #f0f9ff;
-  --table-border: #bae6fd;
-  --tag-default-bg: #f8fafc;
+  --card-header-bg: #e3eff5;
+  --table-header-bg: #e3eff5;
+  --table-stripe-bg: #e3eff5;
+  --table-border: #cddde6;
+  --tag-default-bg: #e6eff4;
   --input-bg: #ffffff;
-  --header-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  --inkwash-text-color: #303133;
-  --inkwash-text-color-secondary: #909399;
-  --inkwash-bg-color: #f5f7fa;
-  --inkwash-border-color: #dcdfe6;
+  --header-shadow: 0 1px 3px rgba(20, 41, 58, 0.05);
+  --inkwash-text-color: #14293a;
+  --inkwash-text-color-secondary: #45657a;
+  --inkwash-bg-color: #f4f7f9;
+  --inkwash-border-color: #cddde6;
 }
 
 [data-theme='ink-dark'] {
-  --menubar-bg: #1d2024;
-  --menubar-text: #a3abb4;
-  --menubar-logo-text: #ffffff;
+  --menubar-bg: #0e111a;
+  --menubar-text: #cfd3de;
+  --menubar-logo-text: #f3efe7;
   --menubar-active-text: var(--el-color-primary);
-  --menubar-hover-bg: #2e3238;
-  --navbar-bg: #1d2024;
-  --navbar-border: #2e3238;
-  --page-bg: #15171a;
-  --footer-bg: #1d2024;
-  --card-bg: #1d2024;
-  --card-header-bg: #1d2024;
-  --table-header-bg: #1d2024;
-  --table-stripe-bg: #22262b --table-border: #2e3238;
-  --tag-default-bg: #2e3238;
-  --input-bg: #22262b;
+  --menubar-hover-bg: #1e2330;
+  --navbar-bg: #0e111a;
+  --navbar-border: rgba(226, 232, 240, 0.1);
+  --page-bg: #090b11;
+  --footer-bg: #0e111a;
+  --card-bg: #141823;
+  --card-header-bg: #141823;
+  --table-header-bg: #141823;
+  --table-stripe-bg: #1e2330;
+  --table-border: rgba(226, 232, 240, 0.1);
+  --tag-default-bg: #1e2330;
+  --input-bg: #1e2330;
   --header-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --inkwash-text-color: #e4e7ed;
-  --inkwash-text-color-secondary: #a3abb4;
-  --inkwash-bg-color: #22262b;
-  --inkwash-border-color: #4c4d4f;
+  --inkwash-text-color: #f3efe7;
+  --inkwash-text-color-secondary: #9aa3b5;
+  --inkwash-bg-color: #141823;
+  --inkwash-border-color: rgba(226, 232, 240, 0.2);
+}
+
+html.dark .el-button--primary:not(.is-plain):not(.is-text):not(.is-link) {
+  --el-button-text-color: #17110d;
+  --el-button-hover-text-color: #17110d;
+  --el-button-active-text-color: #17110d;
 }

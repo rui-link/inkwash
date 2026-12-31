@@ -369,7 +369,16 @@ onUnmounted(() => {
   justify-content: center;
   align-items: center;
   flex: 1;
+  isolation: isolate;
+}
+
+.login-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: url('@/assets/images/login-scene.svg') center bottom / cover no-repeat;
+  filter: var(--scene-filter, none);
 }
 
 @keyframes mistDrift {
@@ -386,11 +395,10 @@ onUnmounted(() => {
   width: 100%;
   max-width: 420px;
   background: var(--surface-bg);
-  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   padding: 40px;
-  box-shadow:
-    0 24px 60px -20px rgba(31, 58, 74, 0.35),
-    0 4px 16px rgba(31, 58, 74, 0.12);
+  box-shadow: var(--shadow-lg);
   animation: cardEntrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 

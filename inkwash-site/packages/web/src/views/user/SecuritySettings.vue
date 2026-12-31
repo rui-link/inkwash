@@ -479,7 +479,7 @@ onUnmounted(() => {
   border-radius: var(--radius-lg);
   padding: 28px;
   margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
   animation: securityFadeIn 0.5s ease both;
 }
 
@@ -555,7 +555,7 @@ onUnmounted(() => {
 
 .method-item:hover {
   border-color: var(--accent-color);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .method-icon {
@@ -586,8 +586,8 @@ onUnmounted(() => {
 .verified-tag {
   font-size: 12px;
   font-weight: 600;
-  color: #10b981;
-  background: color-mix(in srgb, #10b981 8%, transparent);
+  color: var(--success-color);
+  background: color-mix(in srgb, var(--success-color) 10%, transparent);
   padding: 3px 10px;
   border-radius: 20px;
   flex-shrink: 0;

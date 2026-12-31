@@ -202,14 +202,14 @@ function handleUserCommand(command) {
 }
 
 .main-layout.auth-route {
-  --header-bg: rgba(255, 255, 255, 0.55);
+  --header-bg: var(--auth-surface-bg);
 
   .main-header {
     border-bottom: none;
   }
 
   .main-footer {
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--auth-surface-bg);
     border-top: none;
   }
 
@@ -322,6 +322,7 @@ function handleUserCommand(command) {
 
 .user-avatar {
   background: var(--accent-color) !important;
+  color: var(--accent-ink) !important;
   font-family: var(--font-body);
   font-weight: 600;
 }

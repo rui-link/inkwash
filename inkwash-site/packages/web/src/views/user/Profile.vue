@@ -385,7 +385,7 @@ async function handleChangePassword() {
   border-radius: var(--radius-lg);
   padding: 28px;
   margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
   animation: profileFadeIn 0.5s ease both;
 }
 
@@ -421,6 +421,7 @@ async function handleChangePassword() {
 
 .profile-avatar {
   background: var(--accent-color) !important;
+  color: var(--accent-ink) !important;
   font-family: var(--font-body);
   font-weight: 600;
   box-shadow: 0 2px 8px color-mix(in srgb, var(--accent-color) 20%, transparent);
@@ -490,8 +491,8 @@ async function handleChangePassword() {
 .verified-tag {
   font-size: 12px;
   font-weight: 600;
-  color: #10b981;
-  background: color-mix(in srgb, #10b981 8%, transparent);
+  color: var(--success-color);
+  background: color-mix(in srgb, var(--success-color) 10%, transparent);
   padding: 3px 10px;
   border-radius: 20px;
 }

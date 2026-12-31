@@ -24,8 +24,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
           v-for="t in themes"
           :key="t.id"
           :command="{ action: 'theme', theme: t }"
+          :title="t.description"
           class="theme-dropdown-item">
-          <div class="theme-preview" :style="getThemePreviewStyle(t)" />
+          <div class="theme-preview" :style="getThemePreviewStyle(t)" aria-hidden="true">
+            <span class="theme-preview-bar" />
+            <span class="theme-preview-card" />
+            <span class="theme-preview-accent" />
+          </div>
           <div class="theme-info">
             <span class="theme-name">{{ t.name }}</span>
             <span class="theme-name-en">{{ t.nameEn }}</span>
@@ -49,11 +54,10 @@ const { theme, setTheme } = useTheme();
 const themes = THEMES;
 
 function getThemePreviewStyle(theme) {
-  if (theme.id === 'ink-dark') {
-    return { background: `linear-gradient(135deg, #15171a, #1d2024)` };
-  }
   return {
-    background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
+    '--preview-ground': theme.secondary,
+    '--preview-surface': theme.surface || theme.secondary,
+    '--preview-accent': theme.primary,
   };
 }
 
@@ -82,11 +86,44 @@ function handleThemeCommand(cmd) {
 }
 
 .theme-preview {
-  width: 36px;
-  height: 22px;
+  position: relative;
+  width: 38px;
+  height: 24px;
   border-radius: 4px;
   flex-shrink: 0;
-  border: 1px solid var(--border-color);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--preview-ground);
+}
+
+.theme-preview-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--preview-accent);
+}
+
+.theme-preview-card {
+  position: absolute;
+  top: 7px;
+  left: 4px;
+  right: 11px;
+  bottom: 4px;
+  border-radius: 2px;
+  background: var(--preview-surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--preview-accent) 20%, transparent);
+}
+
+.theme-preview-accent {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 9px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--preview-accent);
 }
 
 .theme-info {

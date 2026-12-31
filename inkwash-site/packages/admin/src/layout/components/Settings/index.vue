@@ -27,7 +27,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             class="theme-card"
             :class="{ active: settingsStore.theme === t.id }"
             @click="settingsStore.changeTheme(t.id)">
-            <div class="theme-preview" :style="getThemePreviewStyle(t)" />
+            <div class="theme-preview" :style="getThemePreviewStyle(t)" aria-hidden="true">
+              <span class="theme-preview-bar" />
+              <span class="theme-preview-card" />
+              <span class="theme-preview-accent" />
+            </div>
             <div class="theme-text">
               <div class="theme-name">{{ t.name }}</div>
               <div class="theme-name-en">{{ t.nameEn }}</div>
@@ -100,11 +104,10 @@ const settingsStore = useSettingsStore();
 const themes = THEMES;
 
 function getThemePreviewStyle(theme) {
-  if (theme.id === 'ink-dark') {
-    return { background: `linear-gradient(135deg, #15171a, #1d2024)` };
-  }
   return {
-    background: `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`,
+    '--preview-ground': theme.secondary,
+    '--preview-surface': theme.surface || theme.secondary,
+    '--preview-accent': theme.primary,
   };
 }
 
@@ -194,10 +197,44 @@ function resetSettings() {
 }
 
 .theme-preview {
+  position: relative;
   width: 48px;
   height: 32px;
   border-radius: 6px;
   flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--el-border-color);
+  background: var(--preview-ground);
+}
+
+.theme-preview-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: var(--preview-accent);
+}
+
+.theme-preview-card {
+  position: absolute;
+  top: 9px;
+  left: 5px;
+  right: 14px;
+  bottom: 5px;
+  border-radius: 2px;
+  background: var(--preview-surface);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--preview-accent) 20%, transparent);
+}
+
+.theme-preview-accent {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 11px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--preview-accent);
 }
 
 .theme-text {

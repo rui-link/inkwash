@@ -191,6 +191,7 @@ function handleUserCommand(command) {
 
 .user-avatar {
   background: var(--accent-color) !important;
+  color: var(--accent-ink) !important;
   font-family: var(--font-body);
   font-weight: 600;
 }
