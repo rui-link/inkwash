@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.apache.ibatis.annotations.Delete;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,12 +17,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.context.ApplicationEventPublisher;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.provider.CurrentUserProvider;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
 import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.domain.Article;
@@ -100,11 +104,11 @@ class ArticleDeleteCascadeTest {
             when(articleMapper.selectById(ARTICLE_ID)).thenReturn(deletableArticle());
 
             try (
-                org.mockito.MockedStatic<top.ruilink.inkwash.base.provider.CurrentUserProvider> currentUserProvider = org.mockito.Mockito
-                    .mockStatic(top.ruilink.inkwash.base.provider.CurrentUserProvider.class)) {
-                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::getCurrentUserId)
+                MockedStatic<CurrentUserProvider> currentUserProvider = Mockito
+                    .mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId)
                     .thenReturn(AUTHOR_ID);
-                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::isAdmin).thenReturn(true);
+                currentUserProvider.when(CurrentUserProvider::isAdmin).thenReturn(true);
 
                 articleService.deleteArticle(ARTICLE_ID);
             }
@@ -122,11 +126,11 @@ class ArticleDeleteCascadeTest {
             when(articleMapper.selectById(ARTICLE_ID)).thenReturn(deletableArticle());
 
             try (
-                org.mockito.MockedStatic<top.ruilink.inkwash.base.provider.CurrentUserProvider> currentUserProvider = org.mockito.Mockito
-                    .mockStatic(top.ruilink.inkwash.base.provider.CurrentUserProvider.class)) {
-                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::getCurrentUserId)
+                MockedStatic<CurrentUserProvider> currentUserProvider = Mockito
+                    .mockStatic(CurrentUserProvider.class)) {
+                currentUserProvider.when(CurrentUserProvider::getCurrentUserId)
                     .thenReturn(AUTHOR_ID);
-                currentUserProvider.when(top.ruilink.inkwash.base.provider.CurrentUserProvider::isAdmin).thenReturn(true);
+                currentUserProvider.when(CurrentUserProvider::isAdmin).thenReturn(true);
 
                 articleService.deleteArticle(ARTICLE_ID);
             }
@@ -181,8 +185,8 @@ class ArticleDeleteCascadeTest {
 
         private String deleteSql(Class<?> mapper, String method) {
             try {
-                org.apache.ibatis.annotations.Delete d = mapper.getMethod(method, Long.class)
-                    .getAnnotation(org.apache.ibatis.annotations.Delete.class);
+                Delete d = mapper.getMethod(method, Long.class)
+                    .getAnnotation(Delete.class);
                 assertNotNull(d, mapper.getSimpleName() + "#" + method + " 缺少 @Delete");
                 return String.join(" ", d.value()).replaceAll("\\s+", " ").trim();
             } catch (NoSuchMethodException e) {

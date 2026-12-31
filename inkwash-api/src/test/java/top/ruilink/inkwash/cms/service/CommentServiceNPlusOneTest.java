@@ -40,7 +40,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.domain.Comment;
+import top.ruilink.inkwash.cms.enums.ArticleStatus;
+import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CommentInteractionMapper;
 import top.ruilink.inkwash.cms.mapper.CommentMapper;
 import top.ruilink.inkwash.cms.service.impl.CommentServiceImpl;
@@ -70,10 +73,10 @@ class CommentServiceNPlusOneTest {
     @Mock
     private UserMapper userMapper;
     @Mock
-    private top.ruilink.inkwash.cms.mapper.ArticleMapper articleMapper;
+    private ArticleMapper articleMapper;
 
     @Mock
-    private top.ruilink.inkwash.cms.service.SensitiveService sensitiveService;
+    private SensitiveService sensitiveService;
 
     @InjectMocks
     private CommentServiceImpl commentService;
@@ -101,9 +104,9 @@ class CommentServiceNPlusOneTest {
      * article in place.
      */
     private void givenPublishedArticle(long articleId) {
-        top.ruilink.inkwash.cms.domain.Article article = new top.ruilink.inkwash.cms.domain.Article();
+        Article article = new Article();
         article.setId(articleId);
-        article.setStatus(top.ruilink.inkwash.cms.enums.ArticleStatus.PUBLISHED);
+        article.setStatus(ArticleStatus.PUBLISHED);
         article.setTitle("已发布文章");
         when(articleMapper.selectById(articleId)).thenReturn(article);
     }

@@ -26,11 +26,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
@@ -39,7 +35,7 @@ import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
 
@@ -58,7 +54,7 @@ public class OAuth2UserAdapter implements OAuth2UserService<OAuth2UserRequest, O
     private static final String GITHUB_EMAILS_URL = "https://api.github.com/user/emails";
 
     private final DefaultOAuth2UserService delegate = new DefaultOAuth2UserService();
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestClient restClient = RestClient.create();
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
@@ -112,13 +108,15 @@ public class OAuth2UserAdapter implements OAuth2UserService<OAuth2UserRequest, O
      */
     String fetchVerifiedEmail(String accessToken) {
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(accessToken);
-            headers.setAccept(List.of(MediaType.APPLICATION_JSON));
-            ResponseEntity<List<Map<String, Object>>> response = restTemplate.exchange(GITHUB_EMAILS_URL,
-                HttpMethod.GET, new HttpEntity<>(headers), new ParameterizedTypeReference<List<Map<String, Object>>>() {
+            List<Map<String, Object>> emails = restClient.get()
+                .uri(GITHUB_EMAILS_URL)
+                .headers(headers -> {
+                    headers.setBearerAuth(accessToken);
+                    headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+                })
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<Map<String, Object>>>() {
                 });
-            List<Map<String, Object>> emails = response.getBody();
             if (emails == null) {
                 return null;
             }

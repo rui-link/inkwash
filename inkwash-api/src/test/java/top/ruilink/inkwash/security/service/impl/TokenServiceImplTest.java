@@ -23,14 +23,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 
 import io.jsonwebtoken.Claims;
 import top.ruilink.inkwash.base.domain.AccountView;
@@ -64,7 +68,7 @@ class TokenServiceImplTest {
     private SysUserDetailsService userDetailsService;
 
     @Mock
-    private org.springframework.beans.factory.ObjectProvider<SysUserDetailsService> userDetailsServiceProvider;
+    private ObjectProvider<SysUserDetailsService> userDetailsServiceProvider;
 
     @Mock
     private CacheService cacheService;
@@ -161,7 +165,7 @@ class TokenServiceImplTest {
             lenient().when(jwtConfig.getRefreshExpireTime()).thenReturn(3600000L);
             SysUserDetails userDetails = createUserDetails(1L, "testuser");
             when(userDetailsService.loadUserByUsername("1:testuser")).thenReturn(userDetails);
-            org.mockito.ArgumentCaptor<String> jtiCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+            ArgumentCaptor<String> jtiCaptor = ArgumentCaptor.forClass(String.class);
             when(jwtTokenProvider.generateAccessToken(eq(userDetails), jtiCaptor.capture())).thenReturn("access-token");
             when(jwtTokenProvider.generateRefreshToken(eq("1:testuser"), anyString(), anyString()))
                 .thenReturn("refresh-token");
@@ -169,23 +173,23 @@ class TokenServiceImplTest {
             tokenServiceImpl.generateTokens(1L, "testuser", 1);
 
             String jti = jtiCaptor.getValue();
-            org.junit.jupiter.api.Assertions.assertNotNull(jti, "access token 的 jti 必须由服务生成并登记");
+            Assertions.assertNotNull(jti, "access token 的 jti 必须由服务生成并登记");
             // 家族与 jti 同源：refresh token 的 fam/jti 即 access jti
             verify(jwtTokenProvider).generateRefreshToken("1:testuser", jti, jti);
 
             @SuppressWarnings("unchecked")
             Set<String> fams = (Set<String>) cacheStore.get("jwt:user-fams:1");
-            org.junit.jupiter.api.Assertions.assertTrue(fams != null && fams.contains(jti),
+            Assertions.assertTrue(fams != null && fams.contains(jti),
                 "family 索引 jwt:user-fams:{userId} 必须登记该用户的家族");
             @SuppressWarnings("unchecked")
             Set<String> jtis = (Set<String>) cacheStore.get("jwt:active-jti:1");
-            org.junit.jupiter.api.Assertions.assertTrue(jtis != null && jtis.contains(jti),
+            Assertions.assertTrue(jtis != null && jtis.contains(jti),
                 "active-jti 索引 jwt:active-jti:{userId} 必须登记 access jti");
 
             // 管理员按用户全量吊销：家族 + 活跃 jti 全部封
             tokenServiceImpl.revokeAllForUser(1L);
-            org.junit.jupiter.api.Assertions.assertNotNull(cacheStore.get("jwt:revoked:" + jti), "每个家族必须进入吊销名单");
-            org.junit.jupiter.api.Assertions.assertNotNull(cacheStore.get("jwt:revoked-jti:" + jti),
+            Assertions.assertNotNull(cacheStore.get("jwt:revoked:" + jti), "每个家族必须进入吊销名单");
+            Assertions.assertNotNull(cacheStore.get("jwt:revoked-jti:" + jti),
                 "每个活跃 jti 必须进入吊销名单");
             assertTrue(tokenServiceImpl.isAccessJtiRevoked(1L, jti));
         }
@@ -351,7 +355,7 @@ class TokenServiceImplTest {
             when(jwtTokenProvider.validateToken(refreshToken)).thenReturn(true);
             when(jwtTokenProvider.parseToken(refreshToken)).thenReturn(claims);
             when(userDetailsService.loadUserByUsername("1:testuser")).thenReturn(userDetails);
-            org.mockito.ArgumentCaptor<String> jtiCaptor = org.mockito.ArgumentCaptor.forClass(String.class);
+            ArgumentCaptor<String> jtiCaptor = ArgumentCaptor.forClass(String.class);
             when(jwtTokenProvider.generateAccessToken(eq(userDetails), jtiCaptor.capture())).thenReturn("new-access");
             when(jwtTokenProvider.generateRefreshToken(eq("1:testuser"), anyString(), eq("fam-1")))
                 .thenReturn("new-refresh");
@@ -379,7 +383,7 @@ class TokenServiceImplTest {
         void revokeFamily_AddsRevokedKey() {
             setupCacheSimulation();
             lenient().when(jwtConfig.getRefreshExpireTime()).thenReturn(3600000L);
-            Claims claims = org.mockito.Mockito.mock(Claims.class);
+            Claims claims = Mockito.mock(Claims.class);
             when(claims.get("fam", String.class)).thenReturn("fam-1");
             when(jwtTokenProvider.parseToken("refresh-token")).thenReturn(claims);
 

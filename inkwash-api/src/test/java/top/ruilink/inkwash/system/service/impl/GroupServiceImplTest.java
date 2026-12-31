@@ -31,10 +31,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -43,6 +45,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.cache.annotation.CacheEvict;
 
 import top.ruilink.inkwash.base.consts.CacheConsts;
+import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.system.api.param.GroupParam;
 import top.ruilink.inkwash.system.api.view.GroupView;
@@ -76,7 +79,7 @@ class GroupServiceImplTest {
     @InjectMocks
     private GroupServiceImpl groupService;
 
-    @org.mockito.Captor
+    @Captor
     private ArgumentCaptor<SysGroup> captor;
 
     @Test
@@ -156,7 +159,7 @@ class GroupServiceImplTest {
         List<GroupView> tree = groupService.getGroupTree();
 
         assertEquals(1, tree.size());
-        org.junit.jupiter.api.Assertions.assertNull(tree.get(0).getChildren(), "叶子组不应设置空 children");
+        Assertions.assertNull(tree.get(0).getChildren(), "叶子组不应设置空 children");
     }
 
     @Test
@@ -193,7 +196,7 @@ class GroupServiceImplTest {
         cycle.setName("A");
         cycle.setParentId(3);
 
-        var cycleEx = assertThrows(top.ruilink.inkwash.base.exception.BusinessException.class,
+        var cycleEx = assertThrows(BusinessException.class,
             () -> groupService.updateGroup(1, cycle));
 
         assertEquals("error.group.cycle", cycleEx.getMessageKey());
@@ -207,7 +210,7 @@ class GroupServiceImplTest {
         param.setName("孤儿组");
         param.setParentId(999);
 
-        var ex = assertThrows(top.ruilink.inkwash.base.exception.BusinessException.class,
+        var ex = assertThrows(BusinessException.class,
             () -> groupService.createGroup(param));
 
         assertEquals("error.group.parent_missing", ex.getMessageKey());

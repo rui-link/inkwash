@@ -43,7 +43,7 @@ public class NoticeView {
 
     private Long recipientId;
 
-    private java.time.LocalDateTime readTime;
+    private LocalDateTime readTime;
 
     private Integer readStatus;
 

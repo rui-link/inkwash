@@ -9,11 +9,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
+import top.ruilink.inkwash.base.support.sms.SmsSenderProvider;
 import top.ruilink.inkwash.security.api.param.SmsCodeParam;
 import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 import top.ruilink.inkwash.security.guard.RateLimitProperties;
@@ -71,20 +76,20 @@ class AuthServiceSmsRateLimitTest {
         jwtProperties.setHeader("Authorization");
         jwtProperties.setTokenPrefix("Bearer");
         AuthCookieService cookieService = new AuthCookieService(new AuthCookieProperties(), jwtProperties);
-        top.ruilink.inkwash.base.support.sms.SmsSenderProvider sender = mock(
-            top.ruilink.inkwash.base.support.sms.SmsSenderProvider.class);
+        SmsSenderProvider sender = mock(
+            SmsSenderProvider.class);
         when(sender.isConfigured()).thenReturn(true);
         @SuppressWarnings("unchecked")
-        org.springframework.beans.factory.ObjectProvider<top.ruilink.inkwash.base.support.sms.SmsSenderProvider> provider = mock(
-            org.springframework.beans.factory.ObjectProvider.class);
+        ObjectProvider<SmsSenderProvider> provider = mock(
+            ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(sender);
         service = new AuthServiceImpl(captchaService, tokenService, accountService,
             eventPublisher, userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion,
             cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
             new RateLimitProperties(), qrEventSinkAdapter,
-            new top.ruilink.inkwash.base.support.crypto.CryptoUtil(
-                new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()), provider);
+            new CryptoUtil(
+                new BCryptPasswordEncoder()), provider);
     }
 
     private SmsCodeParam param() {
@@ -104,10 +109,10 @@ class AuthServiceSmsRateLimitTest {
     }
 
     private static String anyCaptchaId() {
-        return org.mockito.ArgumentMatchers.anyString();
+        return ArgumentMatchers.anyString();
     }
 
     private static String anyCaptchaCode() {
-        return org.mockito.ArgumentMatchers.anyString();
+        return ArgumentMatchers.anyString();
     }
 }

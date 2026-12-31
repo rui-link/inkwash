@@ -27,6 +27,9 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Method;
 import java.time.Duration;
 
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -40,6 +43,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.api.param.CategoryParam;
 import top.ruilink.inkwash.cms.domain.Category;
 import top.ruilink.inkwash.cms.mapper.ArticleMapper;
@@ -68,7 +73,7 @@ class CategoryLevelTest {
     @Mock
     private ArticleMapper articleMapper;
     @Mock
-    private top.ruilink.inkwash.base.web.SortValidator sortValidator;
+    private SortValidator sortValidator;
 
     @InjectMocks
     private CategoryServiceImpl categoryService;
@@ -173,24 +178,24 @@ class CategoryLevelTest {
     @DisplayName("Mapper 的 insert/update 都持久化 level")
     void mapperPersistsLevel() throws NoSuchMethodException {
         String insert = String.join(" ", CategoryMapper.class.getMethod("insert", Category.class)
-            .getAnnotation(org.apache.ibatis.annotations.Insert.class).value());
+            .getAnnotation(Insert.class).value());
         String update = String.join(" ", CategoryMapper.class.getMethod("update", Category.class)
-            .getAnnotation(org.apache.ibatis.annotations.Update.class).value());
+            .getAnnotation(Update.class).value());
 
-        org.junit.jupiter.api.Assertions.assertTrue(insert.contains("level"), "INSERT 必须写入 level: " + insert);
-        org.junit.jupiter.api.Assertions.assertTrue(insert.contains("#{level}"), insert);
-        org.junit.jupiter.api.Assertions.assertTrue(update.contains("level=#{level}"), "UPDATE 必须写入 level: " + update);
+        Assertions.assertTrue(insert.contains("level"), "INSERT 必须写入 level: " + insert);
+        Assertions.assertTrue(insert.contains("#{level}"), insert);
+        Assertions.assertTrue(update.contains("level=#{level}"), "UPDATE 必须写入 level: " + update);
     }
 
     @Test
     @DisplayName("Mapper 的读取列含 level，且不再有 sort")
     void mapperSelectsLevelAndNotSort() throws Exception {
         Method selectById = CategoryMapper.class.getMethod("selectById", Long.class);
-        String sql = String.join(" ", selectById.getAnnotation(org.apache.ibatis.annotations.Select.class).value());
+        String sql = String.join(" ", selectById.getAnnotation(Select.class).value());
 
-        org.junit.jupiter.api.Assertions.assertTrue(sql.contains(CategoryMapper.COLUMNS), sql);
-        org.junit.jupiter.api.Assertions.assertTrue(CategoryMapper.COLUMNS.contains("level"), "COLUMNS 常量必须含 level");
-        org.junit.jupiter.api.Assertions.assertFalse(CategoryMapper.COLUMNS.contains("sort"),
+        Assertions.assertTrue(sql.contains(CategoryMapper.COLUMNS), sql);
+        Assertions.assertTrue(CategoryMapper.COLUMNS.contains("level"), "COLUMNS 常量必须含 level");
+        Assertions.assertFalse(CategoryMapper.COLUMNS.contains("sort"),
             "sort 列已删除，不应再出现在 COLUMNS 中");
     }
 
@@ -206,8 +211,8 @@ class CategoryLevelTest {
             when(categoryMapper.selectById(3L)).thenReturn(category(3, 2, 3));
             when(categoryMapper.selectById(2L)).thenReturn(category(2, 1, 2));
 
-            var ex = org.junit.jupiter.api.Assertions.assertThrows(
-                top.ruilink.inkwash.base.exception.BusinessException.class,
+            var ex = Assertions.assertThrows(
+                BusinessException.class,
                 () -> categoryService.updateCategory(1L, param(3)));
 
             assertEquals("error.category.cycle", ex.getMessageKey());
@@ -219,8 +224,8 @@ class CategoryLevelTest {
         void updateCategory_into_self_rejected() {
             when(categoryMapper.selectById(1L)).thenReturn(category(1, 0, 1));
 
-            var ex = org.junit.jupiter.api.Assertions.assertThrows(
-                top.ruilink.inkwash.base.exception.BusinessException.class,
+            var ex = Assertions.assertThrows(
+                BusinessException.class,
                 () -> categoryService.updateCategory(1L, param(1)));
 
             assertEquals("error.category.cycle", ex.getMessageKey());

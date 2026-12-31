@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.imageio.ImageIO;
@@ -276,7 +277,7 @@ class CaptchaServiceImplTest {
             workers.add(t);
         }
 
-        assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(ready.await(5, TimeUnit.SECONDS));
         start.countDown();
         for (Thread t : workers) {
             t.join(10000);

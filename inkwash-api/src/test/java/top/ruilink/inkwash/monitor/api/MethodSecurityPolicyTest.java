@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 
 import top.ruilink.inkwash.cms.api.DashboardController;
 import top.ruilink.inkwash.system.api.NoticeController;
+import top.ruilink.inkwash.system.api.param.NoticeReadParam;
 
 /**
  * Authorisation blind spot regression: easily abused read endpoints such as the
@@ -87,7 +88,7 @@ class MethodSecurityPolicyTest {
         assertEquals("isAuthenticated()",
             NoticeController.class.getMethod("unreadCount").getAnnotation(PreAuthorize.class).value());
         assertEquals("isAuthenticated()",
-            NoticeController.class.getMethod("markRead", top.ruilink.inkwash.system.api.param.NoticeReadParam.class)
+            NoticeController.class.getMethod("markRead", NoticeReadParam.class)
                 .getAnnotation(PreAuthorize.class).value());
         assertEquals("isAuthenticated()", NoticeController.class.getMethod("deleteOwn", List.class)
             .getAnnotation(PreAuthorize.class).value());

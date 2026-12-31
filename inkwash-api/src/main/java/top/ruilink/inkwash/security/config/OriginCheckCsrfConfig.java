@@ -23,6 +23,8 @@ import org.springframework.context.annotation.Configuration;
 import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 import top.ruilink.inkwash.security.guard.OriginCheckCsrfFilter;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * H-FS-3: registers OriginCheckCsrfFilter as an injectable bean for
  * SecurityConfig constructor injection. A disabled FilterRegistrationBean stops
@@ -37,7 +39,7 @@ public class OriginCheckCsrfConfig {
 
     @Bean
     public OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties cookieProperties,
-        tools.jackson.databind.json.JsonMapper jsonMapper) {
+        JsonMapper jsonMapper) {
         return new OriginCheckCsrfFilter(corsConfig, cookieProperties, jsonMapper);
     }
 

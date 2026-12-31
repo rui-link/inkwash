@@ -28,10 +28,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -899,10 +903,10 @@ class UserServiceTest {
             group.setName("Users");
             when(groupMapper.selectByName("Users")).thenReturn(group);
             when(userMapper.selectGroupsByUserId(1L)).thenReturn(List.of());
-            doThrow(new org.springframework.dao.DataIntegrityViolationException("boom")).when(userMapper)
+            doThrow(new DataIntegrityViolationException("boom")).when(userMapper)
                 .assignGroup(1L, 4);
 
-            assertThrows(org.springframework.dao.DataAccessException.class, () -> userService.joinDefaultGroup(1L));
+            assertThrows(DataAccessException.class, () -> userService.joinDefaultGroup(1L));
         }
     }
 
@@ -1150,7 +1154,7 @@ class UserServiceTest {
             when(accountMapper.selectByIdentityAndType("david", AuthType.PASSWORD)).thenReturn(null);
             when(userMapper.selectByNickname("david")).thenReturn(null);
             when(userMapper.create(any(SysUser.class)))
-                .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_user_nickname"));
+                .thenThrow(new DuplicateKeyException("uk_user_nickname"));
 
             var ex = assertThrows(BusinessException.class, () -> userService.createUser(param("david", "david")));
 
@@ -1162,7 +1166,7 @@ class UserServiceTest {
         void updateUser_duplicateKey_translated() {
             when(userMapper.selectById(1L)).thenReturn(user1);
             when(userMapper.selectByNickname("newname")).thenReturn(null);
-            org.mockito.Mockito.doThrow(new org.springframework.dao.DuplicateKeyException("uk_user_nickname"))
+            Mockito.doThrow(new DuplicateKeyException("uk_user_nickname"))
                 .when(userMapper).update(any(SysUser.class));
 
             var ex = assertThrows(BusinessException.class, () -> userService.updateUser(1L, param("alice", "newname")));

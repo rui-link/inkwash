@@ -16,8 +16,11 @@ import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.support.ResourceBundleMessageSource;
 
 import tools.jackson.databind.json.JsonMapper;
+
+import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
 /**
  * License warning message mapping and configured license loading unit tests.
@@ -32,10 +35,10 @@ class LicenseValidatorTest {
      * key 能解析到语言包，而不是断言硬编码中文。
      */
     static {
-        var source = new org.springframework.context.support.ResourceBundleMessageSource();
+        var source = new ResourceBundleMessageSource();
         source.setBasename("i18n/messages");
         source.setDefaultEncoding("UTF-8");
-        new top.ruilink.inkwash.base.support.i18n.LocaleUtil(source);
+        new LocaleUtil(source);
     }
 
     @Test

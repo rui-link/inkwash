@@ -34,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.provider.CurrentUserProvider;
+import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
 import top.ruilink.inkwash.base.util.PageUtil;
 import top.ruilink.inkwash.base.web.ClientInfoUtil;
@@ -84,14 +85,14 @@ public class ArticleServiceImpl implements ArticleService {
     private final CommentMapper commentMapper;
     private final CommentInteractionMapper commentInteractionMapper;
     private final InteractionMapper interactionMapper;
-    private final top.ruilink.inkwash.base.service.CacheService cacheService;
+    private final CacheService cacheService;
 
     public ArticleServiceImpl(ArticleMapper articleMapper, SensitiveService sensitiveService,
         CategoryMapper categoryMapper, TermMapper termMapper, SortValidator sortValidator,
         FileUploadService fileUploadService, ApplicationEventPublisher eventPublisher,
         ArticleViewResolver articleViewResolver, CommentMapper commentMapper,
         CommentInteractionMapper commentInteractionMapper, InteractionMapper interactionMapper,
-        top.ruilink.inkwash.base.service.CacheService cacheService) {
+        CacheService cacheService) {
         this.articleMapper = articleMapper;
         this.sensitiveService = sensitiveService;
         this.categoryMapper = categoryMapper;

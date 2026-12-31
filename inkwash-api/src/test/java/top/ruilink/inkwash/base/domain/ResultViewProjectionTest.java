@@ -56,6 +56,9 @@ import top.ruilink.inkwash.system.api.MenuController;
 import top.ruilink.inkwash.system.api.PermissionController;
 import top.ruilink.inkwash.system.api.RoleController;
 import top.ruilink.inkwash.system.api.UserController;
+import top.ruilink.inkwash.system.api.query.MenuQuery;
+import top.ruilink.inkwash.system.api.query.PermissionQuery;
+import top.ruilink.inkwash.system.api.query.UserQuery;
 import top.ruilink.inkwash.system.api.view.UserView;
 
 /**
@@ -96,11 +99,11 @@ class ResultViewProjectionTest {
         new Expected(GroupController.class, "getGroup", ResultView.Detail.class, new Class<?>[] { Integer.class }),
         new Expected(RoleController.class, "getRole", ResultView.Detail.class, new Class<?>[] { Integer.class }),
         new Expected(UserController.class, "listUsers", ResultView.Detail.class,
-            new Class<?>[] { top.ruilink.inkwash.system.api.query.UserQuery.class }),
+            new Class<?>[] { UserQuery.class }),
         new Expected(MenuController.class, "listMenus", ResultView.Detail.class,
-            new Class<?>[] { top.ruilink.inkwash.system.api.query.MenuQuery.class }),
+            new Class<?>[] { MenuQuery.class }),
         new Expected(PermissionController.class, "listPermissions", ResultView.Detail.class,
-            new Class<?>[] { top.ruilink.inkwash.system.api.query.PermissionQuery.class }));
+            new Class<?>[] { PermissionQuery.class }));
 
     @Test
     @DisplayName("关键端点必须激活 @JsonView，否则分级形同虚设")

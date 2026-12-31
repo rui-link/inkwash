@@ -30,11 +30,15 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+
+import top.ruilink.inkwash.cms.api.ArticleController;
+import top.ruilink.inkwash.system.api.param.UserParam;
 
 /**
  * Locks the {@code ArticleParam} contract for the update endpoint.
@@ -118,12 +122,12 @@ class ArticleParamUpdateContractTest {
     @Test
     @DisplayName("updateArticle 的 id 参数标注 @PathVariable")
     void updateArticleIdComesFromThePath() throws NoSuchMethodException {
-        Method m = top.ruilink.inkwash.cms.api.ArticleController.class.getMethod("updateArticle", Long.class,
+        Method m = ArticleController.class.getMethod("updateArticle", Long.class,
             ArticleParam.class);
 
         assertTrue(
             Arrays.stream(m.getParameterAnnotations()[0])
-                .anyMatch(a -> a.annotationType() == org.springframework.web.bind.annotation.PathVariable.class),
+                .anyMatch(a -> a.annotationType() == PathVariable.class),
             "updateArticle 的第一个参数必须是 @PathVariable，id 不来自 body");
         assertEquals(Long.class, m.getParameterTypes()[0]);
     }
@@ -196,18 +200,18 @@ class ArticleParamUpdateContractTest {
     @DisplayName("UserParam 更新契约（P2-6）")
     class UserParamUpdateContract {
 
-        private Set<ConstraintViolation<top.ruilink.inkwash.system.api.param.UserParam>> validateUserUpdate(
-            top.ruilink.inkwash.system.api.param.UserParam param) {
+        private Set<ConstraintViolation<UserParam>> validateUserUpdate(
+            UserParam param) {
             try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
                 return factory.getValidator().validate(param,
-                    top.ruilink.inkwash.system.api.param.UserParam.Update.class);
+                    UserParam.Update.class);
             }
         }
 
         @Test
         @DisplayName("前端实际修改档案的 payload（不含 body.id）应通过 Update 分组校验")
         void userUpdateDoesNotRequireBodyId() {
-            top.ruilink.inkwash.system.api.param.UserParam param = new top.ruilink.inkwash.system.api.param.UserParam();
+            UserParam param = new UserParam();
             param.setNickname("昵称昵");
             param.setUsername("user01");
 

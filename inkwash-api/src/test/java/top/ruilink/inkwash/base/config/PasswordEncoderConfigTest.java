@@ -53,11 +53,8 @@ class PasswordEncoderConfigTest {
 
     @Test
     @DisplayName("CryptoUtil 不再用 @Lazy 掩盖环，SecurityConfig 不再声明 PasswordEncoder")
-    void noLazyWorkaroundAndNoEncoderInSecurityConfig() {
-        Constructor<CryptoUtil> constructor = Arrays.stream(CryptoUtil.class.getDeclaredConstructors())
-            .map(c -> (Constructor<CryptoUtil>) c)
-            .findFirst()
-            .orElseThrow();
+    void noLazyWorkaroundAndNoEncoderInSecurityConfig() throws NoSuchMethodException {
+        Constructor<CryptoUtil> constructor = CryptoUtil.class.getDeclaredConstructor(PasswordEncoder.class);
         assertFalse(constructor.isAnnotationPresent(Lazy.class), "CryptoUtil 构造器不应带 @Lazy");
         for (Parameter parameter : constructor.getParameters()) {
             assertFalse(parameter.isAnnotationPresent(Lazy.class), "CryptoUtil 参数不应带 @Lazy");

@@ -13,6 +13,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 
+import jakarta.servlet.http.Cookie;
+
 /**
  * Auth cookie attributes and browser-mode detection unit tests.
  *
@@ -50,7 +52,7 @@ class AuthCookieServiceTest {
     @DisplayName("browser mode when secure_access cookie present")
     void isBrowserRequest_WithAccessCookie() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setCookies(new jakarta.servlet.http.Cookie("secure_access", "jwt"));
+        request.setCookies(new Cookie("secure_access", "jwt"));
         assertTrue(cookieService.isBrowserRequest(request));
     }
 
@@ -58,7 +60,7 @@ class AuthCookieServiceTest {
     @DisplayName("browser mode when secure_refresh cookie present")
     void isBrowserRequest_WithRefreshCookie() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setCookies(new jakarta.servlet.http.Cookie("secure_refresh", "jwt"));
+        request.setCookies(new Cookie("secure_refresh", "jwt"));
         assertTrue(cookieService.isBrowserRequest(request));
     }
 

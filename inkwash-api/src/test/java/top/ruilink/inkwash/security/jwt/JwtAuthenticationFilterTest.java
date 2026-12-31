@@ -18,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -152,7 +153,7 @@ class JwtAuthenticationFilterTest {
         when(tokenService.isTokenRevoked("header-jwt")).thenReturn(false);
         when(tokenProvider.extractUsername("header-jwt")).thenReturn("3:disabled");
         when(userDetailsService.loadUserByUsername("3:disabled"))
-            .thenThrow(new org.springframework.security.authentication.DisabledException("disabled"));
+            .thenThrow(new DisabledException("disabled"));
 
         MockHttpServletResponse response = new MockHttpServletResponse();
         ProbeChain chain = new ProbeChain();

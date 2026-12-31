@@ -26,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.HexFormat;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +38,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import top.ruilink.inkwash.security.license.LicenseValidator.LicenseVerifyResult;
+
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Verifies the bundled trial license against the public key that
@@ -76,13 +82,13 @@ class TrialLicenseVerificationSpec {
         }
     }
 
-    private String withEnvelope(java.util.function.Consumer<tools.jackson.databind.node.ObjectNode> mutation)
+    private String withEnvelope(Consumer<ObjectNode> mutation)
         throws Exception {
-        var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
-        String envelopeJson = new String(java.util.Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
-        var envelope = (tools.jackson.databind.node.ObjectNode) mapper.readTree(envelopeJson);
+        var mapper = JsonMapper.builder().build();
+        String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
+        var envelope = (ObjectNode) mapper.readTree(envelopeJson);
         mutation.accept(envelope);
-        return java.util.Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
+        return Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
     }
 
     @Test
@@ -113,7 +119,7 @@ class TrialLicenseVerificationSpec {
         assertEquals(LicenseData.LicenseType.TRIAL, data.getType());
         assertEquals("trial", data.getEdition());
         assertEquals(Integer.valueOf(10), data.getMaxUsers());
-        assertEquals(java.time.LocalDateTime.of(2036, 12, 31, 23, 59, 59), data.getExpirationDate(),
+        assertEquals(LocalDateTime.of(2036, 12, 31, 23, 59, 59), data.getExpirationDate(),
             "随包试用授权的到期日应为 2036-12-31");
     }
 
@@ -141,14 +147,14 @@ class TrialLicenseVerificationSpec {
     @Test
     @DisplayName("信封新增/未知字段不影响 API 校验")
     void unknownEnvelopeFieldsAreIgnored() throws Exception {
-        var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
-        String envelopeJson = new String(java.util.Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
-        var envelope = (tools.jackson.databind.node.ObjectNode) mapper.readTree(envelopeJson);
+        var mapper = JsonMapper.builder().build();
+        String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
+        var envelope = (ObjectNode) mapper.readTree(envelopeJson);
         envelope.put("version", 1);
         envelope.put("alg", "SHA256withRSA");
         envelope.put("kid", "0".repeat(64));
         envelope.put("futureField", "ignored");
-        String extended = java.util.Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
+        String extended = Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(envelope));
 
         LicenseVerifyResult result = validator.verify(extended, null);
 
@@ -184,10 +190,10 @@ class TrialLicenseVerificationSpec {
     void licenseEnvelopeIdentifiesConfiguredKey() throws Exception {
         String configured = licenseProperties.getPublicKey();
         byte[] der = Base64.getDecoder().decode(configured);
-        String expectedKid = java.util.HexFormat.of()
+        String expectedKid = HexFormat.of()
             .formatHex(MessageDigest.getInstance("SHA-256").digest(der));
         String envelopeJson = new String(Base64.getDecoder().decode(trialLicense), StandardCharsets.UTF_8);
-        var envelope = (tools.jackson.databind.node.ObjectNode) tools.jackson.databind.json.JsonMapper.builder().build()
+        var envelope = (ObjectNode) JsonMapper.builder().build()
             .readTree(envelopeJson);
 
         assertEquals(1, envelope.get("version").asInt());

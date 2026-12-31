@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 /**
@@ -291,7 +292,7 @@ class CaffeineCacheServiceImplTest {
     }
 
     private long nativeCacheSize(String cacheName) {
-        com.github.benmanes.caffeine.cache.Cache<?, ?> cache = (com.github.benmanes.caffeine.cache.Cache<?, ?>) cacheManager
+        Cache<?, ?> cache = (Cache<?, ?>) cacheManager
             .getCache(cacheName).getNativeCache();
         return cache.estimatedSize();
     }

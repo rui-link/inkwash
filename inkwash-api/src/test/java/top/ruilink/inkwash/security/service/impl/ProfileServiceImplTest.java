@@ -13,12 +13,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import top.ruilink.inkwash.base.enums.AuthType;
 import top.ruilink.inkwash.base.enums.IdentityType;
@@ -73,7 +75,7 @@ class ProfileServiceImplTest {
     private PasswordPolicyService passwordPolicyService;
 
     @Spy
-    private CryptoUtil cryptoUtil = new CryptoUtil(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder());
+    private CryptoUtil cryptoUtil = new CryptoUtil(new BCryptPasswordEncoder());
 
     @InjectMocks
     private ProfileServiceImpl profileService;
@@ -224,7 +226,7 @@ class ProfileServiceImplTest {
         profileService.setPassword(new SetPasswordParam("tom", "123456", "newpass", "newpass"));
 
         verify(passwordPolicyService).validateStrength("newpass");
-        verify(accountService).create(org.mockito.ArgumentMatchers.any(SysAccount.class));
+        verify(accountService).create(ArgumentMatchers.any(SysAccount.class));
     }
 
     @Test

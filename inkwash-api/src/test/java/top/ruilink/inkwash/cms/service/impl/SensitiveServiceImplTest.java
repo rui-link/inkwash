@@ -28,10 +28,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 
+import top.ruilink.inkwash.base.consts.CacheConsts;
 import top.ruilink.inkwash.base.domain.PageResult;
+import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.support.sensitive.SensitiveMatcher;
 import top.ruilink.inkwash.base.web.SortValidator;
+import top.ruilink.inkwash.cms.api.param.SensitiveParam;
 import top.ruilink.inkwash.cms.api.query.SensitiveQuery;
 import top.ruilink.inkwash.cms.api.view.SensitiveView;
 import top.ruilink.inkwash.cms.domain.Sensitive;
@@ -116,17 +121,17 @@ class SensitiveServiceImplTest {
     @Test
     @DisplayName("变更方法都在共享缓存上 @CacheEvict(allEntries = true) —— 旧的失效钩子已移除")
     void mutatorsEvictTheSharedCache() throws NoSuchMethodException {
-        Class<?> paramClass = top.ruilink.inkwash.cms.api.param.SensitiveParam.class;
+        Class<?> paramClass = SensitiveParam.class;
         List<Method> mutators = List.of(SensitiveServiceImpl.class.getMethod("createSensitive", paramClass),
             SensitiveServiceImpl.class.getMethod("updateSensitive", Long.class, paramClass),
             SensitiveServiceImpl.class.getMethod("deleteSensitive", Long.class));
 
         for (Method m : mutators) {
-            org.springframework.cache.annotation.CacheEvict evict = m
-                .getAnnotation(org.springframework.cache.annotation.CacheEvict.class);
+            CacheEvict evict = m
+                .getAnnotation(CacheEvict.class);
 
             assertNotNull(evict, m.getName() + " 必须 @CacheEvict，否则词表改动后缓存不失效");
-            assertArrayEquals(new String[] { top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE },
+            assertArrayEquals(new String[] { CacheConsts.SENSITIVE_WORDS_CACHE },
                 evict.value(), m.getName() + " 必须清理同一个缓存名");
             assertTrue(evict.allEntries(), m.getName() + " 必须 allEntries = true：词表与匹配器同属一个缓存，不逐键清理");
         }
@@ -135,13 +140,13 @@ class SensitiveServiceImplTest {
     @Test
     @DisplayName("只缓存 JSON 可序列化的词表，匹配器在每次调用时按词表重建")
     void onlyWordsAreCachedNotTheAutomaton() throws NoSuchMethodException {
-        org.springframework.cache.annotation.Cacheable words = SensitiveServiceImpl.class.getMethod("getAllActiveWords")
-            .getAnnotation(org.springframework.cache.annotation.Cacheable.class);
-        org.springframework.cache.annotation.Cacheable matcher = SensitiveServiceImpl.class.getMethod("getMatcher")
-            .getAnnotation(org.springframework.cache.annotation.Cacheable.class);
+        Cacheable words = SensitiveServiceImpl.class.getMethod("getAllActiveWords")
+            .getAnnotation(Cacheable.class);
+        Cacheable matcher = SensitiveServiceImpl.class.getMethod("getMatcher")
+            .getAnnotation(Cacheable.class);
 
         assertNotNull(words);
-        assertEquals(top.ruilink.inkwash.base.consts.CacheConsts.SENSITIVE_WORDS_CACHE, words.value()[0]);
+        assertEquals(CacheConsts.SENSITIVE_WORDS_CACHE, words.value()[0]);
         assertNull(matcher, "SensitiveMatcher 含泛型数组转移表，无法经 Redis JSON 序列化器还原，不得放入缓存");
     }
 
@@ -196,9 +201,9 @@ class SensitiveServiceImplTest {
         word.setWord("以德报怨");
         when(sensitiveMapper.selectAllActive()).thenReturn(List.of(word));
 
-        assertThrows(top.ruilink.inkwash.base.exception.BusinessException.class,
+        assertThrows(BusinessException.class,
             () -> sensitiveService.assertNoSensitiveWords("无害标题", "内容提到 以德报怨 就要被拦"));
-        assertThrows(top.ruilink.inkwash.base.exception.BusinessException.class,
+        assertThrows(BusinessException.class,
             () -> sensitiveService.assertNoSensitiveWords("标题含 以德报怨 也要拦", null));
     }
 

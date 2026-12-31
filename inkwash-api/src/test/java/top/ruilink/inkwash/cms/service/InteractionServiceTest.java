@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 
+import org.apache.ibatis.annotations.Select;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -499,9 +500,9 @@ class InteractionServiceTest {
         void pagedQueriesSortByCreateTimeThenId() throws NoSuchMethodException {
             for (String method : List.of("selectFavoriteArticleIdsPaged", "selectAverseArticleIdsPaged",
                 "selectAgreeArticleIdsPaged")) {
-                org.apache.ibatis.annotations.Select select = InteractionMapper.class
+                Select select = InteractionMapper.class
                     .getMethod(method, Long.class, int.class, int.class)
-                    .getAnnotation(org.apache.ibatis.annotations.Select.class);
+                    .getAnnotation(Select.class);
 
                 assertNotNull(select, method + " 缺少 @Select");
                 String sql = String.join(" ", select.value());

@@ -41,6 +41,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.http.HttpStatus;
 
 import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 
@@ -135,10 +136,10 @@ class BusinessExceptionI18nTest {
 
     @Test
     void httpStatusAndCodeArePreserved() {
-        BusinessException ex = new BusinessException(org.springframework.http.HttpStatus.NOT_FOUND, 42,
+        BusinessException ex = new BusinessException(HttpStatus.NOT_FOUND, 42,
             "error.article.not_found");
 
-        assertEquals(org.springframework.http.HttpStatus.NOT_FOUND, ex.getHttpStatus());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getHttpStatus());
         assertEquals(42, ex.getCode());
     }
 

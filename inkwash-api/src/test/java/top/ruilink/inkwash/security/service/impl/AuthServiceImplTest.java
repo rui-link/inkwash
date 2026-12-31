@@ -38,14 +38,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import jakarta.servlet.http.Cookie;
 import top.ruilink.inkwash.base.domain.AccountView;
 import top.ruilink.inkwash.base.enums.AuthType;
+import top.ruilink.inkwash.base.exception.BusinessException;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
+import top.ruilink.inkwash.base.support.sms.SmsSenderProvider;
+import top.ruilink.inkwash.security.api.param.SmsCodeParam;
 import top.ruilink.inkwash.security.guard.AuthCookieProperties;
 import top.ruilink.inkwash.security.guard.RateLimitProperties;
 import top.ruilink.inkwash.security.guard.RateLimiterService;
@@ -99,7 +106,7 @@ class AuthServiceImplTest {
     @Mock
     private QrEventSink qrEventSinkAdapter;
     @Mock
-    private org.springframework.beans.factory.ObjectProvider<top.ruilink.inkwash.base.support.sms.SmsSenderProvider> smsSenderProvider;
+    private ObjectProvider<SmsSenderProvider> smsSenderProvider;
 
     private AuthServiceImpl service() {
         JwtProperties jwtProperties = new JwtProperties();
@@ -114,8 +121,8 @@ class AuthServiceImplTest {
             userService, identityService, passwordPolicyService, loginStrategyFactory, loginCompletion, cookieService,
             new JwtTokenProvider(jwtProperties), new RegisterProperties(), new RateLimiterService(),
             new RateLimitProperties(), qrEventSinkAdapter,
-            new top.ruilink.inkwash.base.support.crypto.CryptoUtil(
-                new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()), smsSenderProvider);
+            new CryptoUtil(
+                new BCryptPasswordEncoder()), smsSenderProvider);
     }
 
     @Nested
@@ -267,11 +274,11 @@ class AuthServiceImplTest {
     void sendSmsCode_NoConfiguredChannel_Returns503() {
         when(captchaService.verifyCaptcha("c1", "1234")).thenReturn(true);
 
-        var ex = assertThrows(top.ruilink.inkwash.base.exception.BusinessException.class,
+        var ex = assertThrows(BusinessException.class,
             () -> service().sendSmsCode(
-                new top.ruilink.inkwash.security.api.param.SmsCodeParam("13800138000", "c1", "1234")));
+                new SmsCodeParam("13800138000", "c1", "1234")));
 
-        assertEquals(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, ex.getHttpStatus());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getHttpStatus());
         assertEquals("error.sms.channel_unavailable", ex.getMessageKey());
         verify(captchaService, never()).generateSmsCode(anyString());
     }

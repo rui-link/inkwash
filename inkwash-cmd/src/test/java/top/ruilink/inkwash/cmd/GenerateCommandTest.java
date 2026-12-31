@@ -37,6 +37,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import picocli.CommandLine;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * `generate` without any private key used to sign a throwaway-key license and
  * exit 0: a forgetful maintainer (or CI script) shipped an unvalidatable
@@ -358,7 +360,7 @@ class GenerateCommandTest {
             "--days", "10", "--private-key-file", priv.toString(), "--json");
 
         assertEquals(0, result.exitCode());
-        var json = tools.jackson.databind.json.JsonMapper.builder().build().readTree(result.stdout().trim());
+        var json = JsonMapper.builder().build().readTree(result.stdout().trim());
         assertEquals("Acme", json.get("holder").asString());
         assertEquals("TRIAL", json.get("type").asString());
         assertEquals("trial", json.get("edition").asString());

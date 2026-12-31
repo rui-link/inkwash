@@ -41,6 +41,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
+import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.base.support.file.service.FileUploadService;
 import top.ruilink.inkwash.base.web.SortValidator;
 import top.ruilink.inkwash.cms.domain.Article;
@@ -82,7 +83,7 @@ class ArticleCoverDeletionTest {
         articleService = new ArticleServiceImpl(articleMapper, mock(SensitiveService.class), mock(CategoryMapper.class),
             mock(TermMapper.class), mock(SortValidator.class), fileUploadService, mock(ApplicationEventPublisher.class),
             mock(ArticleViewResolver.class), mock(CommentMapper.class), mock(CommentInteractionMapper.class),
-            mock(InteractionMapper.class), mock(top.ruilink.inkwash.base.service.CacheService.class));
+            mock(InteractionMapper.class), mock(CacheService.class));
 
         SecurityContext context = mock(SecurityContext.class);
         Authentication authentication = mock(Authentication.class);

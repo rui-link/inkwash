@@ -22,6 +22,8 @@ import lombok.Setter;
 import top.ruilink.inkwash.base.domain.BaseEntity;
 import top.ruilink.inkwash.system.enums.NoticeType;
 
+import java.time.LocalDateTime;
+
 /**
  * Announcement and notification domain entity.
  *
@@ -51,6 +53,6 @@ public class SysNotice extends BaseEntity {
     private Long recipientId;
 
     /** Read time, where null means unread and only targeted messages use it */
-    private java.time.LocalDateTime readTime;
+    private LocalDateTime readTime;
 
 }

@@ -25,6 +25,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,7 +55,7 @@ class LoginInfoServiceTest {
     void deleteByIds_empty_skipsMapper() {
         loginInfoService.deleteByIds(List.of());
 
-        verify(loginInfoMapper, never()).deleteByIds(org.mockito.ArgumentMatchers.anyList());
+        verify(loginInfoMapper, never()).deleteByIds(ArgumentMatchers.anyList());
     }
 
     @Test
@@ -62,7 +63,7 @@ class LoginInfoServiceTest {
     void deleteByIds_null_skipsMapper() {
         loginInfoService.deleteByIds(null);
 
-        verify(loginInfoMapper, never()).deleteByIds(org.mockito.ArgumentMatchers.anyList());
+        verify(loginInfoMapper, never()).deleteByIds(ArgumentMatchers.anyList());
     }
 
     @Test

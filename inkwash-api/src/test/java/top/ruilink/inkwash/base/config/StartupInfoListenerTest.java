@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.mock.env.MockEnvironment;
 
 import ch.qos.logback.classic.Level;
@@ -52,7 +53,7 @@ class StartupInfoListenerTest {
         env.setActiveProfiles("prod");
         var listener = new StartupInfoListener(env);
         var event = new ApplicationReadyEvent(mock(SpringApplication.class), new String[] {},
-            mock(org.springframework.context.ConfigurableApplicationContext.class), Duration.ZERO);
+            mock(ConfigurableApplicationContext.class), Duration.ZERO);
 
         listener.onApplicationEvent(event);
 

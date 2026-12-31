@@ -59,6 +59,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -120,7 +121,7 @@ class PasswordResetServiceImplTest {
     void setUp() {
         doAnswer(invocation -> {
             @SuppressWarnings("unchecked")
-            Consumer<org.springframework.transaction.TransactionStatus> callback = invocation
+            Consumer<TransactionStatus> callback = invocation
                 .getArgument(0, Consumer.class);
             callback.accept(new SimpleTransactionStatus());
             return null;

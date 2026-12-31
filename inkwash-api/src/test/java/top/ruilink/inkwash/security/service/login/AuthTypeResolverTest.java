@@ -26,6 +26,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import top.ruilink.inkwash.base.enums.AuthType;
+import top.ruilink.inkwash.base.support.crypto.CryptoUtil;
 import top.ruilink.inkwash.security.api.param.LoginParam;
 import top.ruilink.inkwash.security.api.param.OAuth2LoginParam;
 import top.ruilink.inkwash.security.api.param.PasswordLoginParam;
@@ -152,7 +153,7 @@ class AuthTypeResolverTest {
         LoginStrategyFactory factory = factoryWith(
             new PasswordLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class),
                 mock(AccountService.class), mock(UserService.class), mock(IdentityService.class),
-                new CredentialProperties(), mock(top.ruilink.inkwash.base.support.crypto.CryptoUtil.class)),
+                new CredentialProperties(), mock(CryptoUtil.class)),
             new SmsLoginStrategy(mock(CaptchaService.class), mock(LoginAttemptService.class),
                 mock(UserService.class), mock(IdentityService.class), new RegisterProperties()),
             new QrCodeLoginStrategy(mock(CaptchaService.class), mock(AccountService.class), mock(UserService.class),

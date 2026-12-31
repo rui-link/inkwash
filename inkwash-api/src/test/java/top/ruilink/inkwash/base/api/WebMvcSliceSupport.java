@@ -21,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -40,6 +41,8 @@ import top.ruilink.inkwash.security.license.LicenseInterceptor;
 import top.ruilink.inkwash.security.oauth2.OAuth2LoginSuccessHandler;
 import top.ruilink.inkwash.security.oauth2.OAuth2UserAdapter;
 import top.ruilink.inkwash.security.service.TokenService;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Shared slice-test wiring: the real security chain, the servlet-layer filters
@@ -106,7 +109,7 @@ public abstract class WebMvcSliceSupport {
      * {@code FileWebMvcConfig} can register its resource handler with the
      * production defaults.
      */
-    @org.springframework.boot.test.context.TestConfiguration
+    @TestConfiguration
     static class StorageConfig {
 
         @Bean
@@ -120,7 +123,7 @@ public abstract class WebMvcSliceSupport {
          */
         @Bean
         OriginCheckCsrfFilter originCheckCsrfFilter(CorsConfig corsConfig, AuthCookieProperties authCookieConfig,
-            tools.jackson.databind.json.JsonMapper jsonMapper) {
+            JsonMapper jsonMapper) {
             return new OriginCheckCsrfFilter(corsConfig, authCookieConfig, jsonMapper);
         }
     }

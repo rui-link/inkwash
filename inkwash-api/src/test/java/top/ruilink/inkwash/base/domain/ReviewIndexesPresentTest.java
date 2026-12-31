@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -71,7 +72,7 @@ class ReviewIndexesPresentTest {
         for (String file : List.of("mysql-schema.sql", "h2-schema.sql")) {
             String sql = readSchema(file);
             for (String table : List.of("sys_account", "sys_notice", "mon_login_info", "cms_article_term")) {
-                assertTrue(java.util.regex.Pattern
+                assertTrue(Pattern
                     .compile("CREATE TABLE (?:IF NOT EXISTS )?" + table + " \\(").matcher(sql).find(),
                     () -> file + " 缺少建表定义: " + table);
             }

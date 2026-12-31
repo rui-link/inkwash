@@ -43,6 +43,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -402,7 +403,7 @@ class CommentServiceTest {
             givenVisibleComment();
             when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null);
             when(commentInteractionMapper.insert(any()))
-                .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_comment_actor"));
+                .thenThrow(new DuplicateKeyException("uk_comment_actor"));
             when(commentInteractionMapper.agreeIfNotAgreed(5L, 42L)).thenReturn(1);
 
             commentService.agreeComment(5L);
@@ -417,7 +418,7 @@ class CommentServiceTest {
             givenVisibleComment();
             when(commentInteractionMapper.selectByCommentAndUser(5L, 42L)).thenReturn(null);
             when(commentInteractionMapper.insert(any()))
-                .thenThrow(new org.springframework.dao.DuplicateKeyException("uk_comment_actor"));
+                .thenThrow(new DuplicateKeyException("uk_comment_actor"));
             when(commentInteractionMapper.agreeIfNotAgreed(5L, 42L)).thenReturn(0);
 
             commentService.agreeComment(5L);

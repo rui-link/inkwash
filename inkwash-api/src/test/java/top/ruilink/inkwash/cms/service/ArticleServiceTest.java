@@ -29,9 +29,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -40,13 +42,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import top.ruilink.inkwash.base.exception.BusinessException;
 import top.ruilink.inkwash.base.provider.CurrentUserProviderTestSupport;
+import top.ruilink.inkwash.base.service.CacheService;
 import top.ruilink.inkwash.cms.api.param.ArticleParam;
 import top.ruilink.inkwash.cms.api.view.ArticleView;
 import top.ruilink.inkwash.cms.domain.Article;
 import top.ruilink.inkwash.cms.domain.ArticleTally;
 import top.ruilink.inkwash.cms.enums.ArticleStatus;
+import top.ruilink.inkwash.cms.event.ArticleNoticeEvent;
 import top.ruilink.inkwash.cms.mapper.ArticleMapper;
 import top.ruilink.inkwash.cms.mapper.CategoryMapper;
+import top.ruilink.inkwash.cms.mapper.CommentInteractionMapper;
+import top.ruilink.inkwash.cms.mapper.CommentMapper;
+import top.ruilink.inkwash.cms.mapper.InteractionMapper;
 import top.ruilink.inkwash.cms.mapper.TermMapper;
 import top.ruilink.inkwash.cms.service.impl.ArticleServiceImpl;
 import top.ruilink.inkwash.security.adapter.SysUserDetails;
@@ -80,10 +87,10 @@ class ArticleServiceTest {
     private Authentication authentication;
 
     @Mock
-    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private ApplicationEventPublisher eventPublisher;
 
     @Mock
-    private top.ruilink.inkwash.base.service.CacheService cacheService;
+    private CacheService cacheService;
 
     @Mock
     private CategoryMapper categoryMapper;
@@ -95,13 +102,13 @@ class ArticleServiceTest {
     private ArticleViewResolver articleViewResolver;
 
     @Mock
-    private top.ruilink.inkwash.cms.mapper.CommentMapper commentMapper;
+    private CommentMapper commentMapper;
 
     @Mock
-    private top.ruilink.inkwash.cms.mapper.CommentInteractionMapper commentInteractionMapper;
+    private CommentInteractionMapper commentInteractionMapper;
 
     @Mock
-    private top.ruilink.inkwash.cms.mapper.InteractionMapper interactionMapper;
+    private InteractionMapper interactionMapper;
 
     @InjectMocks
     private ArticleServiceImpl articleService;
@@ -353,7 +360,7 @@ class ArticleServiceTest {
             when(articleMapper.selectById(9L)).thenReturn(rejectedArticle);
             // 审查 api#7: 敏感匹配逻辑收敛到 SensitiveServiceImpl（由
             // SensitiveServiceImplTest 锁定真实逻辑），这里锁定重提路径必须走共享校验点。
-            org.mockito.Mockito.lenient().doThrow(new BusinessException("error.sensitive.content_blocked"))
+            Mockito.lenient().doThrow(new BusinessException("error.sensitive.content_blocked"))
                 .when(sensitiveService).assertNoSensitiveWords("Rejected Article", "包含 以德报怨 的内容");
 
             assertThrows(BusinessException.class, () -> articleService.resubmitArticle(9L));
@@ -376,7 +383,7 @@ class ArticleServiceTest {
 
             articleService.resubmitArticle(9L);
 
-            verify(eventPublisher).publishEvent(any(top.ruilink.inkwash.cms.event.ArticleNoticeEvent.class));
+            verify(eventPublisher).publishEvent(any(ArticleNoticeEvent.class));
         }
     }
 

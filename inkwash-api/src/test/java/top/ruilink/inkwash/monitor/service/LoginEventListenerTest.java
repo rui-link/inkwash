@@ -11,8 +11,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import top.ruilink.inkwash.base.enums.AuthType;
@@ -123,7 +125,7 @@ class LoginEventListenerTest {
         @Test
         @DisplayName("监听器异常不得向上传播")
         void swallowsServiceFailure() {
-            org.mockito.Mockito.doThrow(new IllegalStateException("db down")).when(loginInfoService)
+            Mockito.doThrow(new IllegalStateException("db down")).when(loginInfoService)
                 .recordLogout(any());
 
             listener.handleLogoutEvent(new LogoutEvent(7L));
@@ -136,7 +138,7 @@ class LoginEventListenerTest {
         void doesNotWriteJournal() {
             listener.handleLogoutEvent(new LogoutEvent(7L));
 
-            verify(loginInfoService, never()).recordLoginInfo(org.mockito.ArgumentMatchers.any());
+            verify(loginInfoService, never()).recordLoginInfo(ArgumentMatchers.any());
         }
     }
 }

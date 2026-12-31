@@ -59,10 +59,12 @@ import top.ruilink.inkwash.security.jwt.AuthCookieService;
 import top.ruilink.inkwash.security.jwt.JwtTokenProvider;
 import top.ruilink.inkwash.security.service.AuthService;
 import top.ruilink.inkwash.security.service.CaptchaService;
+import top.ruilink.inkwash.security.service.PasswordPolicyService;
 import top.ruilink.inkwash.security.service.QrEventSink;
 import top.ruilink.inkwash.security.service.TokenService;
 import top.ruilink.inkwash.security.service.login.LoginCompletion;
 import top.ruilink.inkwash.security.service.login.LoginResult;
+import top.ruilink.inkwash.security.service.login.LoginStrategyFactory;
 import top.ruilink.inkwash.system.config.RegisterProperties;
 import top.ruilink.inkwash.system.domain.SysAccount;
 import top.ruilink.inkwash.system.domain.SysIdentity;
@@ -89,8 +91,8 @@ public class AuthServiceImpl implements AuthService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserService userService;
     private final IdentityService identityService;
-    private final top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService;
-    private final top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory;
+    private final PasswordPolicyService passwordPolicyService;
+    private final LoginStrategyFactory loginStrategyFactory;
     private final LoginCompletion loginCompletion;
     private final AuthCookieService authCookieService;
     private final JwtTokenProvider tokenProvider;
@@ -104,8 +106,8 @@ public class AuthServiceImpl implements AuthService {
     public AuthServiceImpl(CaptchaService captchaService, 
         TokenService tokenService, AccountService accountService, ApplicationEventPublisher eventPublisher,
         UserService userService, IdentityService identityService,
-        top.ruilink.inkwash.security.service.PasswordPolicyService passwordPolicyService,
-        top.ruilink.inkwash.security.service.login.LoginStrategyFactory loginStrategyFactory,
+        PasswordPolicyService passwordPolicyService,
+        LoginStrategyFactory loginStrategyFactory,
         LoginCompletion loginCompletion,
         AuthCookieService authCookieService, JwtTokenProvider tokenProvider, RegisterProperties registerProperties,
         RateLimiterService rateLimiterService, RateLimitProperties rateLimitProperties,

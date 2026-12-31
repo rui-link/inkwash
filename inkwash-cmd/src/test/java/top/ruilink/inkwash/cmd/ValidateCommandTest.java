@@ -27,6 +27,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
@@ -34,6 +36,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import picocli.CommandLine;
+
+import top.ruilink.inkwash.cmd.license.HardwareFingerprinter;
+import top.ruilink.inkwash.cmd.license.LicenseData;
+import top.ruilink.inkwash.cmd.license.LicenseGenerator;
+import top.ruilink.inkwash.cmd.license.LicenseKeyManager;
 
 /**
  * Validating a machine-bound license without passing --machine used to exit 1
@@ -76,7 +83,7 @@ class ValidateCommandTest {
         Path pub = dir.resolve("public.pem");
         assertEquals(0, new CommandLine(new LicenseCommand()).execute("keygen", "--private-key-file", priv.toString(),
             "--public-key-file", pub.toString()));
-        String localCode = top.ruilink.inkwash.cmd.license.HardwareFingerprinter.machineCode();
+        String localCode = HardwareFingerprinter.machineCode();
         Path lic = dir.resolve("license.dat");
         assertEquals(0, new CommandLine(new GenerateCommand()).execute("-o", "Acme", "-e", "a@example.com", "--days",
             "0", "--machine", localCode, "--private-key-file", priv.toString(), "--output", lic.toString()));
@@ -151,7 +158,7 @@ class ValidateCommandTest {
     @DisplayName("--machine 大写/空白会被归一化后匹配（L-10）")
     void validate_UppercaseMachineCode_IsNormalized(@TempDir Path dir) {
         Fixture fixture = machineBoundLicense(dir);
-        String localCode = top.ruilink.inkwash.cmd.license.HardwareFingerprinter.machineCode();
+        String localCode = HardwareFingerprinter.machineCode();
 
         RunResult result = run(new ValidateCommand(), "--license", fixture.license().toString(), "--public-key-file",
             fixture.publicKey().toString(), "--machine", "  " + localCode.toUpperCase(Locale.ROOT) + "  ");
@@ -183,15 +190,15 @@ class ValidateCommandTest {
         assertTrue(!result.stdout().contains("(recorded only; not enforced)"),
             "expirationDate is enforced, no recorded-only note expected");
 
-        var keys = new top.ruilink.inkwash.cmd.license.LicenseKeyManager(Files.readString(priv).trim(), null);
-        var expired = top.ruilink.inkwash.cmd.license.LicenseData.builder().subject("Inkwash").holder("Acme")
-            .email("a@example.com").issuedDate(java.time.LocalDateTime.now().minusDays(2))
-            .expirationDate(java.time.LocalDateTime.now().minusDays(1))
-            .type(top.ruilink.inkwash.cmd.license.LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial")
-            .modules(java.util.List.of("system")).version(1).build();
+        var keys = new LicenseKeyManager(Files.readString(priv).trim(), null);
+        var expired = LicenseData.builder().subject("Inkwash").holder("Acme")
+            .email("a@example.com").issuedDate(LocalDateTime.now().minusDays(2))
+            .expirationDate(LocalDateTime.now().minusDays(1))
+            .type(LicenseData.LicenseType.TRIAL).maxUsers(10).edition("trial")
+            .modules(List.of("system")).version(1).build();
         Path expiredLic = dir.resolve("expired.dat");
         Files.writeString(expiredLic,
-            new top.ruilink.inkwash.cmd.license.LicenseGenerator(keys).generateLicense(expired));
+            new LicenseGenerator(keys).generateLicense(expired));
 
         RunResult expiredResult = run(new ValidateCommand(), "--license", expiredLic.toString(), "--public-key-file",
             pub.toString());
@@ -203,7 +210,7 @@ class ValidateCommandTest {
 
     /** The fingerprint validate must print, computed from the public key PEM. */
     private static String expectedFingerprint(Path publicKeyPem) throws Exception {
-        var keyManager = new top.ruilink.inkwash.cmd.license.LicenseKeyManager(null,
+        var keyManager = new LicenseKeyManager(null,
             Files.readString(publicKeyPem).trim());
         byte[] encoded = keyManager.getPublicKey().getEncoded();
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(encoded);

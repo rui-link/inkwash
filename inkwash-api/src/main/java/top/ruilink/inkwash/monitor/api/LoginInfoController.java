@@ -36,6 +36,7 @@ import top.ruilink.inkwash.base.domain.PageResult;
 import top.ruilink.inkwash.monitor.api.query.LoginInfoQuery;
 import top.ruilink.inkwash.monitor.api.view.LoginInfoView;
 import top.ruilink.inkwash.monitor.service.LoginInfoService;
+import top.ruilink.inkwash.monitor.service.converter.LoginInfoConverter;
 
 /**
  * REST controller for login logs.
@@ -66,7 +67,7 @@ public class LoginInfoController {
     @PreAuthorize("hasAuthority('monitor:login:query')")
     public ResponseEntity<LoginInfoView> getById(@PathVariable Long id) {
         var entity = loginInfoService.getById(id);
-        return ResponseEntity.ok(top.ruilink.inkwash.monitor.service.converter.LoginInfoConverter.toView(entity));
+        return ResponseEntity.ok(LoginInfoConverter.toView(entity));
     }
 
     @DeleteMapping("/{id}")

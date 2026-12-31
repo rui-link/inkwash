@@ -30,7 +30,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -97,7 +99,7 @@ class FileControllerAuthorizationTest {
 
         // 缺 @PreAuthorize 之外的门槛时这里会抛 AccessDeniedException；只要能走到
         // 服务调用就说明只校验 isAuthenticated()。服务返回 null 也足够。
-        org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile("file",
+        MockMultipartFile file = new MockMultipartFile("file",
             "a.png", "image/png", new byte[] { 1 });
         when(fileUploadService.upload(file, 2)).thenReturn(null);
 
@@ -116,7 +118,7 @@ class FileControllerAuthorizationTest {
 
         ResponseEntity<StreamingResponseBody> response = proxiedController().download(1L);
 
-        String header = response.getHeaders().getFirst(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION);
+        String header = response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
         assertTrue(header.startsWith("attachment;"), "必须仍是附件下载: " + header);
         // 非 ASCII 文件名走 RFC 5987 的 filename*，原始引号不会截断头值
         assertTrue(header.contains("filename*=UTF-8''"), "文件名必须编码后写入 filename*: " + header);

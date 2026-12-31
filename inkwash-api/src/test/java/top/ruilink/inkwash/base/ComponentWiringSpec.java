@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.ControllerAdviceBean;
 
 import top.ruilink.inkwash.base.advice.GlobalExceptionHandler;
@@ -67,7 +68,7 @@ class ComponentWiringSpec {
         assertNotNull(handler, "统一异常处理器应存在于上下文中");
         assertNotNull(
             GlobalExceptionHandler.class
-                .getAnnotation(org.springframework.web.bind.annotation.RestControllerAdvice.class),
+                .getAnnotation(RestControllerAdvice.class),
             "移动后必须仍是 @RestControllerAdvice，否则异常契约失效");
 
         boolean registeredAsAdvice = context.getBeanNamesForType(ControllerAdviceBean.class).length > 0

@@ -16,6 +16,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -30,7 +31,7 @@ import top.ruilink.inkwash.base.support.i18n.LocaleUtil;
 class LicenseInterceptorExpirationCacheTest {
 
     static {
-        var source = new org.springframework.context.support.ResourceBundleMessageSource();
+        var source = new ResourceBundleMessageSource();
         source.setBasename("i18n/messages");
         source.setDefaultEncoding("UTF-8");
         new LocaleUtil(source);

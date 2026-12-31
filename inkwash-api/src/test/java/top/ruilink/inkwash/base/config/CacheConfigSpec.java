@@ -25,6 +25,8 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 
 import top.ruilink.inkwash.system.api.view.MenuTreeView;
 
+import java.util.List;
+
 /**
  * Cache configuration tests verifying exclusive backend selection and menu tree
  * serialization.
@@ -85,8 +87,8 @@ class CacheConfigSpec {
                     SENSITIVE_WORDS_CACHE);
                 assertTrue(config != null, "sensitiveWords cache must be registered on redis cache manager");
                 var pair = config.getValueSerializationPair();
-                var bytes = pair.getWriter().write(java.util.List.of("以德报怨", "敏感词"));
-                assertEquals(java.util.List.of("以德报怨", "敏感词"), pair.getReader().read(bytes),
+                var bytes = pair.getWriter().write(List.of("以德报怨", "敏感词"));
+                assertEquals(List.of("以德报怨", "敏感词"), pair.getReader().read(bytes),
                     "sensitiveWords cache must store only JSON-round-trippable values");
             });
     }

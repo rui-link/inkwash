@@ -33,6 +33,7 @@ import java.security.spec.RSAPublicKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Locale;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -211,7 +212,7 @@ public class LicenseKeyManager {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(publicKey.getEncoded());
             StringBuilder sb = new StringBuilder(64);
             for (byte b : hash) {
-                sb.append(String.format(java.util.Locale.ROOT, "%02x", b));
+                sb.append(String.format(Locale.ROOT, "%02x", b));
             }
             return sb.toString();
         } catch (NoSuchAlgorithmException e) {

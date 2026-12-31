@@ -13,7 +13,10 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.Cookie;
 import top.ruilink.inkwash.security.config.CorsConfig;
+
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Origin-check CSRF filter rejection of cross-site state-changing requests unit
@@ -44,7 +47,7 @@ class OriginCheckCsrfFilterTest {
         corsConfig = new CorsConfig(corsProperties);
         properties = new AuthCookieProperties();
         filter = new OriginCheckCsrfFilter(corsConfig, properties,
-            tools.jackson.databind.json.JsonMapper.builder().build());
+            JsonMapper.builder().build());
     }
 
     private ProbeChain run(MockHttpServletRequest request, MockHttpServletResponse response) throws Exception {
@@ -58,15 +61,15 @@ class OriginCheckCsrfFilterTest {
         corsProperties.setAllowedOrigin(raw);
         corsConfig = new CorsConfig(corsProperties);
         filter = new OriginCheckCsrfFilter(corsConfig, properties,
-            tools.jackson.databind.json.JsonMapper.builder().build());
+            JsonMapper.builder().build());
     }
 
     private void useAccessCookie(MockHttpServletRequest request) {
-        request.setCookies(new jakarta.servlet.http.Cookie("secure_access", "jwt"));
+        request.setCookies(new Cookie("secure_access", "jwt"));
     }
 
     private void useRefreshOnlyCookie(MockHttpServletRequest request) {
-        request.setCookies(new jakarta.servlet.http.Cookie("secure_refresh", "jwt"));
+        request.setCookies(new Cookie("secure_refresh", "jwt"));
     }
 
     @Test
